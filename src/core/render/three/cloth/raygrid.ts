@@ -1,5 +1,5 @@
 // The rays of `occlusion.ts` against the cloth's triangles: a uniform grid of the triangles, walked cell by cell along a ray. Pure maths.
-import { num } from './num';
+import { f32, f64, i32, u32 } from './num';
 
 /** A uniform grid of the triangles: each cell's first entry in `items` (counting sort), the triangles by cell. */
 export interface Grid {
@@ -52,7 +52,7 @@ export interface Cast {
 function runningSum(start: Int32Array): number {
   let s = 0;
   for (let c = 0; c < start.length; c++) {
-    s += num(start, c);
+    s += i32(start, c);
     start[c] = s;
   }
   return s;
@@ -60,13 +60,13 @@ function runningSum(start: Int32Array): number {
 
 /** The first and last cell along each axis (i0, i1, j0, j1, k0, k1) that the box of triangle `t` touches, kept inside the grid. */
 function cellSpan(g: Grid, { pos, tris }: Soup, t: number): [number, number, number, number, number, number] {
-  const a = 3 * num(tris, 3 * t),
-    b = 3 * num(tris, 3 * t + 1),
-    c = 3 * num(tris, 3 * t + 2);
+  const a = 3 * u32(tris, 3 * t),
+    b = 3 * u32(tris, 3 * t + 1),
+    c = 3 * u32(tris, 3 * t + 2);
   const span = (axis: 0 | 1 | 2, origin: number, n: number): [number, number] => {
-    const p = num(pos, a + axis),
-      q = num(pos, b + axis),
-      r = num(pos, c + axis);
+    const p = f32(pos, a + axis),
+      q = f32(pos, b + axis),
+      r = f32(pos, c + axis);
     return [
       Math.max(0, Math.floor((Math.min(p, q, r) - origin) * g.inv)),
       Math.min(n - 1, Math.floor((Math.max(p, q, r) - origin) * g.inv)),
@@ -100,11 +100,11 @@ export function triangleGrid(soup: Soup, cell: number, box: Box): Grid {
   // each triangle goes in every cell its box touches: count, then place
   const { start } = g;
   cellsOf(g, soup, (q) => {
-    start[q] = num(start, q) + 1;
+    start[q] = i32(start, q) + 1;
   });
   g.items = new Int32Array(runningSum(start));
   cellsOf(g, soup, (q, t) => {
-    const slot = num(start, q) - 1;
+    const slot = i32(start, q) - 1;
     start[q] = slot;
     g.items[slot] = t;
   });
@@ -115,15 +115,15 @@ export function triangleGrid(soup: Soup, cell: number, box: Box): Grid {
 export function triangleEdges({ pos, tris }: Soup): Float64Array {
   const out = new Float64Array(3 * tris.length);
   for (let i = 0; i < tris.length; i += 3) {
-    const a = 3 * num(tris, i),
-      b = 3 * num(tris, i + 1),
-      c = 3 * num(tris, i + 2),
+    const a = 3 * u32(tris, i),
+      b = 3 * u32(tris, i + 1),
+      c = 3 * u32(tris, i + 2),
       k = 3 * i;
     for (let axis = 0; axis < 3; axis++) {
-      const first = num(pos, a + axis);
+      const first = f32(pos, a + axis);
       out[k + axis] = first;
-      out[k + 3 + axis] = num(pos, b + axis) - first;
-      out[k + 6 + axis] = num(pos, c + axis) - first;
+      out[k + 3 + axis] = f32(pos, b + axis) - first;
+      out[k + 6 + axis] = f32(pos, c + axis) - first;
     }
   }
   return out;
@@ -132,12 +132,12 @@ export function triangleEdges({ pos, tris }: Soup): Float64Array {
 /** Where the ray meets triangle `t` (`triangleEdges`; its distance), or Infinity. */
 function hitTriangle(tri: Float64Array, t: number, { ox, oy, oz, dx, dy, dz }: Ray): number {
   const k = 9 * t,
-    e1x = num(tri, k + 3),
-    e1y = num(tri, k + 4),
-    e1z = num(tri, k + 5),
-    e2x = num(tri, k + 6),
-    e2y = num(tri, k + 7),
-    e2z = num(tri, k + 8);
+    e1x = f64(tri, k + 3),
+    e1y = f64(tri, k + 4),
+    e1z = f64(tri, k + 5),
+    e2x = f64(tri, k + 6),
+    e2y = f64(tri, k + 7),
+    e2z = f64(tri, k + 8);
   const px = dy * e2z - dz * e2y,
     py = dz * e2x - dx * e2z,
     pz = dx * e2y - dy * e2x,
@@ -146,9 +146,9 @@ function hitTriangle(tri: Float64Array, t: number, { ox, oy, oz, dx, dy, dz }: R
     return Infinity;
   }
   const f = 1 / det,
-    sx = ox - num(tri, k),
-    sy = oy - num(tri, k + 1),
-    sz = oz - num(tri, k + 2),
+    sx = ox - f64(tri, k),
+    sy = oy - f64(tri, k + 1),
+    sz = oz - f64(tri, k + 2),
     u = f * (sx * px + sy * py + sz * pz);
   if (u < 0 || u > 1) {
     return Infinity;
@@ -208,8 +208,8 @@ function step(x: Axis, y: Axis, z: Axis): number {
 function hitCell(cast: Cast, c: number, hit: number): number {
   const { grid, seen, mine, id, point } = cast;
   let best = hit;
-  for (let s = num(grid.start, c), end = num(grid.start, c + 1); s < end; s++) {
-    const t = num(grid.items, s);
+  for (let s = i32(grid.start, c), end = i32(grid.start, c + 1); s < end; s++) {
+    const t = i32(grid.items, s);
     if (seen[t] === id || mine[t] === point) {
       continue;
     }
