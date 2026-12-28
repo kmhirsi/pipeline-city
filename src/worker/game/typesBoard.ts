@@ -140,6 +140,24 @@ export interface InventorySnap {
   used?: UsedSnap;
 }
 
+/** The last purchase or sale, while the player can still take it back (`undoDeal`). */
+export interface DealSnap {
+  kind: 'buy' | 'sell';
+  name: string;
+  count: number;
+  money: number;
+  /** Tells this deal from the one before it. */
+  seq: number;
+}
+
+/** What just happened to the player's parts; nothing when it is no news any more. */
+export interface NewsSnap {
+  /** The last purchase or sale, for as long as it can be taken back. */
+  deal?: DealSnap;
+  /** Parts (inventory ids) that came out a moment ago, as others took their place. */
+  cameOut?: string[];
+}
+
 export interface SlotSnap {
   id: string;
   type: SlotType;

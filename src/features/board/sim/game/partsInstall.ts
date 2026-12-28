@@ -115,7 +115,7 @@ function installCase(game: Game, item: InvItem, caseTier: number): Result<{ devi
     return r;
   }
   game.removeItem(item.id);
-  game.inventory.push({ id: `inv${game.nextInvId++}`, spec: `case${was}` }); // the case it replaced is a spare now
+  game.noteOut(game.shelveSpec(`case${was}`)); // the case it replaced is a spare now
   game.afterBoardChange(); // fans of another size come off the mounts
   game.note(
     'install',
@@ -143,7 +143,7 @@ function installBoardUpgrade(
   }
   game.removeItem(item.id);
   if (!dead) {
-    game.inventory.push({ id: `inv${game.nextInvId++}`, spec: `board${was}` }); // the board it replaced is a spare now (a dead one is scrapped)
+    game.noteOut(game.shelveSpec(`board${was}`)); // the board it replaced is a spare now (a dead one is scrapped)
   }
   game.afterBoardChange();
   game.note('install', `${requireDefined(BOARD_TIERS[tier], 'unknown board tier').name} installed`);
@@ -214,7 +214,7 @@ export function install(this: Game, invId: string, slotId?: string): Result<{ de
     const old = r.replaced;
     this.releaseOs(old);
     this.disks.delete(old.id);
-    this.shelve(old);
+    this.noteOut(this.shelve(old));
   }
   this.afterBoardChange();
   this.drivesChanged();

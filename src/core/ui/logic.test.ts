@@ -425,9 +425,9 @@ describe('descriptions', () => {
 });
 
 describe('inventoryGroups', () => {
-  it('lists a router and a network card on the shelf, in shelf order', () => {
+  it('lists a router and a network card on the shelf, in the order of the shop', () => {
     const items = [{ kind: 'os' }, { kind: 'router' }, { kind: 'cpu' }, { kind: 'nic' }];
-    expect(inventoryGroups(items).map((g) => g.k)).toStrictEqual(['cpu', 'nic', 'router', 'os']);
+    expect(inventoryGroups(items).map((g) => g.k)).toStrictEqual(['cpu', 'nic', 'os', 'router']);
   });
   it('never drops an item of an unknown kind', () => {
     const items = [{ kind: 'cpu' }, { kind: 'mystery' }];

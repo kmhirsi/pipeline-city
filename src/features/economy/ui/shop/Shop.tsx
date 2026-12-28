@@ -7,11 +7,7 @@ import { nameInView, several } from '@/app/machinesView';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import { PanelHead } from '@/core/ui/kit/Panel';
-import { PcOffer } from './PcOffer';
-import { RackOfferCard } from './RackOffer';
-import { RoomOffer } from './RoomOffer';
-import { Showcase } from './Showcase';
-import { StatCard } from './StatCard';
+import { ShopDetail } from './ShopDetail';
 import { ShopSides } from './ShopSide';
 import { kindOf, sideOf } from './picker';
 import type * as pickerTypes from './picker';
@@ -21,10 +17,15 @@ import { AllLists } from './choice/AllLists';
 import type { ChoiceProps } from './choice/ChoiceList';
 import { ChoiceZone } from './choice/ChoiceZone';
 import { idsOf, shownLists } from './choice/shopLists';
-import { comparing, newCategory } from './choice/state';
+import { newCategory } from './choice/state';
+import { PartsNews } from './own/CameOut';
 
 export { Gallery } from './Gallery';
 export { BuildMode } from '@/features/board/ui/BuildMode';
+
+const TALL_PX = 860;
+/** The window has the height for the 3D view beside the numbers. On a low screen the player opens it (`3D view`). */
+const isTall = (): boolean => globalThis.innerHeight >= TALL_PX;
 
 /**
  * The shop: every item the game sells. Three zones that never move: the category rail on the left, the items of the chosen category as
@@ -37,12 +38,12 @@ export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
   const open = shopOpen.value;
   const [kind, setKind] = useState<shopData.ShopKind | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [view3d, setView3d] = useState(true);
+  const [view3d, setView3d] = useState(isTall);
   const [side, setSide] = useState<pickerTypes.ShopSide | null>(null);
   const shownSide = side ?? sideOf(s);
   const all = open ? shopData.shopFor(s, shownSide) : [];
   const focus = shopFocus.value;
-  useShopFocus({ open, focus, s, all, setKind, setPicked, setView3d, setSide });
+  useShopFocus({ open, focus, s, all, setKind, setPicked, setSide });
   const sections = kind ? all.filter((x) => x.kind === kind) : all;
   const here = shownSide === sideOf(s);
   const lists = shownLists({ s, sections, picked, here, single: kind !== null });
@@ -171,7 +172,9 @@ function ShopHead({ s, all }: { s: Snapshot; all: ReturnType<typeof shopData.sho
       sub={shopSub(all, s.sandbox, s.money)}
       closeLabel="Close shop"
       onClose={closeShop}
-    />
+    >
+      <PartsNews s={s} />
+    </PanelHead>
   );
 }
 
@@ -216,51 +219,5 @@ function ShopRail({
         </button>
       ))}
     </nav>
-  );
-}
-
-function ShopDetail({
-  s,
-  shown,
-  shownKind,
-  view3d,
-  setView3d,
-}: {
-  s: Snapshot;
-  shown: string | null;
-  shownKind: ReturnType<typeof kindOf>;
-  view3d: boolean;
-  setView3d: (v: boolean) => void;
-}) {
-  if (comparing.value) {
-    return null;
-  }
-  return (
-    <aside class="shop-detail">
-      {shown !== null && shown !== '' && view3d && shopData.hasModel(shownKind) && (
-        <Showcase
-          specId={shown}
-          onClose={() => {
-            setView3d(false);
-          }}
-        />
-      )}
-      {shownKind === 'pc' && <PcOffer />}
-      {shownKind === 'rack' && <RackOfferCard id={shown ?? ''} />}
-      {shownKind === 'room' && <RoomOffer id={shown ?? ''} />}
-      {shown !== null && shown !== '' && !['pc', 'rack', 'room'].includes(shownKind ?? '') && (
-        <StatCard
-          s={s}
-          specId={shown}
-          onPreview={
-            view3d
-              ? undefined
-              : () => {
-                  setView3d(true);
-                }
-          }
-        />
-      )}
-    </aside>
   );
 }
