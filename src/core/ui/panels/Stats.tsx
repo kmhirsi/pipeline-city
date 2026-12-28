@@ -1,6 +1,6 @@
 import type { VNode } from 'preact';
 import type { Snapshot } from '@/worker/game/game';
-import { cacheHitRate, cpiIpc, fmtNum, powerLevel, reputationChip, stallsByCause, totalStalls } from '../logic';
+import { cacheHitRate, cpiIpc, fmtNum, reputationChip, stallsByCause, totalStalls } from '../logic';
 import { postBreakdown } from '@/features/economy/ui/progress/levelui';
 import { history } from '../state';
 import { Meter } from '../kit/Meter';
@@ -97,29 +97,6 @@ function Cache({ c }: { c: Snapshot['counters'] }) {
         <b>{c['cacheMisses'] ?? 0}</b>
       </div>
     </Fold>
-  );
-}
-
-/** The power load against what the supply can deliver (the Machine drawer shows it on its Overview and its Power tabs). */
-export function PowerLoad({ power }: { power: Snapshot['power'] }): VNode {
-  return (
-    <section>
-      <h3>Power supply</h3>
-      <div class="bar-row" title="Total draw against what the power supply can deliver.">
-        <span>load</span>
-        <Meter
-          value={power.totalW}
-          max={Math.max(power.budgetW, power.totalW, 1)}
-          mark={power.budgetW}
-          level={powerLevel(power.totalW, power.budgetW)}
-          label="Power load against budget"
-          text={`${power.totalW.toFixed(0)} of ${power.budgetW} watts`}
-        />
-        <b>
-          {power.totalW.toFixed(0)}/{power.budgetW} W
-        </b>
-      </div>
-    </section>
   );
 }
 

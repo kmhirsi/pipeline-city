@@ -7,7 +7,7 @@ import { openMachine } from '@/core/ui/state';
 import { TracePanel } from '@/features/cpu/ui/TracePanel';
 import { NetPanel } from '@/features/network/ui/NetPanel';
 import { Overview } from './overview/Overview';
-import { PowerPage } from './PowerPage';
+import { PowerPage } from './power/PowerPage';
 
 type MachineTab = NonNullable<Parameters<typeof openMachine>[0]>;
 type Snap = Parameters<typeof PowerPage>[0]['s'];
