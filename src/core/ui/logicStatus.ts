@@ -78,6 +78,14 @@ function burntChip(s: Snapshot): Chip {
 }
 
 function haltedChip(s: Snapshot): Chip {
+  if (s.haltReason === 'no-boot-media' && words.osNeeds(s) !== null) {
+    return {
+      text: 'No OS',
+      title: 'The machine found no OS to start. Fit a drive, put an OS on it, then start it again.',
+      level: 'warn',
+      plain: words.haltedPlain(s),
+    };
+  }
   if (s.haltReason === 'no-boot-media') {
     return {
       text: 'No boot media',

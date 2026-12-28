@@ -41,6 +41,13 @@ describe('the state of the PC in plain words', () => {
     expect(at('halted', { haltReason: 'job-done', autoEject: true }).word).toBe('Job done');
   });
 
+  it('halts for want of an OS once the jobs come over the network', () => {
+    const { net } = snap({}),
+      online = { haltReason: 'no-boot-media' as const, os: null, net: { ...net, usbRetired: true } };
+    expect(at('halted', { ...online, storage: [] }).word).toBe('Needs a drive');
+    expect(at('halted', { ...online, storage: [], net }).word).toBe('No key at the start');
+  });
+
   it('shows the reason of an error as a sentence', () => {
     expect(at('error', { postFailed: true, phaseReason: 'no memory found' })).toMatchObject({
       word: 'No memory found',

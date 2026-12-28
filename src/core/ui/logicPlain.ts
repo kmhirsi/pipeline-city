@@ -27,12 +27,24 @@ export function osPlain(s: Snapshot, verb: string): Plain {
   return run ? plain(`Running ${run.label}`, 'ok', null) : plain(`${verb} ${s.plugged?.label ?? ''}`, 'ok', null);
 }
 
+/** What a machine needs before the network can give it jobs: a drive first, then an OS on it. Null: it has them, or it still works with keys. */
+export function osNeeds({ os, storage, net }: Snapshot): 'storage' | 'os' | null {
+  if (os !== null || !net.usbRetired || net.usbFallback.state === 'fallback') {
+    return null;
+  }
+  return storage.length === 0 ? 'storage' : 'os';
+}
+
 /** Halted with a key it did not read, with no key at the start, or with its job done. */
 export function haltedPlain(s: Snapshot): Plain {
   if (s.keyIgnored) {
     return plain('Restart the PC', 'warn');
   }
   if (s.haltReason === 'no-boot-media') {
+    const needs = osNeeds(s);
+    if (needs !== null) {
+      return plain(needs === 'os' ? 'Needs an OS' : 'Needs a drive', 'warn');
+    }
     return plain('No key at the start', 'warn');
   }
   return plain(s.autoEject ? 'Job done' : 'Remove the key', 'warn');

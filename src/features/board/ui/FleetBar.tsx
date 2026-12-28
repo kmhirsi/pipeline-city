@@ -4,8 +4,9 @@ import { useEffect, useState } from 'preact/hooks';
 import { powerAll } from '@/app/commands';
 import { machinesView, nextMachine, several } from '@/app/machinesView';
 import { Icon } from '@/core/ui/kit/Icons';
-import { fleetTarget, goToTarget } from '@/core/ui/logicFleet';
+import { fleetTarget } from '@/core/ui/logicFleet';
 import type { MachineSummary } from '@/worker/protocol';
+import { goOrFix } from './fleetGo';
 // oxlint-disable-next-line import/no-unassigned-import -- the styles of the strip
 import './fleetBar.css';
 
@@ -43,7 +44,7 @@ function Target(): JSX.Element | null {
       data-cue="ui_click"
       aria-keyshortcuts="T"
       title={`${t.name}: ${t.why}. Go to it (T)`}
-      onClick={goToTarget}
+      onClick={goOrFix}
     >
       <Icon name={trouble ? 'warn' : 'clock'} size={18} />
       <span class="fl-col">
