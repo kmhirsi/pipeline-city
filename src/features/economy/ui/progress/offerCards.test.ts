@@ -39,6 +39,8 @@ describe('the cards of client orders', () => {
   });
 });
 
+const lacks = (why: string) => dataOffer(data({ canAccept: false, why })).lacks;
+
 describe('the cards of data to keep', () => {
   it('an offer says its size, its time and the rent of the whole time', () => {
     expect(dataOffer(data())).toMatchObject({ sub: '6K for 25m', pay: '$375', left: '5m', why: null, drives: [] });
@@ -50,6 +52,13 @@ describe('the cards of data to keep', () => {
       { deviceId: 'd2', name: 'SSD', why: null },
     ];
     expect(dataOffer(data({ drives: two })).drives.map((d) => d.id)).toStrictEqual(['d1', 'd2']);
+  });
+
+  it('names the part of the shop that would let it be taken', () => {
+    expect(lacks('needs 6 free blocks')).toBe('storage');
+    expect(lacks('needs Paged OS 2.0')).toBe('os');
+    expect(lacks('the OS must be up')).toBeUndefined();
+    expect(dataOffer(data()).lacks).toBeUndefined();
   });
 
   it('says in few words why no drive takes it, and all of it in the tooltip', () => {
