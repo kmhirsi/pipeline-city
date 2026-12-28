@@ -36,7 +36,7 @@ function assert_unclamped_is_read_only_where_the_DEV_gate_makes(): void {
     (s) => /\bunclamped\b/u.test(s) && !/^(?:s\.)?(?:cam\.)?unclamped = (?:true|false)$/u.test(s),
   );
   expect(reads).toStrictEqual([
-    'export const inRoom = (s: Scope, v: OrbitView, restore = true): OrbitView => import.meta.env.DEV && s.cam.unclamped ? v : keepInside(v, eyeBox(s.held), keeping(s, restore))',
+    'export const inRoom = (s: Scope, v: OrbitView, restore = true): OrbitView => import.meta.env.DEV && s.cam.unclamped ? v : beforeCase(s.held, v, (x) => keepInside(x, eyeBox(s.held), keeping(s, restore)))',
     'export const wholeInRoom = (s: Scope, v: OrbitView): OrbitView => import.meta.env.DEV && s.cam.unclamped ? v : keepWhole(v, eyeBox(s.held), keeping(s, true))',
     'return atOverview && !(import.meta.env.DEV && s.cam.unclamped) ? keepWhole(eased, eyeBox(s.held), keeping(s, false, goal.y)) : inRoom(s, eased, false)',
   ]);

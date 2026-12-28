@@ -1,16 +1,18 @@
 /* oxlint-disable import/max-dependencies -- the view, the cases and the way between them */
 // The view over a swap of the board or the case (`shellmove.ts`): the player keeps the view, so the new one comes in where the old one left.
 // Only a case of another size moves it: the view eases to what shows the new case as it showed the old one.
+import { inView } from '@/app/machinesView';
 import { seenAt, seenFrom } from '@/core/render/three/stand';
 import { CASE, CASE_IN, LAYOUT_CASE, LAYOUT_TIER } from '../../layout/layout';
+import { isHusk } from '../far/husk';
 import { heldAngles } from './eyebox';
 import { flyTo, flyToCase, flyToRoom } from './flights';
 import { atMachine } from './machineview';
-import { spotOf } from './pcs';
+import { spotOf, stillOf } from './pcs';
 import { openedLate, serverInView } from './serverview';
 import { shellPlays } from './shellmove';
 import type { Box, CaseBox, OrbitView } from './types';
-import { inRoom, overview } from './view';
+import { caseView, inRoom, overview } from './view';
 import type { Scope, World } from './world';
 
 /** A view shows the case when it takes in this share of its height or more; a closer one shows a place in it. */
@@ -97,14 +99,28 @@ function carryView(s: Scope): void {
   }
 }
 
+/** The focus goes to a PC whose machine has to be built first (`husks.ts`): the eye is on its way to the far one meanwhile. */
+function goAhead(w: World): void {
+  const { cam, clock, held } = w,
+    id = inView.peek(),
+    pc = id === held.focus || cam.menu ? null : stillOf(held, id);
+  if (pc && isHusk(pc.m) && clock.ahead !== id) {
+    clock.ahead = id;
+    const own = seenFrom(caseView(w), spotOf(held));
+    flyTo(w, seenAt(own, pc.m.spot.at));
+  }
+}
+
 /** One frame of what the view follows: the PC in focus, and its case. */
 export function followCase(w: World): void {
   const { clock, held } = w,
     tierNow = `${LAYOUT_TIER}|${LAYOUT_CASE}`;
   carryView(w);
+  goAhead(w);
   if (clock.wasFocus !== held.focus) {
     // (the other PC's tiers are no new case)
     clock.wasFocus = held.focus;
+    clock.ahead = null;
     clock.wasTier = tierNow;
     swapView(w);
   } else if (tierNow !== clock.wasTier) {

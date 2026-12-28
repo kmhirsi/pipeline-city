@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- what each file of the world knows of the PCs */
 // The PCs in the room (held.ts): each has a machine of its own (`Machine3D`). The one in focus is live (`held.machine`); each other one stands still,
 // built from its last snapshot. The layout is one for the page and is the focused PC's: the room, whose desk follows the first PC's case, is read
 // and built at that one's (`atDesk`).
@@ -7,7 +8,10 @@ import type { Program } from '@/core/render/three/compile';
 import type { LensRoom } from '@/features/network/render/lens/places';
 import type { Snapshot } from '@/worker/protocol';
 import type { Chips3D } from '../chips3d';
+import { isHusk } from '../far/husk';
+import type * as huskTypes from '../far/husk';
 import type { Machine3D } from '../machine3d';
+import type { PcSpot } from '../machine/spot';
 import type { roomAt } from './build';
 import type { Held } from './held';
 import { placeId } from './places';
@@ -18,34 +22,44 @@ type Stand = standTypes.Stand;
 /** The tiers a PC stands at, and their key. */
 export type At = ReturnType<typeof roomAt>;
 
-/** A PC that is not in focus: its machine, the snapshot it shows with its key (`machineKey`) and tiers, and its own live dies, which rest. */
+/** A PC that is not in focus: its machine (or, for one that draws from afar, what stands in place of it: `husks.ts`), the snapshot it shows with its key (`machineKey`) and tiers, and its own live dies, which rest. */
 export interface StillPc {
   id: number;
-  m: Machine3D;
+  m: huskTypes.Standing;
   s: Snapshot;
   key: string;
   at: At;
-  chips: Chips3D;
+  chips: Chips3D | null;
   /** It did something since `s`: the sim is asked for its snapshot again (`pcask.ts`). */
   stale?: boolean;
   askedAt?: number;
+  /** When the focus left it (`performance.now`). */
+  leftAt?: number;
 }
+/** One with its machine. */
+export type FullPc = StillPc & { m: Machine3D; chips: Chips3D };
+export const isFull = (pc: StillPc): pc is FullPc => !isHusk(pc.m);
 
 /** A PC that does not stand yet: `asked`, its snapshot is on its way; then its machine is built beside what stands, and links its programs (`pcbuild.ts`). */
 export interface ComingPc {
   id: number;
   state: 'asked' | 'builds' | 'links' | 'built' | 'failed' | 'dropped';
-  pc: StillPc | null;
+  pc: FullPc | null;
   programs: Program[];
 }
 
 /** Where the PC in focus stands (world), with its turn: `HOME` on the desk. The layout's points are read from there. */
 export const spotOf = ({ machine }: Pick<Held, 'machine'>): Readonly<Stand> => machine?.spot.at ?? HOME;
 
-/** The machines that stand: the one in focus, then the others. */
+/** The machines there are: the one in focus, then the others'. */
 export const machinesOf = ({ machine, others }: Pick<Held, 'machine' | 'others'>): Machine3D[] => [
   ...(machine ? [machine] : []),
-  ...others.map(({ m }) => m),
+  ...others.filter((pc) => isFull(pc)).map(({ m }) => m),
+];
+/** Where the PCs stand, those with no machine too. */
+export const spotsOf = ({ machine, others }: Pick<Held, 'machine' | 'others'>): PcSpot[] => [
+  ...(machine ? [machine.spot] : []),
+  ...others.map(({ m }) => m.spot),
 ];
 
 /** The PC `id`, when it stands still. */

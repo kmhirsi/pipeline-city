@@ -104,6 +104,11 @@ export class ArtSet {
     this.opened = true;
   };
 
+  /** Has each face that shows its art? */
+  get dressed(): boolean {
+    return !this.surfaces.some((s) => s.bare);
+  }
+
   /** Each face asks for the tiles the camera needs (`H`: the view's height in device pixels). */
   // oxlint-disable-next-line eslint/max-params -- a positional signature that machine/lod.ts calls
   update(cam: threeTypes.PerspectiveCamera, frustum: Frustum, H: number, dpr: number, now: number): void {

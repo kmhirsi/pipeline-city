@@ -19,14 +19,23 @@ const WALL_CIRCUIT: SiteOffer = {
     'An electrician puts an outlet on the back wall, with a 10 A breaker of its own: 1,840 W all day. It does not reach the desk. The main fuse of the flat has nothing left for a third one.',
 };
 
-export const SITE_OFFERS: readonly SiteOffer[] = [WALL_CIRCUIT, ...AIR_UNITS];
+/** For sale only while it is of use: `features/economy/sim/roomOffers.ts`. PLACEHOLDER PRICE. */
+export const SMALL_SWITCH_OFFER: SiteOffer = {
+  id: 'switch8',
+  name: 'Small switch',
+  price: 900,
+  description:
+    'Eight network ports on the post of a shelf. One cable goes to the router or to the next switch, and the PCs that found no free jack go in the others.',
+};
+
+export const SITE_OFFERS: readonly SiteOffer[] = [WALL_CIRCUIT, ...AIR_UNITS, SMALL_SWITCH_OFFER];
 
 export const getSiteOffer = (id: string): SiteOffer | undefined => SITE_OFFERS.find((o) => o.id === id);
 
 const owned = (site: Site, { id }: SiteOffer): boolean =>
   id === WALL_CIRCUIT.id ? site.power.wallCircuit : site.climate.airCon?.model === id;
 
-/** What the room does not have yet. It holds one air conditioner: another model takes its place. */
+/** What the room does not have yet. It holds one air conditioner: another model takes its place. Each shelf can have a small switch. */
 export const siteOffersFor = (site: Site): SiteOffer[] => SITE_OFFERS.filter((o) => !owned(site, o));
 
 /** What goes back to the shop when this offer comes: the air conditioner that is there, for another one. */
@@ -39,6 +48,8 @@ export function replacedBy(site: Site, id: string): SiteOffer | null {
 export function deliverSite(site: Site, id: string): void {
   if (id === WALL_CIRCUIT.id) {
     site.power.wallCircuit = true;
+  } else if (id === SMALL_SWITCH_OFFER.id) {
+    site.small.spare++;
   } else if (isAirModel(id)) {
     const { power, climate } = site;
     const circuit = climate.airCon?.circuit ?? (power.wallCircuit ? 'rack' : 'room');

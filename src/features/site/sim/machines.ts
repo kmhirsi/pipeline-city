@@ -1,30 +1,45 @@
 // The machines as the wall sees them: their supplies, their cords, and what a dead circuit does to them. Every function takes a `Game`.
 
 import { isServer, workingSupplies } from '../../board/sim';
-import { cordedBays } from '../../board/sim/serverBoot';
+import type { Supply } from '../../board/sim/boardPower';
+import { cordOf } from '../../board/sim/cableList';
 import type { Game } from '@/worker/game/game';
 import { nameOfOutlet } from './circuits';
 import type { Consumer } from './types';
 
-/** The number at the end of a slot's id: the bay of a supply. */
-const bayOf = (slot: string): number => Number(/\d+$/u.exec(slot)?.[0] ?? 0);
+/** The number at the end of a slot's id: the bay of a supply. Kept: every tick asks it for every supply. */
+const bays = new Map<string, number>();
+function bayOf(slot: string): number {
+  const bay = bays.get(slot) ?? Number(/\d+$/u.exec(slot)?.[0] ?? 0);
+  bays.set(slot, bay);
+  return bay;
+}
 
 /** A burnt supply takes and gives nothing, and neither does one of a server with its cord out. */
+function plugged(g: Game): readonly Supply[] {
+  const good = workingSupplies(g.board);
+  return isServer(g.board) ? good.filter((s) => g.cables[cordOf(s.dev.slot)] === true) : good;
+}
+
 export const consumerOf = (g: Game): Consumer => ({
   id: g.id,
   name: g.name,
   watts: g.wallW,
   place: g.biz.site.power.placeOf(g.id),
-  supplies: workingSupplies(g.board, isServer(g.board) ? cordedBays(g.board, g.cables) : undefined).map((s) => ({
-    bay: bayOf(s.dev.slot),
-    watts: s.spec.watts,
-  })),
+  supplies: plugged(g).map((s) => ({ bay: bayOf(s.dev.slot), watts: s.spec.watts })),
 });
 
 /** The supply bays of a server that have power: the cord is in, and its outlet is live. */
 export function fedSlots(g: Game): ReadonlySet<string> {
-  const live = g.biz.site.power.liveBays(consumerOf(g));
-  return new Set([...cordedBays(g.board, g.cables)].filter((slot) => live.includes(bayOf(slot))));
+  const { power } = g.biz.site,
+    place = power.placeOf(g.id),
+    fed = new Set<string>();
+  for (const { dev } of plugged(g)) {
+    if (power.gives(place, power.feedOf({ id: g.id, place }, bayOf(dev.slot)))) {
+      fed.add(dev.slot);
+    }
+  }
+  return fed;
 }
 
 /** The machine has power at one supply at least. */

@@ -135,8 +135,8 @@ export interface LadderStep {
   fittedLabel?: string | undefined;
   /** Buying applies it at once (an internet plan) instead of adding it to the inventory. */
   applied?: boolean | undefined;
-  /** It does not go on the shelf. `desk`: a whole PC, and the player goes to it (the shop closes). `rack`: a rack or a server, only its kit goes on the shelf. `wall`: a thing for the room. */
-  goesTo?: 'desk' | 'rack' | 'wall' | undefined;
+  /** It does not go on the shelf. `desk`: a whole PC, and the player goes to it (the shop closes). `rack`: a rack or a server, only its kit goes on the shelf. `wall`, `shelf`: a thing for the room. */
+  goesTo?: 'desk' | 'rack' | 'wall' | 'shelf' | undefined;
   /** How many of it the machine in view has, on a fitted tile. */
   fitted?: number | undefined;
   /** Copies of it in the inventory (a spare), on a fitted or spare tile. */

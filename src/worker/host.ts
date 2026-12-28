@@ -10,7 +10,7 @@ import * as roomCommands from '../features/site/sim/siteCommands';
 import * as crashReports from './crash';
 import { nameMachine } from './game/machineKinds';
 import { placePc, placeRack } from './game/site/placeGame';
-import type { FromSim, Speed, ToSim } from './protocol';
+import type { FromSim, MachineSummary, Snapshot, Speed, ToSim } from './protocol';
 
 export interface HostState {
   business: Business | null;
@@ -61,15 +61,28 @@ export function takeCrash(state: HostState): FromSim[] {
   return report ? [{ type: 'crash', report }] : [];
 }
 
-/** The snapshot message: the machine in view in full, every machine in short. `cycles`: it follows a step of so many (`snapshotAfterStep`). */
-export function viewMessage(biz: Business, cycles?: number): FromSim {
+/** How a snapshot message is made. */
+interface ViewOptions {
+  /** It follows a step of so many cycles (`snapshotAfterStep`). */
+  cycles?: number;
+  /** The short account of a machine, when not every one is made again. */
+  account?: (g: Game) => MachineSummary;
+  /** The slow parts of the last snapshot, to send them again. */
+  slow?: Pick<Snapshot, 'business' | 'rackNet'> | undefined;
+}
+
+/** The snapshot message: the machine in view in full, every machine in short. */
+export function viewMessage(
+  biz: Business,
+  { cycles, slow, account = (g) => g.machineSummary() }: ViewOptions = {},
+): Extract<FromSim, { type: 'snapshot' }> {
   const g = biz.inView;
-  return {
+  return biz.facts.during(() => ({
     type: 'snapshot',
-    snapshot: cycles === undefined ? g.snapshot() : g.snapshotAfterStep(cycles),
+    snapshot: cycles === undefined ? g.snapshot(slow) : g.snapshotAfterStep(cycles),
     machine: g.id,
-    machines: biz.machines.map((m) => m.machineSummary()),
-  };
+    machines: biz.machines.map((m) => account(m)),
+  }));
 }
 
 type Action = Exclude<ToSim, { type: 'init' }>;
@@ -89,12 +102,12 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   },
   step: (g, msg) => {
     const ran = g.stepCycles(msg.cycles);
-    return [viewMessage(g.biz, ran)];
+    return [viewMessage(g.biz, { cycles: ran })];
   },
   stepTick: (g) => {
     const c0 = g.cycleNow();
     g.advanceBaseTick();
-    return [viewMessage(g.biz, g.cycleNow() - c0)];
+    return [viewMessage(g.biz, { cycles: g.cycleNow() - c0 })];
   },
   stepGpu: (g, msg) => {
     g.stepGpu(msg.slot, msg.cycles);

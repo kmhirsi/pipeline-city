@@ -552,7 +552,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ],
   ['economy/sim/shop.ts', 'purchase', 'sold {} for ${}', 'sold Cache for $40', 'sell'],
   [
-    'economy/sim/shop.ts',
+    'economy/sim/roomOffers.ts',
     'purchase',
     'the shop took the old {} back for ${}',
     'the shop took the old air conditioner back for $20000',
@@ -626,7 +626,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   [
     'network/sim/uplinkMeter.ts',
     'net',
-    'the uplink of the switch in the {} is full: clients wait for it',
+    'the uplink of the {} is full: clients wait for it',
     'the uplink of the switch in the half rack is full: clients wait for it',
     'ui_notify',
   ],

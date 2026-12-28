@@ -8,6 +8,7 @@ import { canStand, placeSpec, PLACES, ROOM_CORDS } from './places';
 import type * as places from './places';
 import { RACK_HOME, rackName } from './racks';
 import type * as racks from './racks';
+import { hangSmall } from './smallSwitch';
 
 const refuse = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
 
@@ -70,6 +71,7 @@ export function placePc(g: Game, place: places.PlaceId | null): Result {
   }
   g.biz.site.power.feeds.delete(g.id);
   g.place = place;
+  hangSmall(g.biz);
   g.note('place', `${g.name} is ${placeText(place)}`);
   return { ok: true };
 }

@@ -248,6 +248,11 @@ export class ArtSurface {
     }
   }
 
+  /** Does it show with no art yet? (It asks for its art once it is in view.) */
+  get bare(): boolean {
+    return shown(this.root) && this.tilesAt(0)[0]?.mesh === null;
+  }
+
   setOpacity(a: number): void {
     this.opacity = a;
     fadeTree(this.root, a);

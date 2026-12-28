@@ -1,7 +1,7 @@
 import { assert, describe, expect, it } from 'vitest';
 import { Color, DataUtils, MeshStandardMaterial, ShaderLib } from 'three';
 import type * as threeTypes from 'three';
-import { GRID_SIDES, LightGrid, ROOM_GRID, gridLit } from './lightgrid';
+import { GRID_SIDES, LightGrid, ROOM_GRID, gridLit, roomGrid } from './lightgrid';
 
 const cells = 2 * GRID_SIDES,
   /** Two groups at two points: the first gives red 1, the second green 2 at each. */
@@ -46,8 +46,11 @@ describe('the light grid', () => {
     expect(texel()).toStrictEqual([0.5, 1, 0]);
     grid.mix(new Map([['desk', 8]]));
     expect(texel()).toStrictEqual([2, 0, 0]);
+    // (the page reads the same between the two points)
+    expect(roomGrid()?.side({ x: 60, y: 20, z: 30 }, 5, new Color()).toArray()).toStrictEqual([2, 0, 0]);
     grid.dispose();
     expect(ROOM_GRID.on.value).toBe(0);
+    expect(roomGrid()).toBeNull();
   });
 
   it("takes the place of the probe's light in a material, and keeps the patch it already has", () => {

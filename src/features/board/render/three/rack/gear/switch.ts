@@ -1,7 +1,7 @@
 // The rack's network switch, 1 unit (docs/render/rack.md "The gear"): its shell, its rear, its lid, its lights. Its inside is built when the lid first comes off.
 import { Group } from 'three';
 import { RACK_SWITCH } from '@/features/network/sim/rackswitch';
-import { LAMP, Lamps } from './lamps';
+import { BEAT, LAMP, LIT, Lamps, blinks } from './lamps';
 import { inlet } from './mains';
 import { EarMount, LoosePart } from './hands';
 import type { SwitchState } from './state';
@@ -27,15 +27,8 @@ import type * as partsTypes from './parts';
 const SWITCH = { w: 438, h: UNIT - 0.8, d: 240, sheet: 1 } as const;
 /** Its inlet in its own frame, the mouth looking to the rear (mm). */
 const SWITCH_INLET = { x: 176, y: 22, z: -SWITCH.d - 1.6 } as const;
-/** The fans' speed (radians a second), and how long a traffic light holds a state (seconds). */
-const SPIN = 60,
-  BEAT = 0.06,
-  /** How bright a light is. */
-  LIT = 1.4;
-
-/** Does the traffic light of port `p` shine in this beat, for a port that is `busy` (0 to 1)? */
-const blinks = (beat: number, p: number, busy: number): boolean =>
-  ((beat * 37 + p * 53 + ((beat * beat) % 13)) % 16) / 16 < 0.15 + busy * 0.75;
+/** The fans' speed (radians a second). */
+const SPIN = 60;
 
 /** The rear, built as seen from behind and turned: the fans' grilles, the inlet, the ground screw. */
 function rear(L: partsTypes.Looks): Group {

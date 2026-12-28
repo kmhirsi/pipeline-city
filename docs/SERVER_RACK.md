@@ -205,9 +205,11 @@ The first server of all brings more ($12,400 a minute at level 14), and with the
 
 ## The network of the rack
 
-Code: `src/features/network/sim/cabling.ts` (who hangs where), `uplink.ts` (the upgrades), `traffic.ts` and `uplinkMeter.ts` (how full it is). The switch's numbers are in `rackswitch.ts`.
+Code: `src/features/network/sim/cabling.ts` (who hangs where), `switches.ts` (the switches and the way from the router to each), `uplink.ts` (the upgrades), `traffic.ts` and `uplinkMeter.ts` (how full it is). The switch's numbers are in `rackswitch.ts`.
 
-- A PC has a jack of the router. A server hangs on the switch of its rack with two cables: one for its clients, one for its controller. The switch hangs on the router by its **uplink**. All the traffic of the servers goes through it.
+- A PC has a jack of the router while there is one, the nearest PC first. The others take a port of the nearest switch: the one of a rack, or a **small switch** on a shelf ([`ROOM_PLACES.md`](ROOM_PLACES.md) "Each place in use"). One jack is kept for the first switch, so all that does not fit in the router has a place.
+- **Switches in a row**: a switch that finds no jack at the router hangs on the nearest switch that is on the network. Then both share the uplink of that one, and a dark switch takes down what hangs on it.
+- A server hangs on the switch of its rack with two cables: one for its clients, one for its controller. The switch hangs on the router by its **uplink**. All the traffic of the servers goes through it.
 - **No switch in any rack**: each server needs a jack of the router, and one more for its controller. Each router has four jacks. Who comes too late has no cable, and the link says why. The clients' cables come first, then the controllers'. A rack without a switch uses the switch of the other rack.
 - **The uplink** is one copper cable of 1 Gbit/s. A **second cable** ($250) joins with the first one and takes one more jack of the router. **10 Gbit/s modules** ($4,000) move it to the fast cages. No uplink is faster than the router's port. A switch sells with its upgrades.
 - A full uplink holds the transfers back, so clients wait. The Servers page, the link's name on the Network overlay and the line of the port say so.

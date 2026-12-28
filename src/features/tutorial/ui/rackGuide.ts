@@ -140,7 +140,7 @@ function lastGoal({ level, site }: Snapshot): RackGuide[] {
 function lessons(s: Snapshot, room: Room): RackGuide[] {
   const servers = serversOf(room),
     { circuits } = s.site.power,
-    full = s.rackNet?.switches.some((sw) => sw.full) === true,
+    full = s.rackNet?.switches.some((sw) => sw.full && sw.rack !== null) === true,
     share = s.rackNet?.balancer?.owned === false && servers.filter((m) => m.offline === null).length > 1,
     second = circuits.some((c) => c.id === 'rack' && c.owned);
   return [

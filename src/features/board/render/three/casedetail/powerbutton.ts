@@ -3,13 +3,13 @@
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 import { contact } from '@/app/audio/contacts';
+import { toward } from './powerlights';
 
-/** How long the cap goes in, how long it comes back, and how long a light takes from dark to full (s). */
+/** How long the cap goes in, and how long it comes back (s). */
 const DOWN_S = 0.06,
-  BACK_S = 0.12,
-  LIGHT_S = 0.2;
+  BACK_S = 0.12;
 /** A light's full glow. */
-const FULL = 1.5;
+export const LED_FULL = 1.5;
 
 /** What the lights show: the machine runs, it has an error. */
 export interface PowerState {
@@ -28,12 +28,6 @@ export function capDepth(t: number): number {
   const u = Math.min(1, (t - DOWN_S) / BACK_S);
   return 1 - u * u * (3 - 2 * u);
 }
-
-/** `v` a step of `dt` seconds nearer to its goal. */
-const toward = (v: number, goal: number, dt: number): number => {
-  const step = dt / LIGHT_S;
-  return v + Math.max(-step, Math.min(step, goal - v));
-};
 
 export class PowerButton {
   /** The part that moves: the kinds put their cap in it. */
@@ -65,8 +59,8 @@ export class PowerButton {
     this.was = s.powered;
     this.on = first ? Number(s.on) : toward(this.on, Number(s.on), dt);
     this.err = first ? Number(s.err) : toward(this.err, Number(s.err), dt);
-    this.leds.on.emissiveIntensity = FULL * this.on;
-    this.leds.err.emissiveIntensity = FULL * this.err;
+    this.leds.on.emissiveIntensity = LED_FULL * this.on;
+    this.leds.err.emissiveIntensity = LED_FULL * this.err;
     this.t += dt;
     this.cap.position.y = -this.travel * capDepth(this.t);
     this.moving = this.t < DOWN_S + BACK_S || this.on !== Number(s.on) || this.err !== Number(s.err);
