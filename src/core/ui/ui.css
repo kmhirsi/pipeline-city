@@ -2007,10 +2007,6 @@ button.buy {
   transform: rotate(90deg);
 }
 
-.dev {
-  margin-bottom: 0.4rem;
-}
-
 .spark {
   width: 100%;
   height: 2.4rem;
@@ -2896,7 +2892,7 @@ button.buy {
 
 .bill-msg {
   color: var(--mute);
-  font-size: 0.733rem;
+  font-size: 0.87rem;
 }
 
 /* Reduced motion (SPEC section 8): every motion stops or shortens on every screen. Each transition and animation
@@ -2956,10 +2952,8 @@ button.buy {
 
 .net-limit {
   margin-left: 0.45rem;
-  font: 700 0.6rem var(--ui);
+  font: 500 0.8rem var(--ui);
   font-style: normal;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .net-ladder {
@@ -2969,19 +2963,9 @@ button.buy {
 }
 
 /* the head: the state, then what the link does; the flow: a count for each leg a job goes */
-.net-clients {
-  font-size: 0.75rem;
-  color: var(--mute);
-}
-
-.net-clients b {
-  color: var(--ink);
-  font-family: var(--mono);
-}
-
 .net-speed {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.4rem;
   margin-top: 0.5rem;
 }
@@ -2996,9 +2980,7 @@ button.buy {
 }
 
 .net-speed small {
-  font-size: 0.6rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  font-size: 0.8rem;
   color: var(--mute);
 }
 
@@ -3031,7 +3013,7 @@ button.buy {
 }
 
 .net-step small {
-  font-size: 0.58rem;
+  font-size: 0.8rem;
   line-height: 1.2;
   text-align: center;
   color: var(--mute);
@@ -3039,8 +3021,8 @@ button.buy {
 
 .net-more summary {
   cursor: pointer;
-  padding: 0.2rem 0;
-  font-size: 0.72rem;
+  padding: 0.4rem 0;
+  font-size: 0.8rem;
   color: var(--mute);
 }
 
@@ -3050,7 +3032,7 @@ button.buy {
 }
 
 .netpanel .sub {
-  font-size: 0.667rem;
+  font-size: 0.8rem;
   margin: 0.133rem 0;
 }
 
