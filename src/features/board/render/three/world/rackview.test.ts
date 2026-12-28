@@ -2,9 +2,11 @@
 // The views of the server racks: what their ids name, the views that hold them, the key's stops and the hand's room round the full one.
 import { afterAll, assert, beforeEach, describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
+import { viewInset } from '@/app/hover';
 import { must } from '@/core/render/must';
 import { eyeOf } from '@/core/render/three/camera';
 import { axesOf } from '@/core/render/three/freelook';
+import { RACK_PLACE } from '@/features/room/render/three/backwall/plan';
 import { DESK_D, FRONT_Z, RACK_SPOT, WEST_X, eyeRoom } from '@/features/room/render/three/roomplan';
 import { roomGeo } from '@/features/room/render/shell/room';
 import { RACKS } from '../rack/plan';
@@ -60,6 +62,7 @@ function scope(): Scope {
 
 let s: Scope;
 beforeEach(() => {
+  viewInset.value = { top: 0, right: 0, bottom: 0, left: 0 };
   s = scope();
   Object.assign(s.held.racks, { stands: stands(), stop: null, round: null, models });
 });
@@ -112,6 +115,17 @@ describe('a rack’s id', () => {
 });
 
 describe('the views of a rack', () => {
+  it('show the half rack’s front from before a full rack that stands in the eye’s way', () => {
+    // (the bar at the top of the page: the eye goes farther back)
+    viewInset.value = { top: 120, right: 0, bottom: 0, left: 0 };
+    flyToRack(s, 'rack.half');
+    Object.assign(must(s.held.racks.stands.get('full'), 'the full rack'), { place: 'b' });
+    expect(eyeOf(s.cam.goal).z).toBeGreaterThan(RACK_PLACE.z - RACK_PLACE.d);
+    flyToRack(s, 'rack.half');
+    expect(eyeOf(s.cam.goal).z).toBeLessThan(RACK_PLACE.z - RACK_PLACE.d);
+    expect(holds(s.cam.goal, 'rack.half')).toBe(true);
+  });
+
   it.each(['rack.full', 'rack.half', 'rack.full.u12', 'rack.half.u3'])('hold %s, from an eye in the room', (id) => {
     expect(flyToRack(s, id)).toBe(true);
     expect(holds(s.cam.goal, id)).toBe(true);

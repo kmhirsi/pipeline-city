@@ -35,6 +35,11 @@ describe('RGBM', () => {
     expect(out[7]).toBe(1);
   });
 
+  it("keeps the scale of a map for its walls, not for a lamp's own housing", () => {
+    expect(scaleOf(new Float32Array([0.01, 4000]))).toBe(50);
+    expect(scaleOf(new Float32Array([0.01, 7]))).toBe(7);
+  });
+
   it('stores black as black', () => {
     const out = encode({ width: 1, height: 1, rgb: new Float32Array(3), scale: 1 });
     expect(decode(out, { width: 1, height: 1, scale: 1 })).toStrictEqual(new Float32Array(3));

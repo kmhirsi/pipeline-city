@@ -40,6 +40,7 @@ export function flyToSight(s: Scope, sight: Sight): boolean {
     fitted(s, rolled(s, stand, box), {
       look: { ...look, yaw: yaw === 0 ? front : back },
       open: rear && stand.kind === 'full',
+      place: stand.place,
     }),
   );
   at = { sight, goal: s.cam.goal };
