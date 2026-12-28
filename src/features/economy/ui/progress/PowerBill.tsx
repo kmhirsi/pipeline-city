@@ -1,7 +1,8 @@
 import type { JSX } from 'preact';
 import type { Snapshot } from '@/worker/game/game';
-import { fmtNum, fmtTicks } from '@/core/ui/logic';
+import { fmtMoney, fmtNum, fmtTicks } from '@/core/ui/logic';
 import { Fold } from '@/core/ui/panels/StatsFold';
+import { meterKwh } from '../../sim/economy';
 
 // The power bill (docs/GAME.md "The power bill"): the rate and the figures behind it. The Machine drawer shows it on its Power tab
 // (`billOpen`); the Stats tab of the HUD has the short read-out that opens it (`HudChips.tsx`). Styles are in ui.css (the power bill section).
@@ -38,7 +39,7 @@ export function BillDetails({ s }: { s: Snapshot }): JSX.Element {
           'The first bill comes some time after the first start.'
         ) : (
           <>
-            <b>${b.accruedCost}</b> so far. The next bill comes in <b>{fmtTicks(b.nextTick - s.baseTick)}</b>.
+            <b>{fmtMoney(b.accruedCost)}</b> so far. The next bill comes in <b>{fmtTicks(b.nextTick - s.baseTick)}</b>.
           </>
         )}
       </p>
@@ -48,29 +49,34 @@ export function BillDetails({ s }: { s: Snapshot }): JSX.Element {
   );
 }
 
+const kwh = (wh: number): string => `${fmtNum(meterKwh(wh), 2)} kWh`;
+
 /** What the bill is made of, folded. */
 function BillFigures({ b, s }: { b: Bill; s: Snapshot }): JSX.Element {
+  const rate = `${fmtMoney(b.ratePerWh / meterKwh(1))} per kWh`;
   return (
-    <Fold title="The figures" note={`$${fmtNum(b.ratePerWh, 2)} per Wh`}>
+    <Fold title="The figures" note={rate}>
       <dl>
         <dt>Rate</dt>
-        <dd>${fmtNum(b.ratePerWh, 2)} per Wh</dd>
+        <dd>{rate}</dd>
+        <dt>Meter</dt>
+        <dd>each minute counts as an hour</dd>
         <dt>Drawing now</dt>
         <dd>{fmtNum(s.energy.wallW, 0)} W</dd>
         <dt>Since the last bill</dt>
         <dd>
-          {fmtNum(b.accruedWh, 1)} Wh = ${b.accruedCost}
+          {kwh(b.accruedWh)} = {fmtMoney(b.accruedCost)}
         </dd>
         <dt>Bills come every</dt>
         <dd>{fmtTicks(b.periodTicks)}</dd>
         <dt>Last bill</dt>
-        <dd>{b.last ? `$${b.last.amount} (${fmtNum(b.last.wh, 1)} Wh)` : 'none yet'}</dd>
+        <dd>{b.last ? `${fmtMoney(b.last.amount)} (${kwh(b.last.wh)})` : 'none yet'}</dd>
         <dt>Paid so far</dt>
-        <dd>${b.paidTotal}</dd>
+        <dd>{fmtMoney(b.paidTotal)}</dd>
         {b.unpaid > 0 && (
           <>
             <dt>Unpaid</dt>
-            <dd class="bad">${b.unpaid}</dd>
+            <dd class="bad">{fmtMoney(b.unpaid)}</dd>
           </>
         )}
       </dl>

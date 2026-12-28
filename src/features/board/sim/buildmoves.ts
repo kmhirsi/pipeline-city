@@ -1,5 +1,6 @@
 // The two moves of the Build session on a part: take it out, or fit one. Each asks the game why it refuses before anything moves, then runs the whole job
 // (`buildscript.ts`, `buildfit.ts`). No history here: that is the session's (`buildsession.ts`).
+import { usd } from '@/core/sim/usd';
 import type { Game } from '@/worker/game/game';
 import { boardSlots, freeSlots } from './board';
 import { slotAccepts, slotFits } from './slotFit';
@@ -57,7 +58,7 @@ function fitRefusal(g: Game, item: string, slot: string): string | null {
     return `Cannot get ${name}: ${offer.blocked}`;
   }
   if (!offer.affordable) {
-    return `Cannot get ${name}: needs $${offer.price}, have $${g.money}`;
+    return `Cannot get ${name}: needs ${usd(offer.price)}, have ${usd(g.money)}`;
   }
   // (the part in the slot comes out before the install: a part of another kind there does not refuse the fit)
   const board = structuredClone(g.board),

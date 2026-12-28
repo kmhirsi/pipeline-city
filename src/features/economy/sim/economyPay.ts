@@ -2,6 +2,7 @@
 // Config lives in economyConfig.ts.
 
 import * as boardSim from '../../board/sim';
+import { cents } from '@/core/sim/usd';
 import type { EconomyConfig, MixEntry } from './economyConfig';
 
 interface HoldPayOpts {
@@ -20,7 +21,7 @@ export function holdPay({ cfg, kib, hot, mirrored, levelPay = 1 }: HoldPayOpts):
 
 /** Dollars a missed read costs. */
 export function readFee(cfg: EconomyConfig, hot: boolean, levelPay = 1): number {
-  return Math.round(cfg.contracts.readFee * (hot ? cfg.contracts.hotMul : 1) * levelPay);
+  return cents(cfg.contracts.readFee * (hot ? cfg.contracts.hotMul : 1) * levelPay);
 }
 
 interface LossPenaltyOpts {
@@ -98,10 +99,10 @@ export const lateCfg = (g: { cfg: EconomyConfig; level: number; sandbox: boolean
   lateFactor: lateShare(g.cfg, g.level, g.sandbox),
 });
 
-/** A job's pay: its time at the level's rate (`levelPay`, 1 = level 1), a little more when it is delivered fast, only the late factor of it when it is late. */
+/** A job's pay, to the cent: its time at the level's rate (`levelPay`, 1 = level 1), a little more when it is delivered fast, only the late factor of it when it is late. */
 export function payout({ cfg, ticks, turnaround, late, levelPay = 1 }: PayoutOpts): number {
   const speed = Math.min(cfg.speedMax, Math.max(cfg.speedMin, cfg.targetTurnaround / Math.max(1, turnaround)));
-  return Math.round(cfg.payPerTick * ticks * speed * (late ? cfg.lateFactor : 1) * levelPay);
+  return cents(cfg.payPerTick * ticks * speed * (late ? cfg.lateFactor : 1) * levelPay);
 }
 
 interface SlaFactorOpts {

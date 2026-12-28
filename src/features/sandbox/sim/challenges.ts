@@ -27,7 +27,7 @@ export interface Challenge {
 /** The scores that "Thrifty" and "Quiet" ask for: two and three times the par machine. Each challenge was reached by a machine that was built and scored (SANDBOX.md). */
 const CHEAP_SCORE = 2000,
   QUIET_SCORE = 3000,
-  PRICE = 40_000,
+  PRICE = 1600,
   FANS = 2,
   POINTS_A_WATT = 30;
 

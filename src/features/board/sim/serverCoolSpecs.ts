@@ -37,13 +37,13 @@ const fan = (s: {
 });
 
 export const SERVER_COOL_SPECS: DeviceSpec[] = [
-  sink({ id: 'heats2', tier: 2, name: 'Heat pipe sink (server)', price: 9000, coolingPerC: 4.4 }),
-  sink({ id: 'heats3', tier: 3, name: 'Vapour sink (server, vapour chamber)', price: 14_000, coolingPerC: 5.8 }),
+  sink({ id: 'heats2', tier: 2, name: 'Heat pipe sink (server)', price: 180, coolingPerC: 4.4 }),
+  sink({ id: 'heats3', tier: 3, name: 'Vapour sink (server, vapour chamber)', price: 350, coolingPerC: 5.8 }),
   fan({
     id: 'fan80h',
     tier: 1,
     name: '80 mm fast fan (server, hot-swap)',
-    price: 700,
+    price: 45,
     airflow: 1.5,
     idleW: 2.5,
     loadW: 28,
@@ -53,7 +53,7 @@ export const SERVER_COOL_SPECS: DeviceSpec[] = [
     id: 'fan80c',
     tier: 2,
     name: '80 mm twin fan (server, hot-swap, two rotors)',
-    price: 1300,
+    price: 90,
     airflow: 1.9,
     idleW: 2.5,
     loadW: 36,

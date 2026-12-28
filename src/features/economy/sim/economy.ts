@@ -2,7 +2,8 @@
 // No DOM. Every number that affects balance is in ECONOMY; see docs/GAME.md for how pacing was set.
 
 export type { EconomyConfig } from './economyConfig';
-export { ECONOMY, SANDBOX_MONEY, CAMPAIGN_START_MONEY, CAMPAIGN_POWER_RATE } from './economyConfig';
+export { cents, usd } from '@/core/sim/usd';
+export { ECONOMY, SANDBOX_MONEY, CAMPAIGN_START_MONEY, CAMPAIGN_POWER_RATE, meterKwh } from './economyConfig';
 export {
   caseTierOf,
   boardTierOf,

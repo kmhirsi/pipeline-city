@@ -1,7 +1,7 @@
 // The client orders in a save (`orders`): optional and additive, there once the player has taken one. The file is untrusted: a block that is not whole is refused.
 
 import type { Game } from '@/worker/game/game';
-import { isNat, isObj, isUint32 } from '@/worker/game/saveGuards';
+import { isAmount, isNat, isObj, isUint32 } from '@/worker/game/saveGuards';
 import type * as book from './book';
 import { BATCH_PACE } from './config';
 
@@ -26,7 +26,8 @@ const isTerms = (o: unknown): o is Record<string, unknown> =>
   typeof o['client'] === 'string' &&
   typeof o['kind'] === 'string' &&
   o['kind'] in BATCH_PACE &&
-  ['count', 'done', 'bonus'].every((k) => isNat(o[k])) &&
+  ['count', 'done'].every((k) => isNat(o[k])) &&
+  isAmount(o['bonus']) &&
   (o['limit'] === null || isNat(o['limit']));
 
 const isActive = (o: unknown): boolean =>

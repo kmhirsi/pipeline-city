@@ -101,12 +101,12 @@ export type Phase =
 
 /** The power bill: a flat rate on the energy the wall gave the machine, issued every period and paid by itself from the money. */
 export interface BillSnap {
-  /** Dollars per Wh and ticks between bills. */
+  /** Dollars per Wh of the clock (`meterKwh` makes a tariff of it) and ticks between bills. */
   ratePerWh: number;
   periodTicks: number;
   /** Base tick the next bill is issued, or null before the first power-on (the clock starts then). */
   nextTick: number | null;
-  /** Energy since the last bill (Wh) and what it would cost now (whole dollars, rounded up). */
+  /** Energy since the last bill (Wh) and what it would cost now (dollars, rounded up to the cent). */
   accruedWh: number;
   accruedCost: number;
   /** Issued and not yet paid (dollars), the tick the wall will be cut for it (null: nothing unpaid), and whether it is cut now. */

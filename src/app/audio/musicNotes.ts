@@ -109,12 +109,14 @@ function cableNote(t: string): NoteSpec | null {
   return t.includes('connected') ? standard(step(BUILD, 0), step(BUILD, 4, HALF)) : null;
 }
 
-/** Glint fan: 3 + min(3, floor(log10 amount)) notes, one third of a beat apart; a late payout plays 2. */
+/** A payout of each of these dollars adds a note to the fan. */
+const BIG_PAY = [6, 15, 40] as const;
+
+/** Glint fan: 3 notes and one more for each step of `BIG_PAY`, one third of a beat apart; a late payout plays 2. */
 function payoutNote(t: string): NoteSpec {
-  const m = /\$(?<amount>\d+)/u.exec(t);
-  const amount = m ? Number(m[1]) : 0;
-  const mag = amount >= 1 ? Math.floor(Math.log10(amount)) : 0;
-  const count = t.endsWith('(late)') ? 2 : 3 + Math.min(3, mag);
+  const m = /\$(?<amount>[\d,.]+)/u.exec(t);
+  const amount = m ? Number(m[1]?.replaceAll(',', '')) : 0;
+  const count = t.endsWith('(late)') ? 2 : 3 + BIG_PAY.filter((least) => amount >= least).length;
   return { duck: 'key', steps: FAN.slice(0, count).map((d, i) => step(GLINT, d, i * THIRD)) };
 }
 

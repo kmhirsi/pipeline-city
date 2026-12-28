@@ -2,6 +2,7 @@
 // Game feature: what the player does with the racks: buys one with its first server, one more server, gear, and moves things. The rules of the places are in
 // racks.ts, the offers in features/economy/sim/machineOffers.ts. Every export is a `Game` method (see game.ts).
 
+import { usd } from '../../../core/sim/usd';
 import { RACK_OFFERS } from '../../../features/economy/sim/machineOffers';
 import type * as offers from '../../../features/economy/sim/machineOffers';
 import { SELL_RATE } from '../../../features/economy/sim/economyCatalog';
@@ -102,7 +103,7 @@ export function rackAdd(
     return spot;
   }
   if (this.money < price) {
-    return refuse(`needs $${price}, have $${this.money}`);
+    return refuse(`needs ${usd(price)}, have ${usd(this.money)}`);
   }
   const put = racks.add({ kind }, place);
   if (put.ok) {

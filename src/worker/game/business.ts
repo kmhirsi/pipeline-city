@@ -66,7 +66,7 @@ export class Business {
   billPaid = 0;
   lastBill: { tick: number; wh: number; amount: number } | null = null;
 
-  money: number;
+  private cash = 0;
   baseTick = 0;
   completed = 0;
   dropped = 0;
@@ -136,6 +136,15 @@ export class Business {
     this.levelTicks = this.sandbox || start > 1 ? {} : { 1: 0 };
     this.avgTurnaround = this.cfg.targetTurnaround * levelTable.patienceMul(this.level); // the clients start out content: reputation 1
     this.money = this.sandbox ? economyRules.SANDBOX_MONEY : this.cfg.startMoney;
+  }
+
+  /** The player's money, always to the cent. */
+  get money(): number {
+    return this.cash;
+  }
+
+  set money(dollars: number) {
+    this.cash = economyRules.cents(dollars);
   }
 
   /** The machine the player started with: a one-PC game is this one. */

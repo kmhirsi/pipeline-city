@@ -1,6 +1,7 @@
 // Game feature: a faster uplink for the switch of a rack (docs/SERVER_RACK.md "The network of the rack"): a second cable beside the first one, or modules for the
 // 10 Gbit/s cages. `uplinkBlock` and `buyUplink` are `Game` methods (see game.ts). Re-exported from network.ts.
 
+import { usd } from '@/core/sim/usd';
 import type { Game } from '@/worker/game/game';
 import type * as racksTypes from '@/worker/game/site/racks';
 import type { Result } from '@/worker/game/types';
@@ -13,8 +14,8 @@ export type UplinkPart = 'cable' | 'modules';
 
 /** PLACEHOLDER BALANCE. */
 export const UPLINK_PARTS: Readonly<Record<UplinkPart, { name: string; price: number }>> = {
-  cable: { name: 'second uplink cable', price: 250 },
-  modules: { name: '10 Gbit/s uplink modules', price: 4000 },
+  cable: { name: 'second uplink cable', price: 25 },
+  modules: { name: '10 Gbit/s uplink modules', price: 120 },
 };
 
 const refuse = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
@@ -60,7 +61,7 @@ export function buyUplink(this: Game, id: number, part: UplinkPart): Result {
     return refuse(block);
   }
   if (this.money < price) {
-    return refuse(`needs $${price}, have $${this.money}`);
+    return refuse(`needs ${usd(price)}, have ${usd(this.money)}`);
   }
   if (part === 'cable') {
     gear.links = 2;

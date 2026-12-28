@@ -41,8 +41,8 @@ describe('the power bill', () => {
     expect(must(s.bill).last).not.toBeNull();
     const last = must(must(s.bill).last);
     const { amount } = last;
-    expect(amount).toBe(Math.ceil(last.wh * 1 - 1e-9));
-    expect(s.money).toBe(1000 - amount);
+    expect(amount).toBe(Math.ceil(100 * last.wh - 1e-9) / 100);
+    expect(s.money).toBeCloseTo(1000 - amount, 9);
     expect(must(s.bill).unpaid).toBe(0);
     expect(must(s.bill).paidTotal).toBe(amount);
     expect(s.powered).toBe(true);

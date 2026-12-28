@@ -47,7 +47,7 @@ describe('homeTiles', () => {
 
   it('adds up the campaigns that run', () => {
     const two = must(home(5, 0, ['everyday', 'data'])[0], 'marketing');
-    expect(two.figure).toMatch(/^\$\d+ a min$/u);
+    expect(two.figure).toMatch(/^\$[\d.]+ a min$/u);
     expect(two.line).toBe('for 2 campaigns');
     expect(home(5, 0, ['everyday'])[0]?.line).toBe('for 1 campaign');
   });

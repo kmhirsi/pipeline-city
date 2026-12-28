@@ -114,7 +114,7 @@ export const RIVAL = {
 } as const;
 
 /** The internet plan's price a minute, by its tier (none without a plan). */
-export const INTERNET_FEE: readonly number[] = [0, 2, 5, 12, 30, 80];
+export const INTERNET_FEE: readonly number[] = [0, 0.1, 0.25, 0.5, 1, 2];
 
 export const LEDGER = {
   /** Minutes of history, and the last minutes that make "now". */

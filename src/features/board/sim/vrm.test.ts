@@ -440,7 +440,7 @@ describe('the game around the VRM', () => {
     expect(s.board.vrm).toMatchObject({ phases: 2, ampsPerPhase: 12, burnt: false, sinkDeviceId: null });
     expect(s.board.vrmSink).toBeNull();
     const p = must(s.purchases.find((x) => x.id === 'vsink0'));
-    expect(p).toMatchObject({ kind: 'vrm-sink', price: 30 });
+    expect(p).toMatchObject({ kind: 'vrm-sink', price: 15 });
   });
 
   it('a bought VRM heatsink installs into the vrm-sink slot and shows in the snapshot', () => {

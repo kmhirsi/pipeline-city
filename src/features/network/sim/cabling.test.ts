@@ -74,9 +74,9 @@ describe('a faster uplink', () => {
     expect(g.buyUplink(id, 'modules')).toStrictEqual({ ok: true });
     expect(switchOf(g)).toMatchObject({ links: 2, mbps: 20_000, fast: true });
     expect(uplinkPorts(switchOf(g))).toStrictEqual([27, 26]);
-    expect(money - g.money).toBe(4250);
+    expect(money - g.money).toBe(145);
     expect(reasonOf(g.buyUplink(id, 'modules'))).toBe('this switch has it already');
-    expect(g.rackRemove(id)).toStrictEqual({ ok: true, money: 8200 });
+    expect(g.rackRemove(id)).toStrictEqual({ ok: true, money: 340 });
   });
 
   it('needs a free jack, and a router that is fast enough', () => {
@@ -85,7 +85,7 @@ describe('a faster uplink', () => {
       { id } = switchOf(g);
     expect(reasonOf(g.buyUplink(id, 'modules'))).toBe('the router has no jack faster than 1000 Mbit/s');
     expect(reasonOf(g.buyUplink(99, 'cable'))).toBe('an uplink belongs to a switch in the racks');
-    g.money = 100;
-    expect(reasonOf(g.buyUplink(id, 'cable'))).toBe('needs $250, have $100');
+    g.money = 9.5;
+    expect(reasonOf(g.buyUplink(id, 'cable'))).toBe('needs $25, have $9.50');
   });
 });

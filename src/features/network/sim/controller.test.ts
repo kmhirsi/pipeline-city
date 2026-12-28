@@ -95,8 +95,8 @@ describe('the network of the rack in the snapshot', () => {
     expect(sw?.ports.map((p) => p.up).lastIndexOf(true)).toBe(2);
     expect(sw?.ports.filter((p) => p.up)).toHaveLength(3);
     expect(sw?.offers).toStrictEqual({
-      cable: { price: 250, block: null },
-      modules: { price: 4000, block: 'the router has no jack faster than 1000 Mbit/s' },
+      cable: { price: 25, block: null },
+      modules: { price: 120, block: 'the router has no jack faster than 1000 Mbit/s' },
     });
     expect(netOf(pc).router).toStrictEqual({ ports: 4, used: 2 });
   });

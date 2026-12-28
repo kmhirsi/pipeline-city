@@ -79,7 +79,7 @@ export function checkOs(os: unknown, board: boardSim.BoardJson): void {
 const isTickOrNull = (x: unknown): boolean => x === null || isNat(x);
 
 const isLastBill = (x: unknown): boolean =>
-  x === null || (isObj(x) && isNat(x['tick']) && isAmount(x['wh']) && isNat(x['amount']));
+  x === null || (isObj(x) && isNat(x['tick']) && isAmount(x['wh']) && isAmount(x['amount']));
 
 /** The meter and the bill's state; money owed has the tick it is owed since. */
 function isBill(b: unknown): boolean {
@@ -88,10 +88,10 @@ function isBill(b: unknown): boolean {
     isAmount(b['wh']) &&
     isAmount(b['billedWh']) &&
     isTickOrNull(b['nextTick']) &&
-    isNat(b['unpaid']) &&
+    isAmount(b['unpaid']) &&
     isTickOrNull(b['unpaidSince']) &&
     typeof b['powerCut'] === 'boolean' &&
-    isNat(b['paid']) &&
+    isAmount(b['paid']) &&
     !(b['unpaid'] > 0 && b['unpaidSince'] === null) &&
     isLastBill(b['last'])
   );

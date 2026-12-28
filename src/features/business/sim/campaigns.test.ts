@@ -4,16 +4,17 @@ import { budgetsOf, roundDollars, runCampaigns, startCampaign, stopAll, stopCamp
 import { CAMPAIGN, MINUTE } from './config';
 import { newState } from './state';
 
-const NOW = { tick: 600, norm: 200, money: 10_000 };
+const NOW = { tick: 600, norm: 6, money: 300 };
 const order = (type: 'web' | 'data' | 'everyday', budget = 1, length = 0) => ({ type, budget, length });
 
 describe('campaigns', () => {
   it('budgets are round amounts that grow with the shop', () => {
-    expect(roundDollars(0.2)).toBe(1);
+    expect(roundDollars(0.02)).toBe(0.1);
+    expect(roundDollars(0.52)).toBe(0.5);
     expect(roundDollars(47)).toBe(50);
     expect(roundDollars(1234)).toBe(1000);
-    const small = budgetsOf(200);
-    const large = budgetsOf(2000);
+    const small = budgetsOf(6);
+    const large = budgetsOf(60);
     expect(small).toStrictEqual([...new Set(small)].toSorted((a, b) => a - b));
     expect(large[0]).toBeGreaterThan(must(small[0], 'budget'));
   });

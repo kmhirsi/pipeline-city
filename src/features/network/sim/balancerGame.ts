@@ -1,6 +1,7 @@
 // Game feature: the load balancer on its machine (`balancer.ts`): the player puts it there and makes the groups. Every export is a `Game` method (see
 // game.ts). Re-exported from network.ts.
 
+import { usd } from '@/core/sim/usd';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import type { Result } from '@/worker/game/types';
@@ -42,7 +43,7 @@ export function installBalancer(this: Game): Result {
     return refuse(`needs Level ${BALANCER.level}`);
   }
   if (this.money < price) {
-    return refuse(`needs $${price}, have $${this.money}`);
+    return refuse(`needs ${usd(price)}, have ${usd(this.money)}`);
   }
   if (!balancer.owned) {
     this.money -= price;

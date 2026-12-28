@@ -41,7 +41,7 @@ export interface JobEnd {
 }
 
 /** What a job is taken to pay at level 1 until the first one is delivered: about 30 ticks of work. */
-const FIRST_PAY = 75;
+const FIRST_PAY = 6;
 
 /** A running mean that starts at its first value. */
 const ema = (old: number, now: number, weight: number): number => (old === 0 ? now : old + weight * (now - old));

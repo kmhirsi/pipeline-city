@@ -3,7 +3,7 @@
 import { isServer } from '../../board/sim';
 import { generate } from '../../jobs/sim/gen';
 import { JOB_ROW } from '@/core/sim/memmap';
-import { lateCfg, payout, slaFactor } from './economy';
+import { cents, lateCfg, payout, slaFactor, usd } from './economy';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import { jobLimit } from './jobLimit';
@@ -156,7 +156,7 @@ export function deliver(this: Game, key: Key, how: string): number {
   const pay =
     sla === null
       ? base
-      : Math.round(base * slaFactor({ cfg, turnaround, slaTicks: sla, deadlineTicks: key.deadline - key.arrival }));
+      : cents(base * slaFactor({ cfg, turnaround, slaTicks: sla, deadlineTicks: key.deadline - key.arrival }));
   if (!this.sandbox) {
     this.money += pay; // the sandbox balance is a constant
   }
@@ -176,7 +176,7 @@ export function deliver(this: Game, key: Key, how: string): number {
   };
   this.dexDone(key);
   this.addLog({ k: key, outcome: 'done', pay, late });
-  this.note('payout', `key ${key.id} ${how}: $${pay}${late ? ' (late)' : ''}`);
+  this.note('payout', `key ${key.id} ${how}: ${usd(pay)}${late ? ' (late)' : ''}`);
   return pay;
 }
 

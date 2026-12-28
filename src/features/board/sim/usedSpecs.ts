@@ -1,4 +1,4 @@
-// The second-hand parts (maker tsugi, docs/BRAND_CHOICE.md "tsugi"): the standard line's own part, one or two levels early and for less than half of its price. It does
+// The second-hand parts (maker tsugi, docs/BRAND_CHOICE.md "tsugi"): the standard line's own part, one or two levels early and for about 60% of its price. It does
 // all that the new one does until it is worn out (`usedParts.ts`). BALANCE IS A PLACEHOLDER, to be tuned by playing.
 
 import { CARD_SPECS } from './cardSpecs';
@@ -24,9 +24,9 @@ function secondHand(
 export const USED_SPECS: DeviceSpec[] = [
   secondHand('cpu3u', {
     name: 'Used Tiny-5F2 (2-wide in-order)',
-    price: 5400,
+    price: 240,
     used: { of: 'cpu3', ticks: LONG },
   }),
-  secondHand('nvme2u', { name: 'Used NVMe 128K', price: 1900, used: { of: 'nvme2', ticks: SHORT } }),
-  secondHand('gpu2u', { name: 'Used GPU 16 lanes', price: 12_000, used: { of: 'gpu2', ticks: SHORT } }),
+  secondHand('nvme2u', { name: 'Used NVMe 128K', price: 70, used: { of: 'nvme2', ticks: SHORT } }),
+  secondHand('gpu2u', { name: 'Used GPU 16 lanes', price: 600, used: { of: 'gpu2', ticks: SHORT } }),
 ];

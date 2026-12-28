@@ -163,7 +163,7 @@ export interface EconomyConfig {
    */
   lossTable: boolean;
   /**
-   * The power bill (docs/GAME.md "The power bill"): dollars per Wh the wall gives the machine (a flat rate; game scale, not the real tariff).
+   * The power bill (docs/GAME.md "The power bill"): dollars per Wh the wall gives the machine (a flat rate; `meterKwh` makes a real tariff of it).
    * 0 (the default) switches the bill off, as the tests and bots need; a new campaign is given `CAMPAIGN_POWER_RATE`. The sandbox has no bill.
    */
   powerRatePerWh: number;
@@ -185,7 +185,7 @@ export const ECONOMY: EconomyConfig = {
   repMin: 0.4,
   repMax: 4,
   queueCap: 10,
-  payPerTick: 2.5,
+  payPerTick: 0.2,
   speedMin: 0.8,
   speedMax: 1.25,
   deadlineTicks: 180,
@@ -226,12 +226,12 @@ export const ECONOMY: EconomyConfig = {
     offerEvery: 240,
     offerCap: 3,
     offerTtl: 1500,
-    holdPerKiBTick: 0.012,
+    holdPerKiBTick: 0.001,
     hotMul: 2.5,
     mirrorBonus: 0.5,
     completeBonus: 0.15,
-    readFee: 6,
-    lossPenaltyPerKiB: 12,
+    readFee: 0.5,
+    lossPenaltyPerKiB: 1,
     breachShare: 0.5,
     lossRepUnits: 1,
     breachRepUnits: 0.5,
@@ -267,5 +267,11 @@ export const SANDBOX_MONEY = 1_000_000_000;
  */
 export const CAMPAIGN_START_MONEY = 600;
 
-/** A new campaign's power rate ($ per Wh): a 54 W machine pays about $2 per 10-minute bill, a few percent of what it earns (a placeholder). */
-export const CAMPAIGN_POWER_RATE = 0.15;
+/** The meter runs this many times as fast as the clock: a minute of play is an hour of use on the bill. */
+const METER_RATE = 60;
+
+/** Energy as the bill shows it: the watt-hours of the clock, on the meter that runs faster, in kWh. */
+export const meterKwh = (wh: number): number => (wh * METER_RATE) / 1000;
+
+/** A new campaign's power rate ($ per Wh of the clock): $0.30 for each kWh of the bill. */
+export const CAMPAIGN_POWER_RATE = 0.018;

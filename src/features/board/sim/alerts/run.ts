@@ -1,5 +1,6 @@
 // What a machine that runs has to say: its supply, its drives, its OS and its link. The hints' toasts (`core/ui/logicHints.ts`) read the same tests. Pure.
 import type { HealthItem, Snapshot, StorageSnap } from '@/worker/game/types';
+import { usd } from '@/core/sim/usd';
 import { SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import { fansOut } from './setup';
 import { atServer, boardOf, cablesNow, filesShare, ONE_DRIVE_OS, roomFor, STARTS } from './facts';
@@ -184,7 +185,7 @@ export function stopAlert(s: Snapshot): Alert | null {
       id: 'power-cut',
       level: 'bad',
       title: 'No power from the wall',
-      text: `The power company cut the wall: the $${s.bill.unpaid} bill is unpaid.`,
+      text: `The power company cut the wall: the ${usd(s.bill.unpaid)} bill is unpaid.`,
       fix: 'Earn the money: the bill is paid once you have it.',
     });
   }

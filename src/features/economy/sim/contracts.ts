@@ -118,7 +118,7 @@ export interface Contract extends ContractTerms {
   mirrored: boolean;
   /** Dollars per tick while the data is served (see `holdPay`). */
   rate: number;
-  /** Hold pay owed but under one dollar, paid when it adds up. */
+  /** Hold pay owed but under a quarter of a dollar, paid when it adds up. */
   owed: number;
   /** The read schedule's PRNG state (one uint32). */
   rng: number;

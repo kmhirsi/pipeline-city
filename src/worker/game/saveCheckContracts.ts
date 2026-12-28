@@ -56,7 +56,8 @@ function hasContractTotals(a: Record<string, unknown>): boolean {
     typeof owed === 'number' &&
     Number.isFinite(owed) &&
     isUint32(rng) &&
-    ['nextRead', 'served', 'missed', 'earned', 'fees'].every((k) => isNat(a[k])) &&
+    ['nextRead', 'served', 'missed'].every((k) => isNat(a[k])) &&
+    ['earned', 'fees'].every((k) => isAmount(a[k])) &&
     Array.isArray(pending) &&
     pending.every((p) => isObj(p) && isNat(p['due']) && isAmount(p['left']))
   );

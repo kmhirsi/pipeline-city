@@ -4,7 +4,7 @@ import { Prng } from '@/core/sim/prng';
 import type { Disk } from '../../storage/sim/disk';
 import { readRateOf } from '../../storage/sim/driveSet';
 import * as contractsSim from './contracts';
-import { lossPenalty, readFee } from './economy';
+import { cents, lossPenalty, readFee, usd } from './economy';
 import type { Game } from '@/worker/game/game';
 import { machineTag } from '@/worker/game/internal';
 import * as jobLogSim from '../../jobs/sim/joblog';
@@ -41,21 +41,24 @@ function expireAndRollOffers(this: Game): void {
   });
 }
 
+/** The hold pay comes in quarters of a dollar. */
+const HOLD_STEP = 0.25;
+
 function accrueHold(this: Game, c: contractsSim.Contract): void {
   if (!this.driveUp(c.deviceId)) {
     return;
   }
   c.owed += c.rate;
-  const whole = Math.floor(c.owed);
-  if (whole <= 0) {
+  const due = Math.floor(c.owed / HOLD_STEP) * HOLD_STEP;
+  if (due <= 0) {
     return;
   }
-  c.owed -= whole;
-  c.earned += whole;
-  this.trade.earn('data', whole);
+  c.owed -= due;
+  c.earned = cents(c.earned + due);
+  this.trade.earn('data', due);
   if (!this.sandbox) {
-    this.money += whole;
-    this.meterPay(whole);
+    this.money += due;
+    this.meterPay(due);
   }
 }
 
@@ -151,7 +154,7 @@ export function contractTick(this: Game): void {
 export function missRead(this: Game, c: contractsSim.Contract, hot: boolean): void {
   const fee = readFee(this.cfg, hot, c.levelPay);
   c.missed++;
-  c.fees += fee;
+  c.fees = cents(c.fees + fee);
   this.trade.earn('data', -fee);
   if (!this.sandbox) {
     this.money = Math.max(0, this.money - fee);
@@ -162,8 +165,8 @@ export function missRead(this: Game, c: contractsSim.Contract, hot: boolean): vo
 type SettleOutcome = Extract<jobLogSim.JobOutcome, 'lost' | 'breached' | 'completed'>;
 
 function applyCompleted(this: Game, c: contractsSim.Contract): number {
-  const bonus = Math.round(c.earned * this.cfg.contracts.completeBonus);
-  c.earned += bonus;
+  const bonus = cents(c.earned * this.cfg.contracts.completeBonus);
+  c.earned = cents(c.earned + bonus);
   this.trade.earn('data', bonus);
   if (!this.sandbox) {
     this.money += bonus;
@@ -186,7 +189,7 @@ function applyFailed(this: Game, c: contractsSim.Contract, outcome: SettleOutcom
     levelPay: c.levelPay,
     breach: outcome === 'breached',
   });
-  c.fees += penalty;
+  c.fees = cents(c.fees + penalty);
   this.trade.earn('data', -penalty);
   if (!this.sandbox) {
     this.money = Math.max(0, this.money - penalty);
@@ -232,7 +235,7 @@ function writeContractLog(this: Game, opts: { c: contractsSim.Contract; outcome:
 
 function settleWord(outcome: SettleOutcome, net: number): string {
   if (outcome === 'completed') {
-    return `held to the end: $${net}`;
+    return `held to the end: ${usd(net)}`;
   }
   if (outcome === 'lost') {
     return 'data LOST';
@@ -254,6 +257,7 @@ export function settleContract(this: Game, c: contractsSim.Contract, outcome: Se
   } else {
     net -= applyFailed.call(this, c, outcome);
   }
+  net = cents(net);
   this.contracts = this.contracts.filter((x) => x.id !== c.id);
   writeContractLog.call(this, { c, outcome, net });
   this.note('contract', `${c.client}: ${kind.name} ${settleWord(outcome, net)}`);

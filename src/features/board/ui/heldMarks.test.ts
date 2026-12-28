@@ -4,8 +4,8 @@ import { QUICK_TASKS } from '@/features/sandbox/sim/benchtasks';
 const KEY = 'pipeline-city.marks';
 
 const results = Object.fromEntries(QUICK_TASKS.map((id) => [id, { id, score: 3500, seconds: 1 }]));
-const cheap = { results, price: 30_000, loadW: 400, fans: 8 },
-  quiet = { results, price: 90_000, loadW: 400, fans: 1 };
+const cheap = { results, price: 1500, loadW: 400, fans: 8 },
+  quiet = { results, price: 4000, loadW: 400, fans: 1 };
 
 /** The module as a new page has it. */
 async function page() {

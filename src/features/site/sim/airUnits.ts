@@ -24,7 +24,7 @@ export interface AirUnit {
 const SPLIT: AirUnit = {
   id: 'aircon1',
   name: 'Split air conditioner',
-  price: 25_000,
+  price: 1500,
   description:
     'A quiet unit for the back wall. Its compressor stands outside. It moves up to 3,500 W of heat, and takes 1 W for each 3.7 W.',
   maxW: 3500,
@@ -39,7 +39,7 @@ const SPLIT: AirUnit = {
 const INVERTER: AirUnit = {
   id: 'aircon2',
   name: 'Inverter air unit',
-  price: 140_000,
+  price: 3500,
   description:
     'Its compressor changes its speed with the heat. At a low load it moves 8.5 W of heat for each watt, at its limit of 4,000 W it moves 4 W. It frees the power of one server.',
   maxW: 4000,

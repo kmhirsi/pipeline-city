@@ -3,7 +3,7 @@
 
 import { getIspSpec, ISP_SPECS, ROUTER_SPECS } from '../../network/sim';
 import { OS_SPECS } from '../../os/sim';
-import { catalog, spareValue } from './economy';
+import { catalog, spareValue, usd } from './economy';
 import type { Game } from '@/worker/game/game';
 import { lockText } from '@/worker/game/internal';
 import { levelDef, unlockLevelOf } from './levels';
@@ -72,7 +72,7 @@ function refusal(g: Game, offer: PurchaseSnap, n: number): string | null {
     return `${offer.name}: not ${n} in one order`;
   }
   const total = offer.price * n;
-  return g.money < total ? `needs $${total}, have $${g.money}` : null;
+  return g.money < total ? `needs ${usd(total)}, have ${usd(g.money)}` : null;
 }
 
 /**
@@ -137,7 +137,7 @@ export function sell(this: Game, invId: string, more: readonly string[] = []): R
   this.inventory = this.inventory.filter((i) => !ids.includes(i.id));
   this.money += value;
   this.tradeBuy(name, -value);
-  this.note('purchase', `sold ${name} for $${value}`);
+  this.note('purchase', `sold ${name} for ${usd(value)}`);
   this.noteDeal({ kind: 'sell', name: one, money: value, items });
   return { ok: true, money: value };
 }
@@ -157,7 +157,7 @@ export function cost(this: Game, listPrice: number): number {
 }
 
 export function priceText(this: Game, price: number): string {
-  return this.sandbox ? '(sandbox: free)' : `for $${price}`;
+  return this.sandbox ? '(sandbox: free)' : `for ${usd(price)}`;
 }
 
 /** One more PC, for as long as the room has a place for it. */

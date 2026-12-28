@@ -12,7 +12,7 @@ export const SHARE_WAYS: readonly Balancing[] = ['fewest', 'turn'];
 export const BALANCER = {
   name: 'Load balancer',
   /** Bought once; it moves to another machine for nothing. */
-  price: 6000,
+  price: 900,
   level: 14,
   /** It runs beside the jobs, so the OS must share a core between programs. */
   osTier: 3,
