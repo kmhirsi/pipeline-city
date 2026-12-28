@@ -2,6 +2,7 @@
 // the box it sits on.
 import { at, axisOf, FAN_LAMP, sides, signOf, wayAt, WAYS } from './types';
 import type * as types from './types';
+import { isHoop, isSpark, sparkAt } from './lights';
 import type * as soupTypes from './soup';
 
 type Body = soupTypes.Body;
@@ -50,6 +51,8 @@ export interface Face {
 export interface Plan {
   faces: Face[];
   fine: Body[];
+  /** Lit rings. */
+  hoops: Body[];
   /** Bodies that are a picture, and the box each lies on (null: whatever is behind it). */
   paint: Map<Body, Body | null>;
   /** The bodies of each rotor. */
@@ -159,24 +162,72 @@ function facesOf(body: Body, { both, light }: { both: boolean; light: boolean })
 
 /** A long thin light: at a hair's width it still draws a line, which a picture of it would lose. */
 const isBar = (b: Body): boolean =>
-  sorted(b)[2] > SMALL && sorted(b)[1] < BAR * sorted(b)[2] && cover(b, broad(b)) > COVER;
+  sorted(b)[2] > SPECK && sorted(b)[1] < BAR * sorted(b)[2] && cover(b, broad(b)) > COVER;
 
 /** A lamp that never goes in another body's picture: the front's (the fans' rings may). */
 const isOwn = (lamp: number): boolean => lamp > 0 && lamp < FAN_LAMP;
 
+/** The one face of a small light shows this share of its depth more on each side: the face alone would miss the pixels that its sides are in. */
+const SIDES = 0.15;
+
+/** The one face of a small light. */
+function sparkFace(body: Body, host: Body | undefined): Face {
+  const { way, plane } = sparkAt(body, host),
+    [p, q] = sides(way),
+    deep = size(body, axisOf(way)),
+    more = SIDES * deep,
+    ends = {
+      u0: at(body.lo, p) - more,
+      v0: at(body.lo, q) - more,
+      u1: at(body.hi, p) + more,
+      v1: at(body.hi, q) + more,
+    };
+  return { body, way, plane, ...ends, deep, light: true, shut: true };
+}
+
+/** What light a part gives: any, one that is a small lamp or a ring if its shape is (`own`), and one that is never in another body's picture. */
+function lightOf(b: Body, part: types.ShapePart | undefined): { lit: boolean; own: boolean; lamp: boolean } {
+  const lit = part?.lit === true,
+    lamp = isOwn(part?.lamp ?? 0) || (lit && isBar(b));
+  return { lit, lamp, own: !lamp && (lit || part?.dots === true) };
+}
+
+/** Puts a light that keeps a shape of its own in the plan: a ring, or a small one on its `host`. False: it is neither. */
+function tookLight(
+  out: Plan,
+  soup: soupTypes.Soup,
+  { b, lit, host }: { b: Body; lit: boolean; host: Body | undefined },
+): boolean {
+  if (lit && isHoop(soup, b)) {
+    out.hoops.push(b);
+    return true;
+  }
+  if (isSpark(b)) {
+    out.faces.push(sparkFace(b, host));
+    return true;
+  }
+  return false;
+}
+
 /** What each body becomes. */
-export function planOf(bodies: readonly Body[], job: Pick<types.ShapeJob, 'parts' | 'rotors'>): Plan {
-  const out: Plan = { faces: [], fine: [], paint: new Map(), rotors: job.rotors.map(() => []) },
+export function planOf(soup: soupTypes.Soup, job: Pick<types.ShapeJob, 'parts' | 'rotors'>): Plan {
+  const { bodies } = soup,
+    out: Plan = { faces: [], fine: [], hoops: [], paint: new Map(), rotors: job.rotors.map(() => []) },
     hosts: Body[] = [],
     big = bodies.toSorted((a, b) => b.area - a.area);
   for (const b of big) {
     const part = job.parts[b.part],
-      lamp = isOwn(part?.lamp ?? 0) || (part?.lit === true && isBar(b)),
+      { lit, lamp, own } = lightOf(b, part),
       box = lamp || isSheet(b) || isSolid(b),
       host = lamp ? undefined : hosts.find((h) => liesOn(b, h) && isWhole(b, h) && facesAs(b, h));
     if (part && part.rotor >= 0) {
       out.rotors[part.rotor]?.push(b);
-    } else if (host || (!lamp && sorted(b)[2] < SPECK)) {
+      continue;
+    }
+    if (own && tookLight(out, soup, { b, lit, host })) {
+      continue;
+    }
+    if (host || (!lamp && sorted(b)[2] < SPECK)) {
       out.paint.set(b, host ?? null);
     } else if (box) {
       out.faces.push(...facesOf(b, { both: part?.both === true, light: lamp }));

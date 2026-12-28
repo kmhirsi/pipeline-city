@@ -4,6 +4,7 @@ import type * as types from './types';
 import { Joined } from './joined';
 import { wayOf } from './soup';
 import type * as planTypes from './plan';
+import { finsOf } from './stacks';
 import type * as soupTypes from './soup';
 import type * as simplifyTypes from './simplify';
 
@@ -18,6 +19,8 @@ export interface Piece {
   /** It shares its picture with no other. */
   alone?: boolean;
   look: types.Look;
+  /** The fins that the shader draws on it (`Comb`). */
+  fins?: types.Comb['fins'];
   rotor: number;
   /** Its ends on the side axes and along its way. */
   u: [number, number];
@@ -83,10 +86,10 @@ function split(p: Piece): Piece[] {
   );
 }
 
-/** A box shows the holes of its picture; a light has none, and a stack of fins is taken as whole. */
-function lookOf(b: soupTypes.Body, shut: boolean): types.Look {
+/** A box shows the holes of its picture; a light has none, and a stack of fins is taken as whole (from its end the last fin alone shows). */
+function lookOf({ body: b, shut, way }: planTypes.Face): types.Look {
   if (b.fins) {
-    return LOOK.fins;
+    return axisOf(way) === finsOf(b)?.axis ? LOOK.whole : LOOK.fins;
   }
   return shut ? LOOK.whole : LOOK.cut;
 }
@@ -116,7 +119,7 @@ export function boxPieces(faces: readonly planTypes.Face[], parts: readonly type
         xyz,
         tris: [0, 1, 2, 0, 2, 3],
         own,
-        look: lookOf(f.body, f.shut),
+        look: lookOf(f),
         rotor: 0,
         lamp,
         alone: f.light,
@@ -151,55 +154,13 @@ export function finePieces(m: simplifyTypes.Mesh, own: readonly soupTypes.Body[]
   return [...by.values()].flatMap((p) => split(measure(p)));
 }
 
-function normal({ xyz, tri }: simplifyTypes.Mesh, t: number): [number, number, number] {
+export function normal({ xyz, tri }: simplifyTypes.Mesh, t: number): [number, number, number] {
   const e = (c: number, a: number): number => at(xyz, 3 * at(tri, 3 * t + c) + a) - at(xyz, 3 * at(tri, 3 * t) + a);
   return [
     e(1, 1) * e(2, 2) - e(1, 2) * e(2, 1),
     e(1, 2) * e(2, 0) - e(1, 0) * e(2, 2),
     e(1, 0) * e(2, 1) - e(1, 1) * e(2, 0),
   ];
-}
-
-/** How far round its middle a swatch looks, in radii: a pattern gives its mean colour. */
-const WIDE = 6;
-
-/** The place on a mesh to take a colour from: the middle of the circle in its largest triangle, that circle's radius, and the way it looks. */
-function sample(m: simplifyTypes.Mesh): { mid: number[]; radius: number; way: types.Way } {
-  let best: { mid: number[]; radius: number; way: types.Way } = { mid: [0, 0, 0], radius: 0, way: 4 };
-  for (let t = 0; 3 * t < m.tri.length; t++) {
-    const p = [0, 1, 2].map((c) => [0, 1, 2].map((a) => at(m.xyz, 3 * at(m.tri, 3 * t + c) + a))),
-      far = (i: number, j: number): number => Math.hypot(...[0, 1, 2].map((a) => (p[i]?.[a] ?? 0) - (p[j]?.[a] ?? 0))),
-      len = [far(1, 2), far(2, 0), far(0, 1)],
-      round = at(len, 0) + at(len, 1) + at(len, 2),
-      n = normal(m, t),
-      radius = Math.hypot(...n) / Math.max(1e-6, round);
-    if (radius > best.radius) {
-      const part = (c: number, a: number): number => (at(len, c) * (p[c]?.[a] ?? 0)) / round,
-        mid = [0, 1, 2].map((a) => part(0, a) + part(1, a) + part(2, a));
-      best = { mid, radius, way: wayOf(n) };
-    }
-  }
-  return best;
-}
-
-/** A thin bent body (a cable, a hose) as one piece of one colour: at its width a picture of it is a few pixels, and its many bends would take most of the atlas. */
-export function swatchPiece(m: simplifyTypes.Mesh, own: readonly soupTypes.Body[]): Piece {
-  const { mid, radius, way } = sample(m),
-    [a, b] = sides(way),
-    ends = (x: number): [number, number] => [x - radius * WIDE, x + radius * WIDE],
-    z = at(mid, axisOf(way));
-  return {
-    way,
-    xyz: m.xyz,
-    tris: [...m.tri],
-    own,
-    lamp: 0,
-    look: LOOK.swatch,
-    rotor: 0,
-    u: ends(at(mid, a)),
-    v: ends(at(mid, b)),
-    z: [z - radius * WIDE, z + radius],
-  };
 }
 
 /** A rotor as two round pictures of its blades, before and behind. */
