@@ -33,9 +33,15 @@ Code: `src/features/board/render/three/far/` makes it, `three/world/far.ts` puts
 
 A model waits until the PC stood still for a second, its stand-ins are made (`PartLod.settled`), its art is on it (`ArtSet.dressed`) and nothing else is built. A PC that changes meanwhile drops the run, and what it took is freed.
 
-**The key** (`farKey`): the parts and their slots, the cables with those that are out, the key in its port, the parts that burnt, the places of loose plugs, and the PC's place in the room. The place is in it because the cords hang from the PC to the floor and are a part of the body. Two PCs with the same parts at two places have two models today. When each place gets its own cords (docs/ROOM_PLACES.md, step 3), the key must name the cords and not the place: then PCs with the same parts share one model at any place.
+**The key** (`farKey`): the parts and their slots, the cables with those that are out, the key in its port, the parts that burnt, the places of loose plugs, and the PC's place in the room. The place is in it because the cords hang from the PC to the floor and are a part of the body. So two PCs with the same parts at two places have two models. To share one, the cords must be a mesh of their own.
 
 **Memory.** With at most two still PCs (`FEW`) the pictures are 2048 texels wide: about 85 MB on the card for each model. With more they are 1024 wide, about 21 MB. The store keeps one model that no PC uses, so a change of the focus and back makes nothing again. The others are freed, and all of them when no PC stands still.
+
+**A PC with no machine** (`world/husks.ts`, `far/husk.ts`). A maxed machine holds some 0.4 GB of the page. One that drew as its far model for 4 s is freed, one a frame, and a `Husk` stands in its place: its place, its case's box, its accent, and the state for its row, worked out from the snapshot. So `held.others[].m` is a `Standing`: a machine or a husk (`isHusk`, `isFull`). `machinesOf` gives the machines alone, `spotsOf` the places of all.
+
+- One machine stays beside the one in focus (`KEPT`): the last one that had the focus. The change between two PCs is at once.
+- The machine is built again beside the frames when the eye comes near (`WAKE`, before the far model must go), the pointer is on the PC, its parts changed, or the focus goes to it. The eye flies to it at once (`goAhead`) and sees the far model until the machine is there.
+- A game with many PCs builds them one at a time, and waits while `MOST` (3) machines stand beside and will become far ones.
 
 ## The shape
 
@@ -73,7 +79,9 @@ What changes is a row for each copy (`Row`), and no mesh and no picture:
 | `glow`          | the sheet of light on the far panel (`stillglow.ts`)                                                |
 | `shown`         | how far the far PC has come in                                                                      |
 
-The row is read from the machine. Its `frame` goes on while it does not draw, so it is right at once when it comes back.
+The row is read from the machine, or from what stands in place of it (`far/husk.ts`). Its `frame` goes on while it does not draw, so it is right at once when it comes back.
+
+A PC at a wall also has the light of its place with its copy (`setLight`; [`light.md`](../../src/features/room/light.md), "The light grid").
 
 ## When it changes over
 

@@ -144,7 +144,7 @@ Found by a search for the names, not by a build. All paths from `src/`.
 - **One raceway over the skirting** carries the mains, the network and the video of all PCs at the walls. A duct goes up beside each shelf.
 - **Bay `e` stands 2 cm west** of the first plan, clear of the raceway on the east wall.
 - **At the router, one network lead** stands for all PCs after the first.
-- **A PC at the back wall takes the probe's light.** Its materials do not read the light grid yet.
+- **A PC at a wall has the light of its place** (`pclight.ts`, [`light.md`](../src/features/room/light.md) "The light grid"). The desk's and the bench's keep the probe's.
 
 ## The light
 
