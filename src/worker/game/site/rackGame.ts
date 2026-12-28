@@ -181,5 +181,5 @@ export function siteSnap(this: Game): { site: SnapSite } {
   });
   const { power, climate } = roomSnap(this.biz),
     short = powerShorts(this.biz, spotsFor(this));
-  return { site: { racks: list, climate, power: Object.keys(short).length > 0 ? { ...power, short } : power } };
+  return { site: { racks: list, power: Object.keys(short).length > 0 ? { ...power, short } : power, climate } };
 }
