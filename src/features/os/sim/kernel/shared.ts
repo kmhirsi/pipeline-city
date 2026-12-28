@@ -96,3 +96,7 @@ export const clearLines = (label: string, at: string, end: string): string[] => 
 ];
 /** Clears the page at `at`, without a loop. */
 export const clearPage = (at: string): string[] => clearRow(at, 0, 16);
+/** The logical cores that take any program, a bit for each (OS 4 on a PC, `BootParams.jobCores`). */
+export const JOB_CORES = OS_HEADER_BASE + 4 * OS_HEADER.THREAD_SLOTS;
+/** t2 = the idle cores of them: one that takes no program is nearly always idle (clobbers t0). */
+export const idleJobCores = [`  lw t0, ${JOB_CORES}(zero)`, '  and t2, t2, t0'];

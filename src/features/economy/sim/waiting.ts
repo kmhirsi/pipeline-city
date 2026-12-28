@@ -4,6 +4,7 @@ import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import { clientTypeOf } from '../../network/sim/ports';
 import type * as ports from '../../network/sim/ports';
+import { cableHop } from '../../network/sim/traffic';
 import { longJobTicks } from './jobTicks';
 import type { Caps } from './levels';
 import type * as repCause from './repCause';
@@ -13,6 +14,8 @@ interface LongWait {
   client: ports.ClientType;
   machine: string | null;
   ticks: number;
+  /** The machine whose network cable holds back the files of his job, if one does. */
+  cable: string | null;
 }
 
 /** What the snapshot says of a low reputation. */
@@ -20,7 +23,7 @@ export interface LowRep {
   /** What holds the reputation under 1 (`Game.reputationReason`); null when it is not under 1 or the reason is not known. */
   reputationReason: repCause.RepReason | null;
   /** With more than one machine and the reason `waiting`: who waits the longest, and where. */
-  reputationWait?: Pick<LongWait, 'client' | 'machine'>;
+  reputationWait?: Pick<LongWait, 'client' | 'machine'> & { cable?: string };
 }
 
 /**
@@ -70,17 +73,34 @@ function longer({ g, ...so }: Longest, keys: readonly Key[], counts: (k: Key) =>
 const nobody = (g: Game): Longest => ({ g, key: null, ticks: 0 });
 
 const longWaitOf = ({ key, ticks }: Longest, machine: string | null): LongWait | null =>
-  key && { client: clientTypeOf(key.cls), machine, ticks };
+  key && { client: clientTypeOf(key.cls), machine, ticks, cable: null };
 
-/** The client of this machine who waits the longest: his job was taken from the network and is not delivered yet. */
-function longWaitAt(m: Game): LongWait | null {
+/** The job of this machine that waits the longest, of those whose files still come in. */
+function comingAt(m: Game): Longest {
   let so = nobody(m);
   for (const { key } of m.downloads) {
     so = longer(so, [key]);
   }
-  so = longer(so, m.rx);
+  return so;
+}
+
+/** The client of this machine who waits the longest: his job was taken from the network and is not delivered yet. */
+function longWaitAt(m: Game): LongWait | null {
+  let so = longer(comingAt(m), m.rx);
   so = longer(so, m.spool, (k) => !m.uploads.some((t) => t.key.id === k.id));
   return longWaitOf(so, m.name);
+}
+
+/** The machine whose cable is the narrow place on the way of a job that still comes in: its own, or the one of the load balancer that hands the job on. */
+function cableOf(m: Game): string | null {
+  const { room, machines } = m.biz;
+  const at = new Set([m.id, room.balancer.machine]);
+  const full = machines.find(
+    (x) =>
+      at.has(x.id) &&
+      (['down', 'up'] as const).some((way) => (room.traffic?.hops.get(cableHop(x.id, way))?.held ?? 0) > 0),
+  );
+  return full?.name ?? null;
 }
 
 /** The client who waits the longest for a machine to take his job. */
@@ -98,7 +118,8 @@ export function longWait(g: Game): LongWait | null {
   for (const m of g.biz.machines) {
     const wait = longWaitAt(m);
     if (wait !== null && wait.ticks > (longest?.ticks ?? 0)) {
-      longest = wait;
+      // (the same wait is the same client: his files are still on the way)
+      longest = comingAt(m).ticks === wait.ticks ? { ...wait, cable: cableOf(m) } : wait;
     }
   }
   return longest;

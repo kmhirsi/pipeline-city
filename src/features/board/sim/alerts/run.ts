@@ -2,6 +2,7 @@
 import type { HealthItem, Snapshot, StorageSnap } from '@/worker/game/types';
 import { fansOut } from './setup';
 import { atServer, boardOf, cablesNow } from './facts';
+import { jackAlerts } from './jack';
 import { serverRunAlerts } from './serverRun';
 import type { Alert } from './types';
 import { usedAlerts } from './used';
@@ -152,6 +153,7 @@ export function runAlerts(s: Snapshot): Alert[] {
   });
   return [
     ...faults.filter((a) => a.id !== 'link-down' || s.powered),
+    ...jackAlerts(s),
     ...s.storage.flatMap((d) => driveAlerts(d)),
     ...serverRunAlerts(s),
     ...usedAlerts(s),
