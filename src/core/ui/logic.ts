@@ -4,7 +4,7 @@
 
 export { fmtClock, fmtMoney, fmtNum, fmtTicks, KIND_LABEL } from './logicFormat';
 export type { Level } from './logicFormat';
-export { cacheHitRate, clockWarning, cpiIpc, powerLevel, stallsByCause, tempLevel, totalStalls } from './logicStats';
+export { cacheHitRate, clockWarning, cpiIpc, powerLevel, stallsByCause, totalStalls } from './logicStats';
 export { fillToasts, HINTS, newHints, triggeredHints } from './logicHints';
 export type { Hint } from './logicHints';
 export { cpuFeatures, describeSpec } from './logicSpecDesc';

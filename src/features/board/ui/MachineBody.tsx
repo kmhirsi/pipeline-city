@@ -3,10 +3,10 @@ import { useEffect } from 'preact/hooks';
 import { selected } from '@/app/hover';
 import { dragging } from '@/app/interaction';
 import type { PanelTab } from '@/core/ui/kit/Panel';
-import { Stats } from '@/core/ui/panels/Stats';
 import { openMachine } from '@/core/ui/state';
 import { TracePanel } from '@/features/cpu/ui/TracePanel';
 import { NetPanel } from '@/features/network/ui/NetPanel';
+import { Overview } from './overview/Overview';
 import { PowerPage } from './PowerPage';
 
 type MachineTab = NonNullable<Parameters<typeof openMachine>[0]>;
@@ -16,7 +16,7 @@ const OVERVIEW: PanelTab<MachineTab> = {
   id: 'overview',
   label: 'Overview',
   icon: 'gauge',
-  title: 'Speed, stalls, clients and parts',
+  title: 'What the machine does, and what slows it down',
 };
 const POWER: PanelTab<MachineTab> = {
   id: 'power',
@@ -74,5 +74,5 @@ export function body(tab: MachineTab, s: Snap): ReturnType<typeof NetPanel> {
   if (tab === 'network') {
     return <NetPanel />;
   }
-  return tab === 'trace' ? <TracePanel /> : <Stats />;
+  return tab === 'trace' ? <TracePanel /> : <Overview />;
 }

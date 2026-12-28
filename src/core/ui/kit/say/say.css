@@ -1,0 +1,47 @@
+/* The first line of a page (Say.tsx): a strip in the colour of its state. */
+
+.say-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.6rem 0.7rem;
+  align-items: start;
+  box-sizing: border-box;
+  margin: 0.8rem 0 0;
+  padding: 0.75rem 0.85rem 0.85rem;
+  background: color-mix(in srgb, var(--say) 11%, transparent);
+
+  --say: var(--k-gold);
+}
+
+.say-line.ok {
+  --say: var(--c-ok);
+}
+
+.say-line.bad {
+  --say: var(--c-bad);
+}
+
+.say-line.idle {
+  --say: var(--k-ink-2);
+}
+
+.say-line > .ico {
+  color: var(--say);
+}
+
+.say-line p {
+  margin: 0;
+  font: 400 1rem/1.35 var(--f-sans);
+  color: var(--k-ink);
+  text-wrap: pretty;
+}
+
+.say-line b {
+  font-weight: 600;
+  color: var(--say);
+}
+
+.say-line .k-btn {
+  grid-column: 2;
+  justify-self: start;
+}

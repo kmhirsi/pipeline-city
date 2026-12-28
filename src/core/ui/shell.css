@@ -1321,10 +1321,10 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   align-items: center;
   gap: 0.617rem;
   margin: 1.05rem 0 0.55rem;
-  font: 600 0.741rem/1 var(--f-cond);
-  letter-spacing: 0.12em;
+  font: 600 0.8rem/1 var(--f-cond);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--k-ink-3);
+  color: var(--k-ink-2);
 }
 
 .k-drawer-body h3::after {
