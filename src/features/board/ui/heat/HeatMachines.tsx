@@ -79,7 +79,7 @@ function Full({ b, placer, onFix }: BoxProps) {
             <fixes.HeatFixButton advice={advice} kind={heat.kind} go={fix && onFix(fix, b.machine)} />
           </div>
         )}
-        {statusOverlay.value && <Status of={b.status} />}
+        {statusOverlay.value && (heat !== null || b.status.warnings > 0) && <Status of={b.status} />}
       </section>
     </>
   );

@@ -38,7 +38,7 @@ export const SOURCE: readonly (readonly [number, number])[] = [
 /** The one colour of each role for a chip or a legend (sRGB). */
 export const ROLE_HEX: Readonly<Record<Role, number>> = { source: 0xff_f6_e0, hub: 0x2f_c6_ec, use: 0xff_a9_1a };
 /** The words of each role in the legend. */
-export const ROLE_WORD: Readonly<Record<Role, string>> = { source: 'source', hub: 'hands on', use: 'uses' };
+export const ROLE_WORD: Readonly<Record<Role, string>> = { source: 'gives', hub: 'passes on', use: 'uses' };
 
 /**
  * How much darker the power lens makes everything that is not a power part (the veil's colour, `PowerView3D`): the lens is for the electrical parts alone, so the

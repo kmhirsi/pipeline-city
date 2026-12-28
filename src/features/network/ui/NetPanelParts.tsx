@@ -1,4 +1,8 @@
 import type { JSX } from 'preact';
+import { snapshot } from '@/app/store';
+import { Say } from '@/core/ui/kit/say/Say';
+import { goTo, nextIn } from '@/features/jobs/ui/window/goTo';
+import { netSay } from './netSay';
 import * as netui from './netui';
 
 type Panel = netui.NetPanelModel;
@@ -7,18 +11,22 @@ type Panel = netui.NetPanelModel;
 const NAT_ROWS = 3;
 
 export function NetHead({ m }: { m: Panel }): JSX.Element {
-  const up = m.ladder.segs.length > 0;
+  const up = m.ladder.segs.length > 0,
+    s = snapshot.value,
+    { tone, head, text, go } = netSay(m, (kind) => s !== null && nextIn(s)(kind) === 'now');
   return (
     <section class="net-head">
-      <div class="kv">
-        <span class={`chip ${m.chip.level}`} title={m.chip.title}>
-          {m.chip.text}
-        </span>
-        <span class="net-clients" title="Clients being served right now, of the most the plan allows">
-          <b>{m.clients.busy}</b>/{m.clients.max} clients
-        </span>
-      </div>
-      {m.reason !== null && m.reason !== '' && <div class="mute sub">{m.reason}</div>}
+      <Say
+        tone={tone}
+        head={head}
+        text={text}
+        label={go?.label ?? null}
+        go={() => {
+          if (go) {
+            goTo({ goal: { to: 'shop', kind: go.kind }, machine: null });
+          }
+        }}
+      />
       <div class="net-speed">
         <span title="How fast jobs come in">
           <small>Down</small>
@@ -27,6 +35,12 @@ export function NetHead({ m }: { m: Panel }): JSX.Element {
         <span title="How fast answers go out">
           <small>Up</small>
           <b>{up ? netui.fmtMbit(m.ladder.upMbps) : '-'}</b>
+        </span>
+        <span title="Clients being served right now, of the most the plan allows">
+          <small>Clients</small>
+          <b>
+            {m.clients.busy} of {m.clients.max}
+          </b>
         </span>
       </div>
     </section>
@@ -43,7 +57,7 @@ export function SpeedLadder({ m }: { m: Panel }): JSX.Element {
             <div class="kv">
               <span>
                 {g.label}
-                {g.binding && <em class="net-limit">limit</em>}
+                {g.binding && <em class="net-limit">slowest</em>}
               </span>
               <b>{g.text}</b>
             </div>
@@ -53,11 +67,10 @@ export function SpeedLadder({ m }: { m: Panel }): JSX.Element {
       </div>
       {m.uploadLimit !== null && m.uploadLimit !== '' && (
         <div class="kv" title="The slowest piece on the way out. Web jobs are paid for how fast the answer goes back.">
-          <span>on the way out</span>
+          <span>slowest on the way out</span>
           <b class="limit">{m.uploadLimit}</b>
         </div>
       )}
-      {m.advice !== null && m.advice !== '' && <div class="mute sub">{m.advice}</div>}
     </section>
   );
 }
@@ -66,7 +79,7 @@ export function OnTheWire({ m }: { m: Panel }): JSX.Element {
   return (
     <section>
       <h3>
-        On the wire <span class="mute">· {m.delivered} delivered</span>
+        Jobs on their way <span class="mute">· {m.delivered} delivered</span>
       </h3>
       <ul class="net-flow">
         {m.stages.map((g) => (
@@ -94,7 +107,7 @@ export function PacketsFold({ m }: { m: Panel }): JSX.Element | null {
     return null;
   }
   return (
-    <details class="stat-fold" open>
+    <details class="stat-fold">
       <summary title="How the jobs travel: in segments, each answered by the kernel. A segment the line loses, or the card drops because the kernel is busy, is sent again after a timeout.">
         <h3>Packets</h3>
         <span class="mute">{m.stack.rows.find((r) => r.id === 'loss')?.text} loss</span>
@@ -116,7 +129,7 @@ export function AddressesFold({ m }: { m: Panel }): JSX.Element | null {
   }
   const hint = first.id === 'pc' ? (first.ip ?? 'no IP address') : '';
   return (
-    <details class="stat-fold" open>
+    <details class="stat-fold">
       <summary title="The names the network uses. An IP address says where a machine is. A MAC address says which network jack it is. The router's DHCP gives the PC its IP address while the link is up.">
         <h3>Addresses</h3>
         <span class="mute">{hint}</span>
@@ -133,9 +146,9 @@ export function NatFold({ m }: { m: Panel }): JSX.Element | null {
     return null;
   }
   return (
-    <details class="stat-fold" open>
+    <details class="stat-fold">
       <summary title="The router's NAT table: one line for each job in flight. The router swaps the PC's private address and port for its own public ones, so the server sees only the router.">
-        <h3>NAT table</h3>
+        <h3>Jobs in the router (NAT)</h3>
         <span class="mute">{m.addrs.nat.length}</span>
       </summary>
       {m.addrs.nat.slice(0, NAT_ROWS).map((c) => (

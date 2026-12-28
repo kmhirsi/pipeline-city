@@ -108,11 +108,15 @@ describe('the line at the top of a screen', () => {
 
   it('the accounts say what the costs take, or the loss, or that it is too early', () => {
     expect(accountsFact(accounts()).text).toContain('Running costs take 10% of your income.');
-    expect(accountsFact(accounts({ profit: -20 }))).toStrictEqual({ tone: 'warn', text: 'You lose $20 a minute.' });
+    expect(accountsFact(accounts({ profit: -20 }))).toMatchObject({ tone: 'warn', go: 'jobs' });
+    expect(accountsFact(accounts({ profit: -20, income: [] })).text).toBe(
+      'You lose $20 a minute: no job was paid in the last minutes.',
+    );
     expect(accountsFact(accounts({ profit: null })).tone).toBe('plain');
     expect(accountsFact(accounts({ failed: 0.3 }))).toStrictEqual({
       tone: 'bad',
       text: '0.30 jobs a minute crash on your PC. They pay nothing.',
+      go: 'machine',
     });
   });
 

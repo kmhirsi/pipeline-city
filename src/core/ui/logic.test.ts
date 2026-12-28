@@ -18,7 +18,6 @@ import {
   statusChip,
   stallsByCause,
   stackItems,
-  tempLevel,
   triggeredHints,
   inventoryGroups,
 } from './logic';
@@ -91,12 +90,6 @@ describe('stats', () => {
     const stallFlushStallsByCause = stallsByCause({ stallFlush: 4 }).find((c) => c.key === 'stallFlush');
     assert.exists(stallFlushStallsByCause);
     expect(stallFlushStallsByCause.value).toBe(4);
-  });
-  it('temp level uses the spec', () => {
-    const cpu = getSpec('cpu0');
-    expect(tempLevel(40, cpu)).toBe('ok');
-    expect(tempLevel(66, cpu)).toBe('warn');
-    expect(tempLevel(90, cpu)).toBe('bad');
   });
   it('clock warning escalates', () => {
     expect(clockWarning(dev())).toBeNull();
