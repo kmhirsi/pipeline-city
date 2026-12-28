@@ -3,8 +3,8 @@ import { highlight } from '@/app/interaction';
 import { purchase } from '@/app/store';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
-import { closeShop } from '@/core/ui/state';
 import type * as picker from './picker';
+import { seeItCome } from './own/comesIn';
 import { LockBadge, OwnedFoot, TooDear } from './own/OwnedFoot';
 import { PartArt } from './PartArt';
 import { shortName } from './pickerText';
@@ -26,11 +26,9 @@ function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
       type="button"
       class="primary buy"
       onClick={() => {
+        seeItCome(step);
         // (the click goes on to the tile: what the player buys is the part in view)
         purchase(step.specId);
-        if (step.goesTo === 'desk') {
-          closeShop();
-        }
       }}
       title={free ? `Take one. It goes ${where}.` : `Buy for ${cost}. It goes ${where}.`}
     >
