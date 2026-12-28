@@ -1,17 +1,18 @@
 // The HUD's own notes in the lane under the level: slow motion, and the player's pause.
 
 import type { JSX } from 'preact';
-import { crash, speed, togglePause, toggleZoomSlow, zoomSlowdown } from '../../app/store';
+import { crash, snapshot, speed, togglePause, toggleZoomSlow, zoomSlowdown } from '../../app/store';
 import { Icon } from './kit/Icons';
 import { holdActive } from './state';
 
 /**
  * Zoomed in, the machine is shown in slow motion so a block can be followed: a note under the top centre tab says so, and its button turns
- * the slow motion off (Settings, Interface has the same switch).
+ * the slow motion off (Settings, Interface has the same switch). A machine that is off has nothing to slow down.
  */
 export function SlowNote(): JSX.Element | null {
-  const slow = zoomSlowdown.value;
-  return slow < 0.97 && speed.value !== 0 ? (
+  const slow = zoomSlowdown.value,
+    isOn = snapshot.value?.powered === true;
+  return isOn && slow < 0.97 && speed.value !== 0 ? (
     <div
       class="slow-note k-toast k-plate"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an output element brings no box of its own: the element stays
