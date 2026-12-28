@@ -67,16 +67,28 @@ export const loudWarnings = (m: MachineSummary): MachineWarning[] => m.warnings.
 export const troubleKeys = (machines: readonly MachineSummary[]): Set<string> =>
   new Set(machines.flatMap((m) => loudWarnings(m).map((w) => keyOf(m.id, w))));
 
+/** One trouble for the machines that say the same at once (a breaker went off): "Server 1 and 19 more". */
+const asOne = (all: readonly Trouble[]): Trouble[] =>
+  [...Map.groupBy(all, (t) => t.warning.text).values()].flatMap(([first, ...more]) => {
+    if (first === undefined || more.length === 0) {
+      return first ?? [];
+    }
+    const { machine, name, warning } = first;
+    return { machine, name: `${name} and ${more.length} more`, warning };
+  });
+
 /** The troubles that are new since `before`, on the machines that are not in view: the one in view shows its own. */
 export const newTroubles = (
   before: ReadonlySet<string>,
   machines: readonly MachineSummary[],
   inView: number,
 ): Trouble[] =>
-  machines
-    .filter((m) => m.id !== inView)
-    .flatMap((m) =>
-      loudWarnings(m)
-        .filter((w) => !before.has(keyOf(m.id, w)))
-        .map((warning) => ({ machine: m.id, name: m.name, warning })),
-    );
+  asOne(
+    machines
+      .filter((m) => m.id !== inView)
+      .flatMap((m) =>
+        loudWarnings(m)
+          .filter((w) => !before.has(keyOf(m.id, w)))
+          .map((warning) => ({ machine: m.id, name: m.name, warning })),
+      ),
+  );
