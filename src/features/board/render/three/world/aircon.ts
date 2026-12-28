@@ -12,6 +12,7 @@ import type { Aircon } from '@/features/site/render/three/aircon/aircon';
 import { lookOf } from '@/features/site/render/three/aircon/look';
 import { AirTags3D } from '../air/airtags';
 import type * as heldTypes from './held';
+import { fullsOf } from './rackstand';
 import { reshaped } from './roomset';
 import type { Core, World } from './world';
 
@@ -84,6 +85,12 @@ function seen({ stage: { camera }, held }: World): boolean {
   return airflowLens.peek() || SIGHT.intersectsBox(ALL);
 }
 
+/** The middle of the full rack that its cold air reaches first; null: none stands. */
+function nearestFull({ racks }: World['held']): number | null {
+  const xs = fullsOf(racks).map(({ at }) => at.x);
+  return xs.length > 0 ? Math.max(...xs) : null;
+}
+
 /** A frame of it at the background's clock `t` (seconds). */
 export function airconStep(w: World, t: number): void {
   const { held, stage } = w,
@@ -111,7 +118,7 @@ export function airconStep(w: World, t: number): void {
   }
   unit.set(lookOf(climate));
   const moves = unit.frame(dt);
-  unit.see({ cam: stage.camera, H: stage.H, overlay: airflowLens.peek(), full: held.racks.full !== null });
+  unit.see({ cam: stage.camera, H: stage.H, overlay: airflowLens.peek(), rackX: nearestFull(held) });
   label(w);
   if (moves) {
     stage.demand.ask();

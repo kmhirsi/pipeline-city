@@ -1,48 +1,62 @@
-// The half rack rolls out from under the desk (docs/render/rack.md "The half rack rolls out"), for work at its rear, and back in.
+// A half rack rolls out from its place (docs/render/rack.md "The half rack rolls out"), for work at its rear, and back in: from under the desk, or from the foot of a shelf.
 import { contact } from '@/app/audio/contacts';
-import { FLOOR_Y, RACK_SPOT } from '@/features/room/render/three/roomplan';
 import { leadsOut } from './rackleads';
+import { putAt, standsOf } from './rackstand';
+import type * as rackstandTypes from './rackstand';
 import type { Core } from './world';
 
-/** How far the half rack is out from under the desk (0 to 1), and where it goes to; `rear`: the view stands at its rear (work there brings it out too: `rackhands.ts`). */
+/** How far a half rack is out of its place (0 to 1), and where it goes to; `rear`: the view stands at its rear (work there brings it out too: `rackhands.ts`). */
 export interface Roll {
   u: number;
   to: number;
   rear: boolean;
 }
 
-/** The half rack where its roll has it, its leads still in their sockets. */
+/** Every rack where its place and its roll have it, its leads still in their sockets. */
 export function rollPlace({ held, stage }: Pick<Core, 'held' | 'stage'>): void {
-  const { racks } = held,
-    { half, models, roll } = racks;
-  if (half && models) {
-    const { z, y, tilt } = models.rollAt(roll.u);
-    half.root.position.setY(y - FLOOR_Y).setZ(RACK_SPOT.z0 + z);
-    half.root.rotation.x = -tilt;
-    half.root.updateMatrixWorld(true);
+  const { racks } = held;
+  for (const s of standsOf(racks)) {
+    // (the rug's edge is before the desk only)
+    putAt(s, racks.models?.rollAt(s.roll.u, s.place === 'under') ?? { z: 0, y: 0, tilt: 0 });
   }
   leadsOut({ held, stage });
 }
 
-/** How far it still has to go (units along z). */
-export function rollLeft({ held }: Pick<Core, 'held'>): number {
-  const { roll, models } = held.racks;
+/** The view goes to this rack, to its rear or not: a half rack rolls out for its rear, and the others go home. */
+export function rollFor({ held }: Pick<Core, 'held'>, to: rackstandTypes.Standing, rear: boolean): void {
+  for (const s of standsOf(held.racks)) {
+    s.roll.rear = rear && s === to && s.kind === 'half';
+    s.roll.to = Number(s.roll.rear);
+  }
+}
+
+/** How far a rack still has to go, out of its place (units). */
+export function rollLeft({ held }: Pick<Core, 'held'>, { roll }: Pick<rackstandTypes.Standing, 'roll'>): number {
+  const { models } = held.racks;
   return models ? models.rollAt(roll.to).z - models.rollAt(roll.u).z : 0;
 }
 
-/** `dt` seconds of its way. */
-export function rollStep(c: Pick<Core, 'held' | 'stage'>, dt: number): void {
-  const { roll, models } = c.held.racks;
-  if (roll.u === roll.to || !models) {
-    return;
-  }
-  const step = dt / models.ROLL_S;
+/** `dt` seconds of one rack's way. */
+function step({ roll }: rackstandTypes.Standing, by: number): void {
   if (roll.u === 0 || roll.u === 1) {
     contact({ what: 'rack', at: 'roll' });
   }
-  roll.u = roll.u < roll.to ? Math.min(roll.to, roll.u + step) : Math.max(roll.to, roll.u - step);
+  roll.u = roll.u < roll.to ? Math.min(roll.to, roll.u + by) : Math.max(roll.to, roll.u - by);
   if (roll.u === roll.to) {
     contact({ what: 'rack', at: 'stand' });
+  }
+}
+
+/** `dt` seconds of the ways of the racks that roll. */
+export function rollStep(c: Pick<Core, 'held' | 'stage'>, dt: number): void {
+  const { racks } = c.held,
+    { models } = racks,
+    going = standsOf(racks).filter(({ roll }) => roll.u !== roll.to);
+  if (going.length === 0 || !models) {
+    return;
+  }
+  for (const s of going) {
+    step(s, dt / models.ROLL_S);
   }
   rollPlace(c);
   c.stage.shadows.reset();

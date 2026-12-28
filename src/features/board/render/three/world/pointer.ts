@@ -11,6 +11,7 @@ import { besideHit } from './beside';
 import type * as besideTypes from './beside';
 import { TARGET_Z0 } from './consts';
 import { ndc, roots } from './anchors';
+import { standsOf } from './rackstand';
 import { serverInView } from './serverview';
 import type { Scope } from './world';
 import type { At, Object3D } from './types';
@@ -38,7 +39,7 @@ export const surfaceAt = (s: Scope, e: At): Hold => {
   }
   // (the machine and the server racks: the eye walks round them, and a zoom stops at their face)
   const { machine, racks } = s.held,
-    solid = new Set<Object3D | undefined>([machine?.root, racks.half?.root, racks.full?.root]);
+    solid = new Set<Object3D | undefined>([machine?.root, ...standsOf(racks).map(({ rack }) => rack.root)]);
   let o: Object3D | null = h.object;
   while (o && !solid.has(o)) {
     o = o.parent;

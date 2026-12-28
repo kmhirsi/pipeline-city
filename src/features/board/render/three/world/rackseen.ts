@@ -1,27 +1,24 @@
-// The servers of a rack in the room, and the one in view (docs/render/rack.md "In the game").
+// The server in view as it stands in its rack (docs/render/rack.md "In the game").
 import { snapshot } from '@/app/store';
-import type { Gear } from '../rack/gearlist';
 import type * as racklifeTypes from './racklife';
-import type { RackId, Racks } from './racks';
+import type { Racks } from './racks';
+import { serversIn } from './rackstand';
+import type * as rackstandTypes from './rackstand';
 import { serverInView } from './serverview';
 
-/** The servers of a rack's list, from the foot up. */
-export const serversOf = ({ lists }: Racks, id: RackId): Gear[] =>
-  (lists[id] ?? []).filter((g) => g.kind === 'server').toSorted((a, b) => a.unit - b.unit);
+/** The rack that the server in view stands in; null: a PC is in view, or that rack does not stand in the room yet. */
+export function standInView({ stands }: Pick<Racks, 'stands'>): rackstandTypes.Standing | null {
+  const id = serverInView()?.rack?.id;
+  return id === undefined ? null : (stands.get(id) ?? null);
+}
 
 /** The server in view and its snapshot; null: a PC is in view, or its rack does not stand yet. */
 export function seenIn(racks: Racks): racklifeTypes.Seen | null {
   if (racks.lists.live) {
     return racks.lists.live();
   }
-  const m = serverInView();
-  if (!m?.rack) {
-    return null;
-  }
-  const { id } = m.rack;
-  if (id !== 'half' && id !== 'full') {
-    return null; // (the room shows one rack of each kind)
-  }
-  const server = racks[id]?.servers[serversOf(racks, id).findIndex((g) => g.machine === m.id)];
+  const s = standInView(racks),
+    machine = serverInView()?.id,
+    server = s?.rack.servers[serversIn(s).findIndex((g) => g.machine === machine)];
   return server ? { server, s: snapshot.peek() } : null;
 }

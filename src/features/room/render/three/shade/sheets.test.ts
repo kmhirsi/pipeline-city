@@ -27,8 +27,18 @@ function reach(sheets: ShadeSheets, k: number): { lo: Vector3; hi: Vector3 } {
 describe('the shade sheets', () => {
   it('follow what stands in the room', () => {
     expect(names(NO_RACKS)).toStrictEqual(['drawers', 'fig', 'cabinet']);
-    expect(names({ half: true, full: false })).toStrictEqual(['half', 'fig', 'cabinet']);
-    expect(names({ half: true, full: true })).toStrictEqual(['half', 'fig', 'full']);
+    const under = { place: 'under', kind: 'half' } as const,
+      west = { place: 'w-low', kind: 'half' } as const,
+      c = { place: 'c', kind: 'full' } as const;
+    expect(names({ racks: [under] })).toStrictEqual(['fig', 'cabinet', 'half']);
+    expect(names({ racks: [under, c] })).toStrictEqual(['fig', 'half', 'full']);
+    expect(names({ racks: [west] })).toStrictEqual(['drawers', 'cabinet', 'half']);
+    // (the glass behind the desk takes no shade, the west wall does; the back wall none while the eye looks through it)
+    expect(shadesOf({ racks: [under, west, c], behind: true }, x1).map((s) => s.free)).toStrictEqual([
+      true,
+      false,
+      true,
+    ]);
     const sheets = new ShadeSheets();
     sheets.set(shadesOf(NO_RACKS, x1));
     // (the drawer unit has the glass behind it: a sheet on the floor alone)

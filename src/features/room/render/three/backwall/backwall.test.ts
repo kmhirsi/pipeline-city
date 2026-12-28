@@ -1,14 +1,31 @@
+/* oxlint-disable import/max-dependencies -- the test joins the rack's model, the bays and each thing on the wall */
 import { Box3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { must } from '@/core/render/must';
 import { BESIDE, RACK, RACKS, mm, rackHeight } from '@/features/board/render/three/rack/plan';
 import { Rack } from '@/features/board/render/three/rack/rack';
 import { CEIL_Y, DESK_D, DOOR, EAST_X, FLOOR_Y, FRONT_Z, WEST_X } from '../roomplan';
-import { cableLadder } from './ladder';
+import { BAYS, plateOf } from '../spots';
+import { ladderAlong, ladderCables, ladderTrunk } from './ladder';
 import { NO_RACKS, rackStates, setsOf, showRacks } from './backwall';
-import { conduit } from './conduit';
-import { BREAKERS, COOLER, LADDER, MAT, OUTLET, RACK_PLACE, RACK_REACH, RACK_SIDES } from './plan';
+import type * as backwallTypes from './backwall';
+import { rackBlocks } from './blocks';
+import { conduit, halfPlate, wallPlate } from './conduit';
+import { BREAKERS, COOLER, LADDER, MAT, RACK_PLACE, RACK_REACH, RACK_SIDES } from './plan';
 
-const east = RACK_PLACE.x + RACK_PLACE.half + RACK_SIDES.east;
+const east = RACK_PLACE.x + RACK_PLACE.half + RACK_SIDES.east,
+  [UNDER, A, B, C, E_LOW] = [
+    { place: 'under', kind: 'half' },
+    { place: 'a', kind: 'full' },
+    { place: 'b', kind: 'full' },
+    { place: 'c', kind: 'full' },
+    { place: 'e-low', kind: 'half' },
+  ] as const;
+/** The guests that show for these racks, by name. */
+function guests(s: backwallTypes.RackStates, shown: backwallTypes.RacksShown): string[] {
+  showRacks(s, shown);
+  return s.guests.filter((g) => g.visible).map((g) => g.name.replace(' set', ''));
+}
 
 describe("the full rack's place", () => {
   it('has the measures of the rack that stands there', () => {
@@ -39,12 +56,25 @@ describe("the full rack's place", () => {
     expect((RACK_PLACE.z - RACK_PLACE.d - RACK_REACH - DESK_D) / 187).toBeGreaterThan(90);
   });
 
-  it('has its outlet whole on the plain wall, between the breaker panel and the rack', () => {
-    const plate = new Box3().setFromObject(conduit());
-    // (the wall looks the other way: its x runs west)
-    expect(-plate.min.x).toBeLessThan(RACK_PLACE.x - RACK_PLACE.half);
-    expect(OUTLET.x).toBeGreaterThan(BREAKERS.x + BREAKERS.w);
-    expect(plate.min.z).toBeGreaterThanOrEqual(0);
+  it.each(['a', 'b', 'c'] as const)(
+    'has its outlet whole on the plain wall, between the panel and the rack at %s',
+    (bay) => {
+      const plate = new Box3().setFromObject(wallPlate(bay)).union(new Box3().setFromObject(conduit(bay)));
+      // (the wall looks the other way: its x runs west)
+      expect(-plate.min.x).toBeLessThan(BAYS[bay].at.x - RACK_PLACE.half);
+      // (the first one is under the breaker panel, the others east of it)
+      expect(plateOf(bay, true)[0]).toBeGreaterThan(BREAKERS.x + BREAKERS.w / 2);
+      expect(plateOf(bay, true)[1] + 1000).toBeLessThan(-(BREAKERS.y + BREAKERS.h));
+      expect(plate.min.z).toBeGreaterThanOrEqual(0);
+    },
+  );
+
+  it('has the outlet of a half rack over its top, and the eye keeps out of the rack', () => {
+    const plate = new Box3().setFromObject(halfPlate('w')),
+      [box] = rackBlocks({ racks: [{ place: 'w-low', kind: 'half' }] });
+    expect(plate.min.x).toBeGreaterThanOrEqual(WEST_X - 1);
+    expect(plate.max.y).toBeGreaterThan(must(box, 'the rack').y1);
+    expect(must(box, 'the rack').x0).toBeGreaterThan(WEST_X);
   });
 
   it('leaves the first place along the wall free of the breaker panel (docs/ROOM_PLACES.md)', () => {
@@ -61,23 +91,50 @@ describe('what comes with the racks', () => {
     expect(seen).toStrictEqual([s.drawers, s.cabinet, s.wall, s.fig]);
     expect(s.cut.visible).toBe(false);
     expect(showRacks(s, NO_RACKS)).toBe(false);
-    expect(showRacks(s, { half: true, full: false })).toBe(true);
+    expect(showRacks(s, { racks: [UNDER] })).toBe(true);
     expect([s.drawers.visible, s.legs.visible, s.cabinet.visible]).toStrictEqual([false, true, true]);
+  });
+
+  it('brings each rack its own things, the conduit and the ladder once for all of them, and leaves the cabinet while its bays are free', () => {
+    const s = rackStates();
+    expect(guests(s, { racks: [UNDER] })).toStrictEqual([]);
+    expect(guests(s, { racks: [A] })).toStrictEqual(['ladder', 'ladder a', 'rack a', 'plate a', 'conduit a']);
+    expect(s.cabinet.visible).toBe(true);
+    expect(guests(s, { racks: [A, B, C, E_LOW] })).toStrictEqual([
+      'ladder',
+      'ladder c',
+      'ladder a',
+      'rack a',
+      'plate a',
+      'rack b',
+      'plate b',
+      'rack c',
+      'plate c',
+      'conduit c',
+      'half e',
+    ]);
+    expect(s.cabinet.visible).toBe(false);
   });
 
   it('takes what hangs on the back wall out of the way of an eye behind it, and keeps the ladder and the mat', () => {
     const s = rackStates();
-    showRacks(s, { half: true, full: true, behind: true });
-    expect([s.board, s.wall, s.cabinet].some((g) => g.visible)).toBe(false);
-    expect([s.spot.visible, s.cut.visible]).toStrictEqual([true, true]);
+    expect(guests(s, { racks: [UNDER, C, E_LOW], behind: true })).toStrictEqual(['ladder', 'ladder c', 'rack c']);
+    expect([s.wall.visible, s.cabinet.visible, s.cut.visible]).toStrictEqual([false, false, true]);
   });
 
-  it('keeps the cable ladder under the ceiling, over the window view and the rack', () => {
-    const at = new Box3().setFromObject(cableLadder([LADDER.x, 0, 900]));
-    expect(at.max.y).toBeLessThanOrEqual(-CEIL_Y + 1);
-    expect(at.max.z).toBeLessThan(FRONT_Z);
-    expect(-LADDER.y).toBeGreaterThan(RACK_PLACE.h - FLOOR_Y);
-  });
+  it.each(['a', 'b', 'c'] as const)(
+    'keeps the cable ladder to %s under the ceiling, in the room and over the rack',
+    (bay) => {
+      const at = new Box3().setFromObject(ladderTrunk());
+      for (const part of [ladderAlong(bay), ladderCables(bay, [LADDER.x, 0, 900])]) {
+        at.union(new Box3().setFromObject(part));
+      }
+      expect(at.max.y).toBeLessThanOrEqual(-CEIL_Y + 1);
+      expect(at.max.z).toBeLessThan(FRONT_Z);
+      expect(at.min.x).toBeGreaterThan(WEST_X);
+      expect(-LADDER.y).toBeGreaterThan(RACK_PLACE.h - FLOOR_Y);
+    },
+  );
 });
 
 describe('the rack model beside its posts', () => {

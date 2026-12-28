@@ -14,6 +14,7 @@ import { boxAt, otherCaseBox, seatBox } from '../seatbox';
 import { ALIAS, MIN_TARGET_PX } from './consts';
 import { stillOf } from './pcs';
 import { rackBox } from './rackids';
+import { standsOf } from './rackstand';
 import { namedMachine, serverInView } from './serverview';
 import type { Core } from './world';
 import type { Object3D } from './types';
@@ -33,10 +34,9 @@ export const roots = ({ held }: Core): Object3D[] => {
   if (held.machine) {
     out.push(held.machine.root);
   }
-  for (const stands of [held.racks.half, held.racks.full, held.aircon.unit]) {
-    if (stands) {
-      out.push(stands.root);
-    }
+  out.push(...standsOf(held.racks).map(({ rack }) => rack.root));
+  if (held.aircon.unit) {
+    out.push(held.aircon.unit.root);
   }
   return out;
 };

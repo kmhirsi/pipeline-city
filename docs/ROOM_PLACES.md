@@ -112,7 +112,7 @@ interface PlaceSpec {
 
 ### Racks
 
-`RackId` is the kind and the name in one (`'half' | 'full'`). It becomes a plain id, with the kind beside it: `Racks.stands: Map<RackId, Rack>`, a `Rack` with `kind`, `place` and `gear`. The first rack of each kind keeps the ids `half` and `full`, so the saves, the camera's ids (`rack.half`, `rack.full.u12`), the battery loads and the tutorial go on. The next ones are `rack3`, `rack4`, and `rackName(id)` calls them "3rd rack", "4th rack". The 3D has its own `RackId` with the first two only: it does not draw the others before step 5, and it draws the first two at their old places.
+`RackId` is the kind and the name in one (`'half' | 'full'`). It becomes a plain id, with the kind beside it: `Racks.stands: Map<RackId, Rack>`, a `Rack` with `kind`, `place` and `gear`. The first rack of each kind keeps the ids `half` and `full`, so the saves, the camera's ids (`rack.half`, `rack.full.u12`), the battery loads and the tutorial go on. The next ones are `rack3`, `rack4`, and `rackName(id)` calls them "3rd rack", "4th rack". The 3D uses the same ids and draws every rack at its place.
 
 ### The save
 
@@ -202,7 +202,7 @@ Each step merges by itself, and the game plays as before after each one.
 | 2    | **The room without baked guests.** Built. The probe grid, the shade sheets, the panel's new place, the last full bake. No new place yet.                                                                      |         |
 | 3    | **A PC at any spot, with a turn.** `spots.ts`, turned machine space, the cords and the views of each place, the shelf's model.                                                                                | 1       |
 | 4    | **The far PC.** Its model, its state table, the budget's test. It takes over from the still second PC first.                                                                                                  |         |
-| 5    | **More racks of a kind.** `held.racks` as a list, the ladder and the ducts for each bay, the rear view, the roll at each foot.                                                                                | 1       |
+| 5    | **More racks of a kind.** Built. `held.racks` as a list, the ladder and the ducts for each bay, the rear view, the roll at each foot.                                                                         | 1       |
 | 6    | **The network for many.** PCs on a switch, switches in a row, the small switch.                                                                                                                               | 1       |
 | 7    | **From Parts into the room.** The shop sells PCs and racks without a limit, the lit places, the move of a machine, the pages and the guides for many.                                                         | 1, 3, 5 |
 

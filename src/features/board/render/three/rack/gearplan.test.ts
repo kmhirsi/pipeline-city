@@ -2,8 +2,9 @@
 // The gear's plan from the plain list, and what the gear shows of the servers' work. No WebGL.
 import { describe, expect, it } from 'vitest';
 import { must } from '@/core/render/must';
-import { OUTLET, RACK_PLACE, RACK_SIDES } from '@/features/room/render/three/backwall/plan';
+import { RACK_PLACE, RACK_SIDES } from '@/features/room/render/three/backwall/plan';
 import { FLOOR_Y, FRONT_Z } from '@/features/room/render/three/roomplan';
+import { plateOf } from '@/features/room/render/three/spots';
 import { FULL_PLAN, HALF_PLAN } from './gear/layout';
 import { leadsOf } from './gear/leads';
 import { gearPlanOf, stripUnit } from './gearplan';
@@ -70,9 +71,10 @@ describe('the leads of a rack from the shop', () => {
 describe("the full rack's ways", () => {
   it("end where the back wall has the rack's outlet, and in the duct", () => {
     const { a, b, data } = FULL_PLAN.ways,
+      plate = plateOf('c', true),
       // (the rack looks to the window: its x runs west)
-      x = (RACK_PLACE.x - OUTLET.x) / mm(1),
-      y = (FLOOR_Y - OUTLET.y) / mm(1),
+      x = (RACK_PLACE.x - plate[0]) / mm(1),
+      y = (FLOOR_Y + plate[1]) / mm(1),
       z = (RACK_PLACE.z - FRONT_Z) / mm(1);
     for (const { at } of [a, must(b, 'circuit B')]) {
       expect(Math.hypot(at[0] - x, at[1] - y)).toBeLessThan(30);

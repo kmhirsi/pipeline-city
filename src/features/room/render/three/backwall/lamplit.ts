@@ -57,12 +57,15 @@ const SPOT = `#include <lights_fragment_begin>
     }
   }`;
 
-/** The solid things under `root` take the lamp's light (or another `patch`): each material as a copy of its own, for the room and the PC share some of them. */
+/**
+ * The solid things under `root` take the lamp's light (or another `patch`): each material as a copy of its own, for the room and the PC share some of them.
+ * `lit`: the copies made so far, where several roots share them.
+ */
 export function lampLitUnder(
   root: threeTypes.Object3D,
   patch: (m: threeTypes.MeshStandardMaterial) => threeTypes.MeshStandardMaterial = lampLit,
+  lit = new Map<threeTypes.Material, threeTypes.MeshStandardMaterial>(),
 ): void {
-  const lit = new Map<threeTypes.Material, threeTypes.MeshStandardMaterial>();
   root.traverse((o) => {
     if (!isMesh(o) || !(o.material instanceof MeshStandardMaterial) || glows(o)) {
       return;

@@ -2,6 +2,7 @@
 import { computed } from '@preact/signals';
 import { viewInset } from '@/app/hover';
 import { cameraRev } from '@/app/interaction';
+import { snapshot } from '@/app/store';
 import { anchorOf, atRoom, hasTarget } from '../render/board';
 import { atRack, coverOf, shareInside, stepAt } from './viewStep';
 
@@ -51,13 +52,14 @@ function inSight(id: string, by: typeof shareInside): number {
 const rackShare = (id: string): number =>
   inSight(id, coverOf) > inSight('case', coverOf) ? inSight(id, shareInside) : 0;
 
-const RACKS = ['rack.half', 'rack.full'];
+/** The world ids of the racks of the game. */
+const rackIds = computed(() => (snapshot.value?.site.racks ?? []).map(({ id }) => `rack.${id}`).join(' '));
 
 /** The server racks: none stands (null), or whether the camera is at one. */
 export const rackStep = computed<'here' | 'away' | null>(() => {
   // oxlint-disable-next-line typescript/no-unused-expressions -- read to subscribe, as above
   cameraRev.value;
-  const standing = RACKS.filter((id) => hasTarget(id));
+  const standing = rackIds.value.split(' ').filter((id) => id !== '' && hasTarget(id));
   if (standing.length === 0) {
     return null;
   }

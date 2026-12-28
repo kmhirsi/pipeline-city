@@ -1,14 +1,12 @@
 // The things that come and go in the room, as the boxes their shade is worked out from, and which of them stand now. The light bake is of the empty room
 // (`src/features/room/light.md`, "The room bakes empty"), so each thing brings its shade: a new place is a row in a list, a new thing a row in `SHAPES`.
-import { placeSpec } from '@/worker/game/site/places';
-import type * as placesTypes from '@/worker/game/site/places';
+import type { PlaceId } from '@/worker/game/site/places';
+import { cabinetStays, clears } from '../backwall/backwall';
 import type * as backwallTypes from '../backwall/backwall';
 import { CABINET, RACK_PLACE } from '../backwall/plan';
 import { DESK_D, FIG_AT, FRONT_Z, PED, RACK_SPOT, WEST_X } from '../roomplan';
-import { BAYS, SHELF, bayOf, pcSpot } from '../spots';
+import { BAYS, SHELF, bayOf, pcSpot, rackSpot } from '../spots';
 import type { ShadeBox } from './boxshade';
-
-type PlaceId = placesTypes.PlaceId;
 
 /**
  * A thing in its own frame: x from its middle, y from the floor, z from its back to its front (units). `gap`: from its back to the wall behind it. `front`: how much
@@ -112,28 +110,22 @@ function pcShade(place: PlaceId, x1: number): ShadeAt[] {
   return [{ shape: ON[bay.board ?? 0] ?? 'low', x, z, turn }];
 }
 
-/** What stands at the desk's east end. */
-function underDesk(half: boolean, x1: number): ShadeAt {
-  return half
-    ? { shape: 'half', x: x1 - RACK_SPOT.in + RACK_SPOT.w / 2, z: RACK_SPOT.z0, turn: 0, free: true }
-    : { shape: 'drawers', x: x1 - PED.in + PED.w / 2, z: 300, turn: 0, free: true };
-}
-
-/** The things that stand in the room of today. `x1`: the desk's east end. */
-export function shadesOf({ half, full, behind = false, pcs = [] }: backwallTypes.RacksShown, x1: number): ShadeAt[] {
-  const gone = new Set(pcs.flatMap((p) => placeSpec(p)?.clears ?? [])),
-    out = pcs.flatMap((p) => pcShade(p, x1));
-  if (half || !gone.has('drawers')) {
-    out.push(underDesk(half, x1));
-  }
-  if (!gone.has('fig')) {
-    out.push({ shape: 'fig', x: FIG_AT.x, z: FIG_AT.z, turn: Math.PI / 2 });
-  }
-  if (full) {
-    // (an eye behind the wall looks through it: no shade hangs there before the rack)
-    out.push({ shape: 'full', x: RACK_PLACE.x, z: RACK_PLACE.z, turn: RACK_PLACE.turn, free: behind });
-  } else if (!behind && !gone.has('cabinet')) {
-    out.push({ shape: 'cabinet', x: CABINET.x + CABINET.w / 2, z: FRONT_Z - 160, turn: Math.PI });
-  }
-  return out;
+/** The things that stand in the room now. `x1`: the desk's east end. */
+export function shadesOf(shown: backwallTypes.RacksShown, x1: number): ShadeAt[] {
+  const { racks, behind = false, pcs = [] } = shown,
+    drawers: ShadeAt = { shape: 'drawers', x: x1 - PED.in + PED.w / 2, z: 300, turn: 0, free: true },
+    fig: ShadeAt = { shape: 'fig', x: FIG_AT.x, z: FIG_AT.z, turn: Math.PI / 2 },
+    cabinet: ShadeAt = { shape: 'cabinet', x: CABINET.x + CABINET.w / 2, z: FRONT_Z - 160, turn: Math.PI };
+  return [
+    ...(clears(shown, 'drawers') ? [] : [drawers]),
+    ...(clears(shown, 'fig') ? [] : [fig]),
+    ...(cabinetStays(shown) ? [cabinet] : []),
+    ...racks.map(({ place, kind }): ShadeAt => {
+      const { x, z, turn } = rackSpot(place, { x1 }),
+        at = bayOf(place);
+      // (the glass is behind the desk; and an eye behind the back wall looks through it, so no shade hangs there before a rack)
+      return { shape: kind, x, z, turn, free: at === null || (behind && at.bay !== 'w') };
+    }),
+    ...pcs.flatMap((p) => pcShade(p, x1)),
+  ];
 }

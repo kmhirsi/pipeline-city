@@ -5,8 +5,8 @@ import { Vector3 } from 'three';
 import { must } from '@/core/render/must';
 import { eyeOf } from '@/core/render/three/camera';
 import { axesOf } from '@/core/render/three/freelook';
-import { RACK_PLACE } from '@/features/room/render/three/backwall/plan';
-import { DESK_D, FLOOR_Y, FRONT_Z, RACK_SPOT, eyeRoom } from '@/features/room/render/three/roomplan';
+import { DESK_D, FRONT_Z, RACK_SPOT, WEST_X, eyeRoom } from '@/features/room/render/three/roomplan';
+import { roomGeo } from '@/features/room/render/shell/room';
 import { RACKS } from '../rack/plan';
 import { Rack } from '../rack/rack';
 import { quietCanvas } from '../testutil';
@@ -15,18 +15,35 @@ import { twoPcs } from './pcs.testkit';
 import { rackAsked, rackBox } from './rackids';
 import * as models from './rackmodels';
 import { rollStep } from './rackroll';
+import { newStanding, placeIn, putAt } from './rackstand';
+import type * as rackstandTypes from './rackstand';
 import { flyToAir, flyToRack, handRoom, nextRackView, roundStep } from './rackview';
 import type { OrbitView, Scope } from './types';
+
+type RackId = rackstandTypes.RackId;
+type Standing = rackstandTypes.Standing;
 
 quietCanvas();
 
 const full = new Rack(RACKS.full, [{ unit: 12, kind: 'blank' }]),
-  half = new Rack(RACKS.half, [{ unit: 3, kind: 'blank' }]);
-full.root.position.set(RACK_PLACE.x, -FLOOR_Y, RACK_PLACE.z);
-full.root.rotation.y = RACK_PLACE.turn;
-half.root.position.set(6000, -FLOOR_Y, RACK_SPOT.z0);
-for (const { root } of [full, half]) {
-  root.updateMatrixWorld(true);
+  [half, third] = [new Rack(RACKS.half, [{ unit: 3, kind: 'blank' }]), new Rack(RACKS.half, [])] as const;
+
+/** The racks as they stand: the full one in its bay, the half one under the desk, or it alone. */
+function stands(ids: readonly RackId[] = ['full', 'half']): Map<RackId, Standing> {
+  const rows: Standing[] = [
+    newStanding({ id: 'full', kind: 'full', place: 'c', gear: [] }, full),
+    newStanding({ id: 'half', kind: 'half', place: 'under', gear: [] }, half),
+    newStanding({ id: 'rack3', kind: 'half', place: 'w-low', gear: [] }, third),
+  ];
+  return new Map(
+    rows
+      .filter(({ id }) => ids.includes(id))
+      .map((row) => {
+        placeIn({ geo: roomGeo() }, row);
+        putAt(row, { z: 0, y: 0, tilt: 0 });
+        return [row.id, row];
+      }),
+  );
 }
 
 /** The view at the desk that the player has first. */
@@ -44,14 +61,14 @@ function scope(): Scope {
 let s: Scope;
 beforeEach(() => {
   s = scope();
-  Object.assign(s.held.racks, { full, half, stop: null, round: null, roll: { u: 0, to: 0 }, models });
-  half.root.position.setZ(RACK_SPOT.z0);
-  half.root.updateMatrixWorld(true);
+  Object.assign(s.held.racks, { stands: stands(), stop: null, round: null, models });
 });
 afterAll(() => {
-  full.dispose();
-  half.dispose();
+  for (const rack of [full, half, third]) {
+    rack.dispose();
+  }
 });
+const rollOf = (id: RackId): Standing['roll'] => must(s.held.racks.stands.get(id), id).roll;
 
 const along = (p: Vector3, a: { x: number; y: number; z: number }): number => p.x * a.x + p.y * a.y + p.z * a.z;
 /** Does the whole box of `id` stand in the picture of `v`? */
@@ -80,14 +97,14 @@ const inside = (v: OrbitView): boolean => {
 
 describe('a rack’s id', () => {
   it('names a rack, or a device in it by its unit', () => {
-    expect(rackAsked(s, 'rack')).toStrictEqual({ rack: full, which: 'full', unit: null });
-    expect(rackAsked(s, 'rack.half')).toStrictEqual({ rack: half, which: 'half', unit: null });
+    expect(rackAsked(s, 'rack')).toMatchObject({ stand: { id: 'full' }, unit: null });
+    expect(rackAsked(s, 'rack.half')).toMatchObject({ stand: { id: 'half' }, unit: null });
     expect(rackAsked(s, 'rack.full.u12')?.unit).toBe(12);
   });
 
   it('names the half rack while it is the only one, and nothing without a rack', () => {
-    s.held.racks.full = null;
-    expect(rackAsked(s, 'rack')?.rack).toBe(half);
+    Object.assign(s.held.racks, { stands: stands(['half']) });
+    expect(rackAsked(s, 'rack')?.stand.rack).toBe(half);
     expect(rackAsked(s, 'rack.full')).toBeNull();
     expect(flyToRack(s, 'rack.full')).toBe(false);
     expect([null, 'ram', 'rack.other'].map((id) => rackAsked(s, id))).toStrictEqual([null, null, null]);
@@ -109,7 +126,7 @@ describe('the views of a rack', () => {
 
   it('show the half rack’s rear from under the desk, where it rolls out to, and its front where it rolls back to', () => {
     flyToRack(s, 'rack.half', true);
-    expect(s.held.racks.roll.to).toBe(1);
+    expect(rollOf('half').to).toBe(1);
     rollStep(s, 10);
     expect(holds(s.cam.goal, 'rack.half')).toBe(true);
     expect(inside(s.cam.goal)).toBe(true);
@@ -118,6 +135,23 @@ describe('the views of a rack', () => {
     rollStep(s, 10);
     expect(half.root.position.z).toBe(RACK_SPOT.z0);
     expect(holds(s.cam.goal, 'rack.half')).toBe(true);
+  });
+
+  it('show a third rack at the west wall, which rolls out away from that wall, while the others go home', () => {
+    Object.assign(s.held.racks, { stands: stands(['full', 'half', 'rack3']) });
+    flyToRack(s, 'rack.half', true);
+    flyToRack(s, 'rack.rack3');
+    expect([rollOf('half').to, rollOf('rack3').to]).toStrictEqual([0, 0]);
+    expect(holds(s.cam.goal, 'rack.rack3')).toBe(true);
+    expect(inside(s.cam.goal)).toBe(true);
+    const at = third.root.position.clone();
+    expect(at.x).toBeCloseTo(WEST_X + RACK_SPOT.z0, 0);
+    flyToRack(s, 'rack.rack3', true);
+    rollStep(s, 10);
+    expect(third.root.position.x).toBeGreaterThan(at.x + 5000);
+    expect(third.root.position.z).toBeCloseTo(at.z, 0);
+    expect(holds(s.cam.goal, 'rack.rack3')).toBe(true);
+    expect(inside(s.cam.goal)).toBe(true);
   });
 });
 
@@ -149,7 +183,7 @@ describe('the rack’s key', () => {
     nextRackView(s);
     expect(holds(s.cam.goal, 'rack.half')).toBe(true);
     nextRackView(s);
-    expect(s.held.racks.roll.to).toBe(1);
+    expect(rollOf('half').to).toBe(1);
     nextRackView(s);
     expect(s.cam.goal).toStrictEqual(front);
   });
@@ -168,7 +202,7 @@ describe('the rack’s key', () => {
   });
 
   it('does nothing without a rack', () => {
-    Object.assign(s.held.racks, { full: null, half: null });
+    Object.assign(s.held.racks, { stands: stands([]) });
     const { goal } = s.cam;
     nextRackView(s);
     expect(s.cam.goal).toBe(goal);
@@ -180,7 +214,7 @@ describe('the hand’s room', () => {
     expect(handRoom(s)).toStrictEqual(eyeRoom());
     flyToRack(s, 'rack.full', true);
     expect(handRoom(s).z1).toBeGreaterThan(FRONT_Z);
-    s.held.racks.full = null;
+    Object.assign(s.held.racks, { stands: stands(['half']) });
     expect(handRoom(s)).toStrictEqual(eyeRoom());
   });
 });
