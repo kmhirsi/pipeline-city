@@ -70,6 +70,7 @@ describe('the view on the page', () => {
     line.read(line.sender.next(biz, 1000));
     must(biz.machine(3), 'the server').powerButton();
     const { machines } = line.read(line.sender.next(biz, 0));
-    expect(machines.map((a) => a.powered)).toStrictEqual([true, true, false]);
+    // (a new list: the copy between the threads can come with the array type of another realm)
+    expect(Array.from(machines, (a) => a.powered)).toStrictEqual([true, true, false]);
   });
 });

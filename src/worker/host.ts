@@ -10,8 +10,7 @@ import * as roomCommands from '../features/site/sim/siteCommands';
 import * as crashReports from './crash';
 import { nameMachine } from './game/machineKinds';
 import { placePc, placeRack } from './game/site/placeGame';
-import type { SlowParts } from './game/snapshot';
-import type { FromSim, MachineSummary, Speed, ToSim } from './protocol';
+import type { FromSim, MachineSummary, Snapshot, Speed, ToSim } from './protocol';
 
 export interface HostState {
   business: Business | null;
@@ -69,7 +68,7 @@ interface ViewOptions {
   /** The short account of a machine, when not every one is made again. */
   account?: (g: Game) => MachineSummary;
   /** The slow parts of the last snapshot, to send them again. */
-  slow?: SlowParts | undefined;
+  slow?: Pick<Snapshot, 'business' | 'rackNet'> | undefined;
 }
 
 /** The snapshot message: the machine in view in full, every machine in short. */
