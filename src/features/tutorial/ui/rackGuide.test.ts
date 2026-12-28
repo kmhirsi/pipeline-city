@@ -203,7 +203,7 @@ describe('the cards that come on their day', () => {
       st = { ...INITIAL_TUTORIAL, acks: ['rackSwitch', 'rackShare'] },
       up = guides.rackGuide(top(null), room, st);
     expect(up?.step.id).toBe('rackFill');
-    expect(up?.step.goal?.(s)).toBe('Now 1,200 W of 3,000 W.');
+    expect(up?.step.goal?.(s)).toBe('1,200 W of 3,000 W on average in the last 10 minutes.');
     expect(guides.rackGuide(top(9), room, st)).toBeNull();
   });
 });
