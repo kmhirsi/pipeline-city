@@ -59,4 +59,17 @@ describe('the state of the PC in plain words', () => {
     expect(at('idle-os', { plugged: null }).word).toBe('Waiting for a key');
     expect(at('idle-os', { plugged: null, net: { ...s.net, usbRetired: true } }).word).toBe('Waiting for a job');
   });
+
+  it('says that a job is on its way in, and how far it is', () => {
+    const s = snap(),
+      load = { jobId: 1, dir: 'down', totalMB: 10, doneMB: 4, persisted: false } as const,
+      transfers = [
+        { ...load, label: '#8 page', percent: 10, etaTicks: 40 },
+        { ...load, label: '#7 scan', percent: 40, etaTicks: 12 },
+      ];
+    expect(at('idle-os', { plugged: null, net: { ...s.net, usbRetired: true, transfers } })).toMatchObject({
+      word: 'Downloading #7 scan',
+      ring: 0.4,
+    });
+  });
 });
