@@ -28,6 +28,8 @@ interface Look {
   margin: number;
   /** The eye comes no nearer to the glass than this (z): the PC on the desk stays behind it. */
   from?: number;
+  /** The eye comes no lower than this (y): over the desk and the chair. */
+  low?: number;
 }
 /**
  * A rack's front and its rear, the yaw from where its front looks: the full rack's front from beside the desk, its rear from behind the wall, a little to the side of
@@ -35,7 +37,7 @@ interface Look {
  */
 const LOOKS = {
   full: {
-    front: { yaw: 0.22, pitch: 0.05, fov: 34, margin: 0.88, from: 9000 },
+    front: { yaw: 0.22, pitch: 0.05, fov: 34, margin: 0.88, from: 9000, low: 500 },
     rear: { yaw: Math.PI + 0.3, pitch: 0.04, fov: 34, margin: 0.88 },
   },
   half: {
@@ -139,7 +141,7 @@ function fromAngles(s: Scope, box: Box3, { look, open, place }: Fit): OrbitView 
     near = Math.min(
       inside(v.x, e.x, [room.x0, room.x1]),
       inside(v.y, e.y, [-Infinity, room.y1]),
-      inside(v.z, e.z, [room.z0, free.z1]),
+      inside(v.z, e.z, [free.z0, free.z1]),
     );
   return { ...v, height: v.height * near };
 }
@@ -151,9 +153,9 @@ const STEEPEST = 1.1,
 /** The same, with its eye over the floor: a window at the foot of the screen (Parts) sends the eye down, and from under the floor a rack is not to be seen. It looks down
  * at the thing then, no more than it must. */
 export function fitted(s: Scope, box: Box3, fit: Fit): OrbitView {
-  const { y0 } = eyeRoom();
+  const low = fit.look.low ?? eyeRoom().y0;
   let v = fromAngles(s, box, fit);
-  for (let pitch = fit.look.pitch + STEP; eyeOf(v).y < y0 && pitch < STEEPEST; pitch += STEP) {
+  for (let pitch = fit.look.pitch + STEP; eyeOf(v).y < low && pitch < STEEPEST; pitch += STEP) {
     v = fromAngles(s, box, { ...fit, look: { ...fit.look, pitch } });
   }
   return v;

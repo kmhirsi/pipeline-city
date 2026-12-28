@@ -161,6 +161,13 @@ describe('the views of a rack', () => {
     expect(e.y).toBeGreaterThan(0);
   });
 
+  it('show the full rack’s front from over the desk and the chair, not from under them, while the window of Parts is open', () => {
+    viewInset.value = { top: 170, right: 0, bottom: 345, left: 0 };
+    flyToRack(s, 'rack.full');
+    expect(eyeOf(s.cam.goal).z).toBeGreaterThanOrEqual(9000 - 1);
+    expect(eyeOf(s.cam.goal).y).toBeGreaterThanOrEqual(500);
+  });
+
   it('show the full rack’s rear from behind the wall', () => {
     flyToRack(s, 'rack.full', true);
     expect(holds(s.cam.goal, 'rack.full')).toBe(true);
