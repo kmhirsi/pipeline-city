@@ -115,6 +115,8 @@ export const powerButtonAt = command((machine: number) => ({ type: 'powerButton'
 export const nameMachine = command((machine: number, name: string) => ({ type: 'nameMachine', machine, name }));
 /** Buys and builds one more machine like the one in view. */
 export const copyMachine = command(() => ({ type: 'copyMachine' }));
+/** Starts or stops every machine. */
+export const powerAll = command((on: boolean) => ({ type: 'powerAll', on }));
 /** The laptop: the price for a type of client; start or change a campaign for it (the budget and length are places in the lists on offer); stop one. */
 export const setPrice = command((client: string, price: string) => ({ type: 'setPrice', client, price }));
 export const promote = command((client: string, budget: number, length: number) => ({

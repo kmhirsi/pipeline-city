@@ -5,11 +5,13 @@ import { CopyWindow } from '@/features/economy/ui/copy/CopyWindow';
 import { PortTable } from '@/features/network/ui/PortTable';
 import { RoomPower } from '@/features/site/ui/RoomPower';
 import { OsModal } from '@/features/os/ui/OsPanel';
+import { FleetBar } from './FleetBar';
 import { MachineDrawer } from './MachineDrawer';
 
 export function PcWindows(): JSX.Element {
   return (
     <>
+      <FleetBar />
       <MachineDrawer />
       {/* (its open question is of one machine: the next one starts over) */}
       <OsModal key={inView.value} />

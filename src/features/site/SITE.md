@@ -39,6 +39,15 @@ The flat is in Europe, as its plugs and sockets are: 230 V (`MAINS_V` in `sim/ci
 - **A trip** cuts all that is on the circuit at once, as a cut bill does: a hard power-off. The player switches it on again in the window, once the strip is cool enough to hold (under a minute). With the same load it trips again.
 - **After it**: a PC stays off until its button is pressed. A server starts by itself, as real ones are set to do. Its power button, pressed in the dark, cancels that.
 
+## Every machine at once
+
+`sim/fleetPower.ts`, the message `powerAll`. Start all presses the power button of each machine that is off, the first one bought first.
+
+- A machine that cannot start stays off, and the others start. The toast names the first one with its reason, and counts the rest.
+- A machine also stays off when its circuit could go over the rating of its breaker. The guess for a machine is what it takes now, or a half of its full load if that is more. In play a full room peaks near 0.44 of its full load (11 machines, 2,076 W of 4,752 W).
+- A server that waits for the power to come back keeps waiting: it starts by itself.
+- Stop all presses the button of each machine that runs. No server waits after that.
+
 ## The battery supply
 
 `sim/battery.ts`, its numbers in `board/sim/rackbattery.ts`: 1,350 W, 432 Wh of sealed lead cells. A rack has one at the most.

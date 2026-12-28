@@ -132,7 +132,9 @@ type Command =
   /** Give the machine that the message names a new name. */
   | { type: 'nameMachine'; name: string }
   /** Buy and build one more machine like the one that the message names. It is the machine in view then. */
-  | { type: 'copyMachine' };
+  | { type: 'copyMachine' }
+  /** Start or stop every machine: what cannot start, or would trip a breaker, stays off, and the reply says which and why. */
+  | { type: 'powerAll'; on: boolean };
 
 /** A message to the sim. `machine` is the id of the machine it is for: the first one without it. The messages about the whole business do not read it. */
 export type ToSim = Command & { machine?: number | undefined };

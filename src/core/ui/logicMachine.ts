@@ -60,9 +60,12 @@ const NOT_UP: ReadonlySet<MachineSummary['phase']> = new Set(['off', 'posting', 
 const quiet = (m: MachineSummary, w: MachineWarning): boolean =>
   ['hot', 'circuit', 'room', 'wait'].includes(w.kind) || (w.kind === 'link' && NOT_UP.has(m.phase));
 
+/** What is really wrong on a machine now. */
+export const loudWarnings = (m: MachineSummary): MachineWarning[] => m.warnings.filter((w) => !quiet(m, w));
+
 /** The troubles of every machine now, by machine and kind. The quiet ones are left out: such a one speaks once it is a real trouble. */
 export const troubleKeys = (machines: readonly MachineSummary[]): Set<string> =>
-  new Set(machines.flatMap((m) => m.warnings.filter((w) => !quiet(m, w)).map((w) => keyOf(m.id, w))));
+  new Set(machines.flatMap((m) => loudWarnings(m).map((w) => keyOf(m.id, w))));
 
 /** The troubles that are new since `before`, on the machines that are not in view: the one in view shows its own. */
 export const newTroubles = (
@@ -73,7 +76,7 @@ export const newTroubles = (
   machines
     .filter((m) => m.id !== inView)
     .flatMap((m) =>
-      m.warnings
-        .filter((w) => !quiet(m, w) && !before.has(keyOf(m.id, w)))
+      loudWarnings(m)
+        .filter((w) => !before.has(keyOf(m.id, w)))
         .map((warning) => ({ machine: m.id, name: m.name, warning })),
     );
