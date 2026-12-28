@@ -79,6 +79,9 @@ describe('the guide of the first rack', () => {
   it('leads to the server, then from the empty chassis to the network by its own targets', () => {
     const server = serverOf();
     expect(cardOf(g)).toMatchObject({ step: { id: 'rackGo' }, act: 'server', machine: 2, label: 'Server 1' });
+    expect(cardOf(server)?.label).toBe('Server 1, step 1 of 6');
+    g.biz.room.sharing = 'hand'; // (for the last card: the player splits the clients himself)
+    expect(cardOf(server)?.label).toBe('Server 1, step 1 of 7');
     const { cards, refused } = play(server, 30);
     expect(refused).toStrictEqual([]);
     expect(cards).toStrictEqual([
@@ -93,6 +96,13 @@ describe('the guide of the first rack', () => {
     ]);
     expect(server.board.devices.filter((d) => d.slot.startsWith('fan-bay'))).toHaveLength(5);
     expect(server.board.devices.filter((d) => d.slot.startsWith('psu-bay'))).toHaveLength(2);
+  });
+
+  it('ends by itself where the router shares the clients', () => {
+    expect(idOf(serverOf())).toBe('rackClients');
+    g.setSharing(true);
+    expect(guides.serverServes(roomOf(g, 1).machines)).toBe(true);
+    expect(idOf(serverOf())).toBe('none');
   });
 
   it('is silent once the server has clients, and after Skip', () => {
@@ -114,7 +124,10 @@ interface Over {
   sensors?: Partial<Sensors>;
   /** The kind of the rack that the servers stand in. */
   kind?: 'half' | 'full';
+  /** The player splits the clients by hand. */
+  hand?: true;
 }
+const SPLIT = { everyday: [1], maths: [1], data: [1], web: [2], secure: [1], compute: [1] };
 const WELL: Sensors = {
   watts: 120,
   inletC: 25,
@@ -146,6 +159,7 @@ function served(over: Over) {
     own = must(net.controllers[0], 'the controller'),
     shown: Snapshot = {
       ...s,
+      sharing: { mode: over.hand ? 'hand' : 'on', split: SPLIT, idle: null },
       site: {
         ...s.site,
         racks: s.site.racks.map((r) => ({ ...r, kind: over.kind ?? r.kind })),
@@ -180,10 +194,11 @@ describe('the cards that come on their day', () => {
     expect(cardIn({ sensors: { drives: [dead] } })?.step.goal?.(served({}).s)).toBe('A drive is dead.');
   });
 
-  it('two servers: the uplink they share, then the load balancer, and each once', () => {
+  it('two servers: the uplink they share, then the ways to share for a player who splits by hand, and each once', () => {
     expect(cardIn({})).toMatchObject({ step: { id: 'rackSwitch' }, act: 'servers', once: true });
-    expect(cardIn({}, ['rackSwitch'])).toMatchObject({ step: { id: 'rackShare' }, act: 'ports' });
-    expect(cardIn({}, ['rackSwitch', 'rackShare'])).toBeNull();
+    expect(cardIn({ hand: true }, ['rackSwitch'])).toMatchObject({ step: { id: 'rackShare' }, act: 'ports' });
+    expect(cardIn({ hand: true }, ['rackSwitch', 'rackShare'])).toBeNull();
+    expect(cardIn({}, ['rackSwitch'])).toBeNull();
   });
 
   it('a server in a full rack: its two cords go on two circuits', () => {

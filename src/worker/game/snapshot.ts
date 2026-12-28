@@ -45,6 +45,7 @@ export function snapshot(this: Game, slow: SlowParts = slowParts(this)): Snapsho
     ...statusPart(this, { phase, jobs }),
     ...this.siteSnap(),
     ...rack,
+    ...this.sharingSnap(),
     ...this.driveSetSnaps(),
   };
 }

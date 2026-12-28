@@ -4,7 +4,7 @@
 import { fifoSegsOf, NET, pickOffer } from '.';
 import { balancerTick, meterBalancer } from './balancerTick';
 import { cabling } from './cabling';
-import { Desk, viaOf } from './dispatch';
+import { Desk, takerOf, viaOf } from './dispatch';
 import { countFrames, deliverAcks, newDownload, runFlow, settleDownloads } from './downloads';
 import { inTurn, lineTransfers, transferShare } from './line';
 import { hasFabric, trafficNow } from './traffic';
@@ -56,6 +56,7 @@ export function netTick(this: Game): void {
     g.link = g.computeLink(plan);
   }
   roomTick(this);
+  this.startSharing();
   for (const g of machines) {
     this.biz.running = g;
     receive(g);
@@ -105,7 +106,8 @@ function openUploads(g: Game): void {
 
 /** Offers for this machine (`Desk`) start to download while a client slot and a place in its spool are free. */
 function openDownloads(g: Game, desk: Desk): void {
-  const slots = g.os?.queueSlots ?? 0;
+  const slots = g.os?.queueSlots ?? 0,
+    { room } = g.biz;
   while (desk.hasOne(g) && lineTransfers(g) < g.link.bw.clients && g.reserved() < slots) {
     const next = pickOffer({
       offers: g.offersQ.waiting(),
@@ -118,7 +120,11 @@ function openDownloads(g: Game, desk: Desk): void {
     }
     g.offersQ.take(next.id);
     desk.forget();
-    g.biz.room.balancer.last[clientTypeOf(next.cls)] = g.id;
+    if (room.sharing === 'on') {
+      room.turns.took(takerOf(g));
+    } else {
+      room.balancer.last[clientTypeOf(next.cls)] = g.id;
+    }
     next.pluggedAt = g.baseTick;
     next.c0 = g.countersNow();
     delete next.ranAt;

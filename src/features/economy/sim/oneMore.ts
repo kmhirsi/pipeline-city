@@ -7,10 +7,10 @@ import type { Result } from '@/worker/game/types';
 import { copyMachine } from './copyMachine';
 import { watchBuy } from './watchBuy';
 
-/** The copy takes a share of each type of client that the original serves, where the load balancer can share them. */
+/** The copy takes a share of each type of client that the original serves, where the player splits by hand and the load balancer can share them. While the router shares there is nothing to do. */
 function shareClients(from: Game, to: Game): void {
   const { biz } = from;
-  if (biz.room.balancer.machine === null) {
+  if (biz.room.sharing !== 'hand' || biz.room.balancer.machine === null) {
     return;
   }
   for (const { id, classes } of CLIENT_PORTS) {

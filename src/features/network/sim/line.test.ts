@@ -62,10 +62,11 @@ describe('the port table', () => {
     expect(clientTypeOf('never heard of')).toBe('everyday');
   });
 
-  it('sends every client to the first machine until a port is set', () => {
+  it('sends every client to the first machine until a port is set, where the router does not share them', () => {
     const [first, second] = fleetRig(['server']);
     const a = must(first, 'PC 1');
     const b = must(second, 'server 2');
+    a.biz.room.sharing = 'hand';
     offers(a, 'cli.log', 3);
     watchLine([a, b], 300);
     expect(delivered([a, b])).toStrictEqual([3, 0]);

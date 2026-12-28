@@ -13,7 +13,10 @@ import type { LevelGoal } from './leveluiGoal';
 const CPU = 'cpu5s';
 const OS = 'os4';
 
-type Player = Pick<Snapshot, 'purchases' | 'money' | 'level' | 'inventory' | 'devices' | 'os' | 'rackNet' | 'site'>;
+type Player = Pick<
+  Snapshot,
+  'purchases' | 'money' | 'level' | 'inventory' | 'devices' | 'os' | 'rackNet' | 'sharing' | 'site'
+>;
 
 interface Lack {
   cpu: boolean;
@@ -64,7 +67,8 @@ export function projectGoal(s: Player, machines: readonly MachineSummary[]): Lev
     return threadsGoal(s, lackOf(slow), slow.name);
   }
   const balancer = s.rackNet?.balancer;
-  if (balancer?.owned === false) {
+  // (while the router shares the clients itself a load balancer has no work)
+  if (balancer?.owned === false && s.sharing?.mode === 'hand') {
     const { price } = balancer;
     return {
       need: 'Share the clients between your PCs',

@@ -3,6 +3,7 @@
 // topic away for good. Nothing shows before the rack is for sale. Pure.
 
 import { HOT_ROOM_C } from '@/features/site/sim/climate';
+import { byHand } from '@/features/network/ui/trafficModel';
 import { airToBuy } from '@/features/site/ui/airModel';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import * as cards from './rackCards';
@@ -10,7 +11,9 @@ import { RACK_TASKS } from './rackGuideTasks';
 import { changeOf } from './rackSwap';
 import type { RackStepId, StepDef, TutorialState } from './tutorialTypes';
 
-const STEPS = 7;
+/** The last step, the clients, is there only for a player who splits them by hand: else the router shares them as soon as the server is on the network. */
+const STEPS = 6,
+  STEPS_BY_HAND = 7;
 
 export interface RackGuide {
   step: StepDef<RackStepId>;
@@ -34,10 +37,12 @@ interface More {
   urgent?: boolean;
   /** What the button does now, in place of what it does as a rule. */
   now?: cards.RackAct | undefined;
+  /** How many steps the first server takes. */
+  steps?: number;
 }
 
 function card(id: RackStepId, more: More = {}): RackGuide {
-  const { machine, goal, targets = [], problem = '', urgent = false, now } = more,
+  const { machine, goal, targets = [], problem = '', urgent = false, now, steps = STEPS } = more,
     { topic, title, text, act = null, once = false, n } = cards.RACK_CARDS[id];
   const about = machine?.name ?? 'Server rack';
   return {
@@ -50,7 +55,7 @@ function card(id: RackStepId, more: More = {}): RackGuide {
       targets: () => targets,
       ...(goal === undefined ? {} : { goal: () => goal }),
     },
-    label: n === undefined ? about : `${about}, step ${n} of ${STEPS}`,
+    label: n === undefined ? about : `${about}, step ${n} of ${steps}`,
     problem,
     topic,
     act: now ?? act,
@@ -98,16 +103,17 @@ function trouble(s: Snapshot, { machines }: Room): RackGuide[] {
 
 /** What the server in view still needs before clients can reach it. */
 function build(s: Snapshot, server: MachineSummary): RackGuide {
-  const task = RACK_TASKS.find((t) => !t.done(s));
+  const task = RACK_TASKS.find((t) => !t.done(s)),
+    steps = byHand(s) ? STEPS_BY_HAND : STEPS;
   if (task) {
-    const next = card(task.card, { machine: server, goal: task.goal(s), targets: task.targets(s) });
+    const next = card(task.card, { machine: server, goal: task.goal(s), targets: task.targets(s), steps });
     return task.off === true && s.powered
       ? { ...next, act: 'power', problem: `${server.name} is on. Press Power to switch it off, then fit the parts.` }
       : next;
   }
   return server.offline === null
-    ? card('rackClients', { machine: server })
-    : card('rackWait', { machine: server, problem: `Waiting for the link: ${server.offline}` });
+    ? card('rackClients', { machine: server, steps })
+    : card('rackWait', { machine: server, steps, problem: `Waiting for the link: ${server.offline}` });
 }
 
 /** The first server, until one serves; and the network cable of any server that runs without one. */
@@ -155,7 +161,7 @@ function lessons(s: Snapshot, room: Room): RackGuide[] {
   const servers = serversOf(room),
     { circuits } = s.site.power,
     full = s.rackNet?.switches.some((sw) => sw.full && sw.rack !== null) === true,
-    share = s.rackNet?.balancer?.owned === false && servers.filter((m) => m.offline === null).length > 1,
+    share = byHand(s) && s.rackNet?.balancer?.owned === false && servers.filter((m) => m.offline === null).length > 1,
     second = circuits.some((c) => c.id === 'rack' && c.owned),
     fulls = new Set(s.site.racks.filter((r) => r.kind === 'full').map((r) => r.id));
   return [

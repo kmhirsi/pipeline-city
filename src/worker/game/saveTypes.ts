@@ -10,6 +10,7 @@ import type { JobLogEntry } from '../../features/jobs/sim/joblog';
 import type * as fileSystem from '../../features/storage/sim/fs';
 import type { DiskMediaState } from '../../features/storage/sim/storage';
 import type { SavedBalancer } from '../../features/network/sim/balancerSave';
+import type { Sharing } from '../../features/network/sim/sharing';
 import type { SavedServer } from './persistServer';
 import type { Progress } from './saveProgress';
 import type { PlaceId } from './site/places';
@@ -241,6 +242,8 @@ interface SavedFleet {
   clientRng: number | null;
   /** The router's port table: the machine of each type of client; a type that is not here goes to machine 1. */
   ports: PortTable;
+  /** Who hands the clients out (`features/network/sim/sharing.ts`). Optional and additive, no version bump: a save from before it with several machines keeps its split by hand. */
+  sharing?: Sharing;
   /** The load balancer, once the player has it. */
   balancer?: SavedBalancer;
 }

@@ -3,6 +3,8 @@ import { networkLens } from '@/app/hover';
 import { snapshot } from '@/app/store';
 import { logOpen } from '@/core/ui/panels/logState';
 import { hintRoute } from '@/core/ui/state';
+import { openPorts } from '@/features/network/ui/portTableState';
+import { SHARING_HINT } from '@/features/network/ui/sharingToast';
 import type { Snapshot } from '@/worker/game/game';
 import { machineAlerts } from '../../sim/alerts/alerts';
 import { pickAlert } from './pickAlert';
@@ -33,6 +35,7 @@ const PLACES: Record<string, (s: Snapshot) => void> = {
   saturated: () => {
     networkLens.value = true;
   },
+  [SHARING_HINT.id]: openPorts,
 };
 
 /** What the button does; null for a hint that asks for nothing, and once its trouble is gone. */

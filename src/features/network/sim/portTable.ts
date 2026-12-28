@@ -5,13 +5,16 @@ import { CLIENT_PORTS } from './ports';
 import type { Game } from '@/worker/game/game';
 import type { Result } from '@/worker/game/types';
 
-/** Sends the clients of this type to this machine. What another machine has already begun to download stays there. */
+/** Sends the clients of this type to this machine: the player splits the types by hand from now on (`sharing.ts`). What another machine has already begun to download stays there. */
 export function setPort(this: Game, client: portTypes.ClientType): Result<{ machine: number }> {
   if (!CLIENT_PORTS.some((p) => p.id === client)) {
     return { ok: false, reason: `unknown type of client "${client}"` };
   }
   if (!this.routerTier) {
     return { ok: false, reason: 'needs a router: its port table sends the clients to a machine' };
+  }
+  if (this.biz.machines.length > 1) {
+    this.biz.room.sharing = 'hand';
   }
   sendTo(this, client);
   return { ok: true, machine: this.id };
@@ -24,7 +27,7 @@ export function sendTo(g: Game, client: portTypes.ClientType): void {
   room.balancer.groups = groups;
   const { [client]: old = first.id, ...others } = room.ports;
   room.ports = g === first ? others : { ...others, [client]: g.id }; // a port that is not in the table leads to the first machine
-  if (old !== g.id) {
+  if (old !== g.id && room.sharing !== 'on') {
     g.note('net', `${client} clients go to ${g.name} now`);
   }
 }

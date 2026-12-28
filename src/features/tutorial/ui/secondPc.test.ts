@@ -78,7 +78,17 @@ describe('the guide of a new PC', () => {
   });
 
   it('leads from the bare case to a PC on the network by its own targets', () => {
-    expect(play(bought(), 200)).toStrictEqual({ cards: ['pc2build', 'pc2connect', 'pc2clients'], refused: [] });
+    const pc = bought();
+    expect(cardOf(pc)?.label).toBe('PC 2, step 2 of 3');
+    expect(play(pc, 200)).toStrictEqual({ cards: ['pc2build', 'pc2connect', 'none'], refused: [] });
+    expect(pc.machineSummary().clients.length).toBeGreaterThan(0);
+  });
+
+  it('asks for clients where the player splits them by hand, with the way to the Traffic window', () => {
+    const pc = bought();
+    pc.biz.room.sharing = 'hand';
+    expect(play(pc, 200)).toStrictEqual({ cards: ['pc2build', 'pc2connect', 'pc2clients'], refused: [] });
+    expect(cardOf(pc)).toMatchObject({ label: 'PC 2, step 4 of 4', act: 'ports' });
   });
 
   it('shows the way to the PC while the other one is in view', () => {

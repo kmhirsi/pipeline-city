@@ -1,12 +1,14 @@
-// Who takes the next client: the router's port table for one machine, the load balancer for a group. Used by the transfers of one tick (`netxfer.ts`).
+// Who takes the next client: the machine whose turn it is while the router shares (`sharing.ts`), else the one of the port table, or the load balancer for a group. Used by the transfers of one tick (`netxfer.ts`).
 
 import type { Business } from '@/worker/game/business';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
+import { clientShare } from '../../economy/sim/clientShare';
 import { needsMet } from '../../economy/sim/levels';
 import type * as levels from '../../economy/sim/levels';
 import { BALANCER } from './balancer';
 import { clientTypeOf } from './ports';
+import type { Taker } from './turns';
 
 /** The machine that runs the load balancer, when clients can reach it. */
 export function liveBalancer(biz: Business): Game | null {
@@ -16,9 +18,12 @@ export function liveBalancer(biz: Business): Game | null {
 
 /** The machine that the clients of this class go through on their way, or null: the router sends them straight to theirs. */
 export function viaOf(biz: Business, cls: string): Game | null {
-  const { balancer } = biz.room;
-  return balancer.groups[clientTypeOf(cls)] === undefined ? null : (biz.machine(balancer.machine ?? 0) ?? null);
+  const { balancer, groups } = biz.room;
+  return groups[clientTypeOf(cls)] === undefined ? null : (biz.machine(balancer.machine ?? 0) ?? null);
 }
+
+/** A machine and its turns in a round while the router shares: one for a PC, more for a server that does the work of several (`clientShare.ts`). */
+export const takerOf = (g: Game): Taker => ({ id: g.id, turns: clientShare(g) });
 
 /** The facts of one tick that decide who takes a client. */
 export class Desk {
@@ -54,7 +59,12 @@ export class Desk {
   }
 
   private goalNow(k: Key): number | null {
-    if (this.biz.room.balancer.groups[clientTypeOf(k.cls)] === undefined) {
+    const { sharing, groups, turns } = this.biz.room;
+    if (sharing === 'on') {
+      const linked = this.biz.machines.filter((g) => g.linkUsable);
+      return turns.pick(this.free(linked, k).map((g) => takerOf(g)));
+    }
+    if (groups[clientTypeOf(k.cls)] === undefined) {
       const g = this.biz.serverFor(k.cls);
       return this.can(g, k) ? g.id : null;
     }
@@ -67,11 +77,13 @@ export class Desk {
     if (balancer.load.open >= BALANCER.connections) {
       return null;
     }
-    const members = this.biz
-      .serversFor(k.cls)
-      .filter((m) => m.reserved() < (m.os?.queueSlots ?? 0) && this.can(m, k))
-      .map((m) => ({ id: m.id, open: m.sharedJobs().length }));
+    const members = this.free(this.biz.serversFor(k.cls), k).map((m) => ({ id: m.id, open: m.sharedJobs().length }));
     return balancer.pick(clientTypeOf(k.cls), members);
+  }
+
+  /** Those of the machines that have a place for this job and can do it. */
+  private free(machines: readonly Game[], k: Key): Game[] {
+    return machines.filter((m) => m.reserved() < (m.os?.queueSlots ?? 0) && this.can(m, k));
   }
 
   private can(g: Game, k: Key): boolean {
@@ -83,11 +95,11 @@ export class Desk {
 
 /** One look of the load balancer at the machines of its groups, every few ticks. Says which ones it leaves out now, or takes back. */
 export function checkGroups(biz: Business): { g: Game; out: boolean }[] {
-  const { balancer } = biz.room;
+  const { balancer, groups } = biz.room;
   if (biz.baseTick % BALANCER.checkEvery !== 0 || liveBalancer(biz) === null) {
     return [];
   }
-  const ids = new Set(Object.values(balancer.groups).flat());
+  const ids = new Set(Object.values(groups).flat());
   return biz.machines
     .filter((g) => ids.has(g.id) && balancer.check(g.id, g.linkUsable))
     .map((g) => ({ g, out: balancer.isOut(g.id) }));

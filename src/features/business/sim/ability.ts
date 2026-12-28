@@ -17,6 +17,11 @@ function kindsOf(c: JobClassDef, level: number): { share: number; needs: JobClas
     : open.map((e) => ({ share: (e.weight ?? 1) / total, needs: taskNeeds(e) }));
 }
 
+/** The part of the jobs of a class (0 to 1) that a machine with these parts can run. */
+export function partOf(c: JobClassDef, level: number, have: Caps): number {
+  return kindsOf(c, level).reduce((sum, { share, needs }) => sum + (needsMet(needs, have).ok ? share : 0), 0);
+}
+
 /** What a machine can offer while its link is up (one that is off counts as linked: it says nothing of the work it can do). */
 export const capsLinked = (g: Game): Caps => g.capsWith(g.linkUsable || (g.networkLinked && !g.powered));
 

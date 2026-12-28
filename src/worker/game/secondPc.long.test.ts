@@ -87,13 +87,20 @@ function run(g: Game): { income: number; reputation: number } {
   return { income: (g.money - from) / (TICKS / 60), reputation };
 }
 
-/** The same player with the second PC, built from its kit with a drive and an OS, and sent Web and Calculation (as the guide says). */
+/** The same player with the second PC, built from its kit with a drive and an OS: the router shares the clients. */
 function withSecondPc(seed: number): Game {
   const g = player(seed);
   g.purchase(SECOND_PC.id);
   const second = must(g.biz.machine(2), 'PC 2');
   placePc(second, 'bench');
   build(second, [...SECOND_PC.kit, 'ssd1', 'os1']);
+  return g;
+}
+
+/** The same with Web and Calculation sent to the second PC by hand, and the rest to the first one. */
+function splitByHand(seed: number): Game {
+  const g = withSecondPc(seed),
+    second = must(g.biz.machine(2), 'PC 2');
   second.setPort('web');
   second.setPort('maths');
   return g;
@@ -108,7 +115,8 @@ function mean(make: (seed: number) => Game): { income: number; reputation: numbe
 
 test('the second PC with its kit, a drive and an OS brings in clearly more than one good PC alone, at no cost to the reputation', () => {
   const one = mean(player);
-  const two = mean(withSecondPc);
-  expect(two.income).toBeGreaterThan(1.3 * one.income);
-  expect(two.reputation).toBeGreaterThan(0.9 * one.reputation);
+  for (const two of [mean(withSecondPc), mean(splitByHand)]) {
+    expect(two.income).toBeGreaterThan(1.3 * one.income);
+    expect(two.reputation).toBeGreaterThan(0.9 * one.reputation);
+  }
 });

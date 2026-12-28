@@ -3,7 +3,9 @@
 import { NetworkSource } from '../../features/network/sim';
 import { Balancer } from '../../features/network/sim/balancer';
 import type { PortTable } from '../../features/network/sim/ports';
+import type { Sharing } from '../../features/network/sim/sharing';
 import type { Traffic } from '../../features/network/sim/traffic';
+import { Turns } from '../../features/network/sim/turns';
 import { UplinkMeters } from '../../features/network/sim/uplinkMeter';
 import type * as gameInternal from './internal';
 
@@ -24,6 +26,10 @@ export class Room {
   ports: PortTable = {};
   /** The program that shares a type of client among several machines. Saved once the player has it. */
   readonly balancer = new Balancer();
+  /** Whether the router shares all clients out, or the port table and the groups count (`sharing.ts`). Saved with the table. */
+  sharing: Sharing = 'wait';
+  /** Whose turn it is while the router shares. Not saved. */
+  readonly turns = new Turns();
   /** What the cables of the rack carried in the last tick; null while no machine shares one (`traffic.ts`). Not saved. */
   traffic: Traffic | null = null;
   readonly uplinks = new UplinkMeters();
@@ -33,5 +39,10 @@ export class Room {
 
   constructor(queueCap: number) {
     this.offersQ = new NetworkSource<gameInternal.Key>(queueCap);
+  }
+
+  /** The groups of the load balancer that count now: while the router shares all clients they wait for the player to split by hand again. */
+  get groups(): Balancer['groups'] {
+    return this.sharing === 'on' ? {} : this.balancer.groups;
   }
 }

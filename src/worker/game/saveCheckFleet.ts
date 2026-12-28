@@ -2,6 +2,7 @@
 
 import { checkBalancer } from '../../features/network/sim/balancerSave';
 import { CLIENT_PORTS } from '../../features/network/sim/ports';
+import { SHARING_WAYS } from '../../features/network/sim/sharing';
 import { MACHINE_NAME_MAX } from './machineKinds';
 import { checkDisks } from './saveCheckDisks';
 import { checkVideo } from './saveCheckGame';
@@ -64,7 +65,10 @@ function checkFleetBlock(fleet: unknown, ids: ReadonlySet<number>): void {
   if (!isPortTable(fleet['ports'], ids)) {
     throw new Error('save: "fleet.ports" must map types of client to machines');
   }
-  const { focus } = fleet;
+  const { focus, sharing } = fleet;
+  if (sharing !== undefined && !SHARING_WAYS.some((x) => x === sharing)) {
+    throw new Error('save: "fleet.sharing" must be wait, on or hand');
+  }
   if (focus !== undefined && !(isNat(focus) && ids.has(focus))) {
     throw new Error('save: "fleet.focus" must be the id of a machine');
   }

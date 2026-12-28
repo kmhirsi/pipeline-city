@@ -29,10 +29,11 @@ function placeOf(g: Game, stage: KeyStage): WorkSnap['at'] {
 
 /** Its clients wait: the reputation of the whole business falls for it, so it says what helps. */
 export function waitWarnings(g: Game): MachineWarning[] {
-  const client = tooLongAt(g);
+  const client = tooLongAt(g),
+    help = g.biz.room.sharing === 'hand' ? 'share them' : 'make a machine faster';
   return client === null
     ? []
-    : [{ kind: 'wait', text: `${CLIENT_TYPES[client].name} clients wait too long: share them, or raise the price` }];
+    : [{ kind: 'wait', text: `${CLIENT_TYPES[client].name} clients wait too long: ${help}, or raise the price` }];
 }
 
 /** The jobs that this machine has now, how many more fit in its queue, and how many it runs at a time. */

@@ -100,27 +100,55 @@ describe('the second PC in the shop', () => {
   });
 });
 
-/** Two PCs on the network, at a level where everyday, data, web and secure clients come. */
+/** Two PCs on the network, at a level where everyday, data, web and secure clients come; the player splits them by hand, and all go to the first PC. */
 const twoPcs = (): [Game, Game] => {
-  const [a, b] = fleetRig(['pc'], { economy: { baseDemandPerTick: 0.03 } });
+  // (a plan that is fast enough for each kind of web job at this level)
+  const [a, b] = fleetRig(['pc'], { isp: 'isp3', router: 'router2', economy: { baseDemandPerTick: 0.03 } });
   assert.exists(a);
   assert.exists(b);
   a.biz.lvl = 9;
+  a.biz.room.sharing = 'hand';
   return [a, b];
 };
+
+/** The clients of this class at every tick, on the scale of the mix. */
+const weightOf = (g: Game, cls: string): number =>
+  g
+    .arrivalMix()
+    .filter(([c]) => c.id === cls)
+    .reduce((sum, [, weight]) => sum + weight, 0);
 
 describe('the clients of two PCs', () => {
   it('come twice as often when the second one takes their type; the types of the first one come as before', () => {
     const [a, b] = twoPcs();
-    const one = a.demand();
+    const one = a.demand(),
+      [web1, data1] = [weightOf(a, 'web'), weightOf(a, 'db')];
     b.setPort('web');
     const web = a.demand() - one;
     expect(web).toBeGreaterThan(0);
     expect(web).toBeLessThan(one / 2);
-    for (const type of ['data', 'everyday', 'secure'] as const) {
+    expect([weightOf(a, 'web'), weightOf(a, 'db')]).toStrictEqual([2 * web1, data1]);
+  });
+
+  it('of a type that the second one cannot serve do not come more often: it has no TPM', () => {
+    const [a, b] = twoPcs();
+    const one = a.demand();
+    b.setPort('secure');
+    expect(a.demand()).toBeCloseTo(one);
+  });
+
+  it('come more often for every type that both can serve while the router shares', () => {
+    const [a, b] = twoPcs(),
+      one = a.demand(),
+      secure = weightOf(a, 'secure');
+    for (const type of ['web', 'data', 'everyday'] as const) {
       b.setPort(type);
     }
-    expect(a.demand()).toBeCloseTo(2 * one);
+    const byHand = a.demand();
+    a.setSharing(true);
+    expect(byHand).toBeGreaterThan(1.5 * one);
+    expect(a.demand()).toBeCloseTo(byHand);
+    expect(weightOf(a, 'secure')).toBe(secure);
   });
 
   it('come as with one PC while the second one is off the network', () => {

@@ -42,15 +42,23 @@ const WHY: Record<Reason, { short: string; long: (like: string) => string }> = {
   contract: { short: 'contract broken', long: () => 'You broke a storage contract.' },
 };
 
+/** What helps clients that wait, beside their price: the router can share them, or it does already (or there is one machine only) and the machines are too slow. */
+function waysOut({ level, sharing }: Snapshot): string {
+  if (sharing?.mode !== 'hand') {
+    return 'make a machine faster or add one';
+  }
+  return level.level >= BALANCER.level ? 'share this type between more machines' : 'let the router share all clients';
+}
+
 /** Who waits, where, and what helps. */
-function whoWaits({ reputationWait, level }: Snapshot): string {
+function whoWaits(s: Snapshot): string {
+  const { reputationWait } = s;
   if (!reputationWait) {
     return '';
   }
   const { client, machine, cable } = reputationWait,
     { name } = CLIENT_TYPES[client],
-    share =
-      level.level >= BALANCER.level ? 'share this type between more machines' : 'send this type to the faster machine';
+    share = waysOut(s);
   const who = ` The longest wait: a ${name} client${machine === null ? '' : ` of ${machine}`}.`;
   return cable === undefined
     ? `${who} You can ${share}, or raise its price so that fewer come.`

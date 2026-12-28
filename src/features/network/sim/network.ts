@@ -13,6 +13,7 @@ export {
   kernelUp,
 } from './netlink';
 export { setPort } from './portTable';
+export { startSharing, setSharing, applySplit, sharingSnap } from './sharing';
 export {
   balancerBlock,
   installBalancer,

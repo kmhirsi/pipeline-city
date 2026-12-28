@@ -71,7 +71,7 @@ const DO: Record<RackAct, { label: string; run: (machine: number | null) => void
       }
     },
   },
-  ports: { label: 'Open the port table', run: openPorts },
+  ports: { label: 'Open Traffic', run: openPorts },
   servers: {
     label: 'Open the Servers page',
     run: () => {

@@ -214,6 +214,7 @@ function savedFleet({ biz, name, place }: Game): Pick<Save, 'machines' | 'fleet'
       ...(focus !== FIRST_MACHINE.id && { focus }),
       clientRng: marketRng && marketRng.getState(),
       ports: { ...room.ports },
+      sharing: room.sharing,
       ...savedBalancer(room.balancer),
     },
   };

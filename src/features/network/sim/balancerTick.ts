@@ -32,8 +32,8 @@ export function balancerTick(first: Game): void {
 /** What the load balancer has to do in this tick: its machine pays for it with processor time, and its cable carries what it hands on once more. */
 export function meterBalancer(first: Game): void {
   const { machines, room } = first.biz;
-  const { balancer, traffic } = room;
-  if (Object.keys(balancer.groups).length === 0) {
+  const { balancer, groups, traffic } = room;
+  if (Object.keys(groups).length === 0) {
     balancer.load = { open: 0, mb: 0 };
     return;
   }

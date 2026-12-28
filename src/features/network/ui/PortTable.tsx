@@ -1,14 +1,14 @@
-// The router's port table: six types of client, each sent to one machine by hand. It opens from the router's card, the PC's tag and the Machine drawer,
-// once there is a router and a second machine (`portTableReady`). With the load balancer a type can go to several machines.
+// The Traffic window: who gets the clients. The router shares them all (ShareRows.tsx), or the player sends each of the six types to a machine by hand: the router's
+// port table (PortRows.tsx). It opens from the router's card, the PC's tag and the Machine drawer, once there is a router and a second machine (`portTableReady`).
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { machinesView, several } from '@/app/machinesView';
 import { snapshot } from '@/app/store';
 import { PanelHead } from '@/core/ui/kit/Panel';
-import { BalancerStrip } from './BalancerStrip';
-import { PortRows } from './PortRows';
 import { closePorts, portsOpen } from './portTableState';
 import { isWide } from './portWide';
+import { TrafficBody } from './TrafficBody';
+import { TrafficFoot } from './TrafficFoot';
 
 const onEscape = (e: KeyboardEvent): void => {
   if (e.key === 'Escape') {
@@ -31,8 +31,7 @@ export function PortTable(): JSX.Element | null {
   if (!open || !s) {
     return null;
   }
-  const { machines } = machinesView.value,
-    shared = (s.rackNet?.balancer?.machine ?? null) !== null;
+  const { machines } = machinesView.value;
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a click on the backdrop closes; Esc is the keyboard way
     <div
@@ -50,25 +49,18 @@ export function PortTable(): JSX.Element | null {
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box and open state
         role="dialog"
         aria-modal="true"
-        aria-label="Port table"
+        aria-label="Traffic"
         style={{ '--pcs': machines.length }}
       >
         <PanelHead
           icon="router"
-          title="Port table"
+          title="Traffic"
           sub={`${router.name}: which machine gets which clients`}
-          closeLabel="Close port table"
+          closeLabel="Close traffic"
           onClose={closePorts}
         />
-        <div class="k-win-body pt-body">
-          {s.rackNet?.balancer && <BalancerStrip b={s.rackNet.balancer} s={s} machines={machines} />}
-          <PortRows s={s} machines={machines} shared={shared} />
-        </div>
-        <footer class="k-foot pt-foot">
-          {shared
-            ? 'The router reads the port of a client and nothing else. The load balancer sees who is busy, and leaves out a machine that does not answer.'
-            : 'The router reads the port of a client and nothing else. It does not see that a machine is busy or off.'}
-        </footer>
+        <TrafficBody s={s} machines={machines} />
+        <TrafficFoot s={s} machines={machines} />
       </div>
     </div>
   );
