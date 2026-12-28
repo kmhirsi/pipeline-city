@@ -43,10 +43,11 @@ const LOOKS = {
     rear: { yaw: -Math.PI - 0.12, pitch: 0.06, fov: 40, margin: 0.92 },
   },
 } as const satisfies Record<rackstandTypes.RackRow['kind'], Record<'front' | 'rear', Look>>;
-/** Where something stands before a rack's front, the eye looks past it: beside the chair, and over the bed. */
+/** Where something stands before a rack's front, the eye looks past it: beside the chair, and over the bed. In the corner it comes from the side away from the wall. */
 const PAST: Readonly<Partial<Record<rackstandTypes.RackRow['place'], Partial<Look>>>> = {
   a: { yaw: -0.22 },
   'd-low': { pitch: 0.5 },
+  'e-low': { yaw: 0.22, pitch: 0.5 },
 };
 /** The air conditioner, high on the wall. */
 const AIR: Look = { yaw: Math.PI + 0.3, pitch: -0.12, fov: 34, margin: 0.72, from: 9000 };
