@@ -114,6 +114,18 @@ describe('the shape of a far PC', () => {
     expect(front?.shots.map((s) => s.part)).toStrictEqual([0, 1]);
   });
 
+  it('leaves a brace of slanted bars out of the picture from above', () => {
+    // (a bar from corner to corner: from above it covers little of its box)
+    const [c, s] = [Math.SQRT1_2, Math.SQRT1_2],
+      bar = {
+        ...box([-1000, 0, -60], [1000, 20, 60]),
+        at: Float32Array.from([c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, 5000, 10_005, 2000, 1]),
+      },
+      o = run([box(LO, HI), bar]),
+      top = o.charts.find((x) => x.way === 2);
+    expect(top?.shots.map((x) => x.part)).toStrictEqual([0]);
+  });
+
   it('keeps the two sides of a thin card, each a sheet of its own', () => {
     // (the first face of a box looks to -x, the second to +x)
     const card = box([5000, 2000, 5000], [5030, 8000, 7000]),
