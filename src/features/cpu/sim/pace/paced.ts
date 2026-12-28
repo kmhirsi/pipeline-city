@@ -102,14 +102,49 @@ export class PacedEngine extends EngineBase {
     for (let t = 0; t < this.lanes.length; t++) {
       const l = this.lanes[t];
       if (l !== undefined && !l.over && !l.core.intc.parked) {
-        const n = this.turn(l, t, cycles);
-        this.bump(Counter.Retired, n);
-        if (this.retired !== null) {
-          this.retired[t] = (this.retired[t] ?? 0) + n;
-        }
+        this.did(t, this.turn(l, t, cycles));
       }
     }
     this.bus.stallCycles = 0; // the learned pace has the guard's surcharge in it
+  }
+
+  /** Thread `t` has done `n` instructions. */
+  private did(t: number, n: number): void {
+    this.bump(Counter.Retired, n);
+    if (this.retired !== null) {
+      this.retired[t] = (this.retired[t] ?? 0) + n;
+    }
+  }
+
+  /** The next strides of `cycles` cycles, up to `most`, in which all its threads only wait. */
+  still(cycles: number, most: number): number {
+    let n = most;
+    if (!this.isHalted) {
+      for (const l of this.lanes) {
+        n = Math.min(n, l.still(cycles, n));
+      }
+    }
+    return n;
+  }
+
+  /** `n` such strides at once: what `advance` would count in them. */
+  pass(cycles: number, n: number): void {
+    if (this.isHalted) {
+      return;
+    }
+    let live = 0;
+    for (const [t, l] of this.lanes.entries()) {
+      const waits = l.over || l.core.intc.parked,
+        done = l.pass(cycles, n);
+      if (!waits) {
+        live++;
+        this.did(t, done);
+      }
+    }
+    if (live > 0) {
+      this.cycleNo += n * cycles;
+      this.bump(Counter.Cycles, n * cycles);
+    }
   }
 
   /** The timers count and the parked threads that something waits for wake. Returns how many threads run. */

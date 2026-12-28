@@ -78,6 +78,43 @@ export class Lane {
     return this.cycles;
   }
 
+  /** The next strides of `cycles` cycles, up to `most`, in which it only waits: no interrupt is taken, no timer fires, and it is parked, over or asleep. */
+  still(cycles: number, most: number): number {
+    const { intc, mpu, timer } = this.core;
+    let n = most;
+    if (intc.parked) {
+      if (intc.wakes) {
+        return 0;
+      }
+    } else if (!this.over) {
+      if (mpu.tripped || intc.next() >= 0) {
+        return 0;
+      }
+      n = Math.min(n, Math.ceil(this.loop.rest / cycles));
+    }
+    return timer.interval === 0 ? n : Math.min(n, Math.ceil((timer.interval - timer.count) / cycles) - 1);
+  }
+
+  /** `n` such strides: the instructions that it would do in them. */
+  pass(cycles: number, n: number): number {
+    const { intc, timer } = this.core;
+    if (timer.interval !== 0) {
+      timer.count += n * cycles;
+    }
+    if (intc.parked) {
+      intc.parkedCycles += n * cycles;
+      return 0;
+    }
+    let done = 0;
+    if (!this.over) {
+      this.loop.sleeps(n * cycles);
+      for (let k = 0; k < n; k++) {
+        done += this.spins(cycles);
+      }
+    }
+    return done;
+  }
+
   /** It sleeps in a loop: the instructions that it would do in these cycles. */
   spins(cycles: number): number {
     const done = cycles / this.cycles + this.part,

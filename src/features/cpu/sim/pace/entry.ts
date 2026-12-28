@@ -50,7 +50,7 @@ export class PaceEntry {
 
   /** Adds to `counters` what `n` instructions cost here: the misses, the stalls and so on, which a paced engine does not see. `rest` keeps the fractions. */
   credit(n: number, counters: Float64Array, rest: Float64Array): void {
-    if (this.allInstructions === 0) {
+    if (n === 0 || this.allInstructions === 0) {
       return;
     }
     const share = n / this.allInstructions;

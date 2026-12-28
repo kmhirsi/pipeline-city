@@ -60,6 +60,48 @@ function run(seed: number, rests: boolean): { log: string[]; ticks: number[] } {
   return { log, ticks: RATES.map((_, k) => s.ticks(`d${k}`)) };
 }
 
+/** A domain alone, which skips some of its ticks (`skips`) or lets them pass. Returns when each of the others came. */
+function alone(rate: { mul: number; div: number }, seed: number, skips: boolean): string[] {
+  const s = new ClockScheduler();
+  const rng = new Prng(seed);
+  const log: string[] = [];
+  let pass = 0;
+  const never = (): void => {
+    log.push('never');
+  };
+  s.addDomain('idle', { mul: 5, div: 3 }, { onTick: never, resting: () => true });
+  s.addDomain('cpu', rate, (tick) => {
+    if (pass > 0) {
+      pass--;
+      return;
+    }
+    const n = Math.min(s.alone('cpu'), rng.nextInt(30));
+    log.push(`${s.subTicks} ${tick} ${s.ticks('idle')}`);
+    if (skips) {
+      s.skip('cpu', n);
+    } else {
+      pass = n;
+    }
+  });
+  for (let t = 0; t < 5; t++) {
+    s.advanceBaseTick();
+    log.push(`end ${s.subTicks} ${s.ticks('cpu')} ${s.ticks('idle')}`);
+  }
+  return log;
+}
+
+describe('clock ticks that are skipped', () => {
+  it.each([
+    { mul: 1296, div: 1 },
+    { mul: 7, div: 3 },
+    { mul: 10_368, div: 7 },
+  ])('leave the clock as if they had been fired ($mul/$div)', (rate) => {
+    for (let seed = 1; seed <= 5; seed++) {
+      expect(alone(rate, seed, true)).toStrictEqual(alone(rate, seed, false));
+    }
+  });
+});
+
 describe('clock domains that rest', () => {
   it('do the same work at the same time as domains that are stepped', () => {
     for (let seed = 1; seed <= 20; seed++) {
