@@ -3,10 +3,10 @@ import { batch } from '@preact/signals';
 import type { FromSim, SaveV1 } from '../worker/protocol';
 import { booted } from './boot';
 import { dropFirst, showWhenBuilt, worldHooks } from './firstSnapshot';
-import { arriving, behindMenu, crash, DEFAULT_SPEED, snapshot, speed, starting } from './gameSignals';
+import { arriving, behindMenu, crash, DEFAULT_SPEED, played, snapshot, speed, starting } from './gameSignals';
 import { atFirst, machinesView, NO_MACHINES, openView } from './machinesView';
 import { lastError, SAY } from './say';
-import { autosave } from './savedGames';
+import { autosave, savesHere } from './savedGames';
 import { link, send } from './simLink';
 
 const AUTOSAVE_EVERY_MS = 10_000;
@@ -129,6 +129,7 @@ function restart(save: SaveV1 | null, opts: NewGameOpts): void {
 
 /** The clock runs, and the game is saved by itself. */
 export function playOn(): void {
+  savesHere();
   send({ type: 'setSpeed', speed: DEFAULT_SPEED });
   autosaveTimer = setInterval(() => {
     requestSave(autosave);
@@ -188,4 +189,13 @@ export function startBehindMenu(save: SaveV1): void {
 export function requestSave(then: (s: SaveV1) => void): void {
   saveWaiters.push(then);
   send({ type: 'requestSave' });
+}
+
+/** The player goes to another tab or program, or closes the page: the game is saved at once. (A page that is gone before the sim answers loses 10 s at the most.) */
+export function saveWhenHidden(): void {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && played.peek() && !crash.peek()) {
+      requestSave(autosave);
+    }
+  });
 }

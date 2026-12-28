@@ -1,9 +1,11 @@
+/* oxlint-disable import/max-dependencies -- the room joins the game, its accounts and each part of the site */
 // The room and its machines together: what a trip does, where the cords go, the air, the bill (SITE.md).
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Game } from '@/worker/game/game';
 import { fitServer } from '@/worker/game/server.testkit';
 import { rig } from '@/worker/game/testkit';
+import type { Row } from '../../business/sim/types';
 import { ECONOMY } from '../../economy/sim/economy';
 import { fedSlots } from './machines';
 import { setAirCon, setBreaker, setFeed } from './siteCommands';
@@ -180,9 +182,24 @@ describe('the air conditioner', () => {
   });
 });
 
+/** So many minutes in the accounts, each with this income. */
+const minutes = (n: number, income: number): Row[] =>
+  Array.from({ length: n }, () => ({
+    income: [income],
+    power: 1,
+    net: 0,
+    ads: 0,
+    parts: 0,
+    busy: 0,
+    done: [],
+    lost: [],
+    failed: [],
+  }));
+
 describe('the last goal', () => {
   it('comes from minutes of load on both circuits, not from a peak, and only once', () => {
     const { biz } = pair(true);
+    biz.trade.s.rows.push(...minutes(5, 100));
     const said = (): number => notes(biz).filter((t) => t.startsWith('the room is full')).length;
     run(biz, [1600, 1800], 60);
     expect(biz.site.power.fullAt).toBeNull();
@@ -192,6 +209,24 @@ describe('the last goal', () => {
     run(biz, [0, 0], 3000);
     run(biz, [1600, 1800], 3000);
     expect(said()).toBe(1);
+  });
+
+  it('waits for a steady income: heaters that earn nothing do not fill the room', () => {
+    const { biz } = pair(true);
+    biz.trade.s.rows.push(...minutes(9, 100), ...minutes(1, 0), ...minutes(3, 100));
+    run(biz, [1600, 1800], 2400);
+    expect(roomSnap(biz).power.full).toMatchObject({ minutes: 3, goalMinutes: 5, at: null });
+    biz.trade.s.rows.push(...minutes(2, 100));
+    run(biz, [1600, 1800], 1);
+    expect(biz.site.power.fullAt).not.toBeNull();
+  });
+
+  it('is no goal of the sandbox', () => {
+    const { biz } = pair(true);
+    biz.trade.s.rows.push(...minutes(5, 100));
+    Object.assign(biz, { sandbox: true });
+    run(biz, [1600, 1800], 2400);
+    expect(biz.site.power.fullAt).toBeNull();
   });
 });
 

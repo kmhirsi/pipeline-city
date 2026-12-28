@@ -20,6 +20,8 @@ export class GameState {
   /** Meters of this session for the machine's summary (summary.ts): what it earned lately, and how busy its cores are (0 to 1). Not saved. */
   recentPay: { tick: number; pay: number; programs: number }[] = [];
   loadAvg = 0;
+  /** What it has done since the game was loaded: the jobs it delivered and the money they brought. Not saved: the page adds it to the player's story (site/ui/finale/story.ts). */
+  readonly made = { jobs: 0, money: 0 };
 
   errors = 0;
   /** Memory faults the OS has handled, and how many the MPU had counted at the last check. */
