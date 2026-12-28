@@ -5,7 +5,14 @@ import { checkOrders } from '../../features/economy/sim/orders/ordersSave';
 import { checkContracts } from './saveCheckContracts';
 import { checkDisks } from './saveCheckDisks';
 import { checkFleet } from './saveCheckFleet';
-import { checkCounters, checkLastCompleted, checkLevels, checkSandbox, checkVideo } from './saveCheckGame';
+import {
+  checkCounters,
+  checkLastCompleted,
+  checkLevels,
+  checkRecords,
+  checkSandbox,
+  checkVideo,
+} from './saveCheckGame';
 import { checkKeys, checkNet, checkPlugged } from './saveCheckKeys';
 import { checkBill, checkBoard, checkCables, checkInventory, checkOs, checkProgress } from './saveCheckMachine';
 import type { Save } from './saveTypes';
@@ -17,6 +24,7 @@ export function checkSave(s: Readonly<Record<string, unknown>>): asserts s is Re
   checkNet(s['net']);
   checkSandbox(s);
   checkLevels(s);
+  checkRecords(s);
   checkCounters(s);
   const board = checkBoard(s['board']);
   checkInventory(s['inventory']);
