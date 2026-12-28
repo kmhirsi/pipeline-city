@@ -3,9 +3,12 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import * as commands from '@/app/commands';
+import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
+import { goTo } from '@/features/jobs/ui/window/goTo';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import type * as rackNet from '../sim/rackNetTypes';
 import * as model from './balancerModel';
+import { closePorts } from './portTableState';
 
 interface Props {
   b: rackNet.SnapBalancer;
@@ -35,6 +38,23 @@ function Ways({ b }: { b: rackNet.SnapBalancer }): JSX.Element {
         </button>
       ))}
     </span>
+  );
+}
+
+/** The way to the part that the machine lacks. */
+function Need({ kind, machine }: { kind: PickerKind; machine: number }): JSX.Element {
+  return (
+    <button
+      type="button"
+      class="k-link"
+      data-cue="ui_click"
+      onClick={() => {
+        closePorts();
+        goTo({ goal: { to: 'shop', kind }, machine });
+      }}
+    >
+      Find it in the shop
+    </button>
   );
 }
 
@@ -77,7 +97,11 @@ function Host({ b, s, machines }: Props): JSX.Element {
         )}
         {b.machine !== null && !move && <Ways b={b} />}
       </span>
-      {move !== null && move.note !== '' && <p class={`pt-note ${move.can ? '' : 'warn'}`}>{move.note}</p>}
+      {move !== null && move.note !== '' && (
+        <p class={`pt-note ${move.can ? '' : 'warn'}`}>
+          {move.note} {move.need && <Need kind={move.need} machine={id} />}
+        </p>
+      )}
     </>
   );
 }
