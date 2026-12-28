@@ -27,6 +27,9 @@ export const RUN_FAULTS: Record<RunFault, (s: Snapshot) => boolean> = {
   linkDown: (s) => s.net.state === 'down' && s.net.usbFallback.state !== 'off' && !NO_FAULT.has(s.net.reason ?? ''),
 };
 
+/** The tier of the OS that uses the drive it is on and no other: a second drive gives it no room. */
+export const ONE_DRIVE_OS = 1;
+
 type Words = Pick<Alert, 'id' | 'level' | 'title' | 'text' | 'fix'>;
 
 /** The faults that are alerts of their own (a loose fan is one of the setup's: `setup.ts`). */
@@ -59,12 +62,16 @@ const WORDS: Partial<Record<RunFault, (s: Snapshot) => Words>> = {
     text: 'A new key waits until a job finishes.',
     fix: 'Wait, or install an OS that holds more jobs.',
   }),
-  spoolFull: () => ({
+  spoolFull: ({ os }) => ({
     id: 'spool-full',
     level: 'warn',
     title: 'There is no room for new jobs',
-    text: 'The jobs wait on the drive until they run, and that space is full.',
-    fix: 'Fit a bigger drive or a bigger OS.',
+    ...(os?.tier === ONE_DRIVE_OS
+      ? { text: `${os.name} keeps jobs on its own drive only, and that space is full.`, fix: 'Fit a bigger OS.' }
+      : {
+          text: 'The jobs wait on the drive until they run, and that space is full.',
+          fix: 'Fit a bigger drive or a bigger OS.',
+        }),
   }),
   linkDown: (s) => ({
     id: 'link-down',

@@ -7,6 +7,7 @@ import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
 import { ladderFor, nextUpgrade } from '@/features/economy/ui/shop/pickerLadder';
 import type { Snapshot } from '@/worker/game/game';
 import { flyTo } from '../../render/board';
+import { ONE_DRIVE_OS } from '../../sim/alerts/run';
 import type { Alert } from '../../sim/alerts/types';
 
 /** The id the card is about; null when the alert is about no thing of the world. */
@@ -21,7 +22,9 @@ export function cardOf({ at, part, cable }: Alert): string | null {
 export const shopFor =
   (kind: PickerKind, card: string): ((s: Snapshot) => void) =>
   (s) => {
-    const next = nextUpgrade(ladderFor(s, kind));
+    // (a part that a later level sells is no fix while the shop has one now)
+    const ladder = ladderFor(s, kind),
+      next = nextUpgrade(ladder.filter((r) => r.state !== 'level' && r.state !== 'locked')) ?? nextUpgrade(ladder);
     if (next === undefined) {
       selected.value = card;
     } else {
@@ -38,7 +41,9 @@ const PLACES: Record<string, (s: Snapshot) => void> = {
   'key-ignored': restart,
   stopped: restart,
   'os-full': shopFor('os', 'bay'),
-  'spool-full': shopFor('storage', 'bay'),
+  'spool-full': (s) => {
+    shopFor(s.os?.tier === ONE_DRIVE_OS ? 'os' : 'storage', 'bay')(s);
+  },
   'memory-full': shopFor('ram', 'dimm0'),
   'link-down': () => {
     networkLens.value = true;
