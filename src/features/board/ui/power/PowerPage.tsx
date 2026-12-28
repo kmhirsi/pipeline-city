@@ -29,7 +29,7 @@ export function PowerPage({ s }: { s: Snap }): JSX.Element {
           }
         }}
       />
-      <Supply power={s.power} />
+      {s.power.budgetW > 0 && <Supply power={s.power} />}
       {s.powered && <Uses uses={usesOf(s)} />}
       <RoomBrief />
       <BillDetails s={s} />

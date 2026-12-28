@@ -45,6 +45,6 @@ export function overviewNow(s: Snapshot, perf: PerfNow | null): OverviewNow {
     others: alerts.filter((a) => a !== said),
     busy: cpu?.state === 'active',
     time: cpu?.time ?? [],
-    rows: model ? rowsModel.rowsOf(model.cards, s.powered ? heat.items : []) : [],
+    rows: model && s.powered ? rowsModel.rowsOf(model.cards, heat.items) : [],
   };
 }

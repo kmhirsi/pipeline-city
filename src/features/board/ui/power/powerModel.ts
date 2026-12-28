@@ -41,6 +41,14 @@ export function powerSay(s: Pick<Snapshot, 'bill' | 'power' | 'powered'>, site: 
   }
   const { totalW, budgetW } = s.power,
     left = budgetW - totalW;
+  if (budgetW <= 0) {
+    return {
+      tone: 'warn',
+      head: 'This machine has no power supply.',
+      text: 'Take one from your parts and put it in the case.',
+      go: null,
+    };
+  }
   if (s.powered && left < budgetW * 0.1) {
     return {
       tone: left < 0 ? 'bad' : 'warn',
@@ -57,7 +65,7 @@ export function powerSay(s: Pick<Snapshot, 'bill' | 'power' | 'powered'>, site: 
   return {
     tone: 'ok',
     head: 'There is enough power.',
-    text: budgetW > 0 ? `This machine can use ${fmtWatts(left)} more.` : 'This machine has no power supply yet.',
+    text: `This machine can use ${fmtWatts(left)} more.`,
     go: null,
   };
 }
