@@ -11,6 +11,7 @@ import { linked, programDone, startPrograms, startShadowPrograms } from '@/core/
 import type * as compileTypes from '@/core/render/three/compile';
 import { prime, sliceOf } from '@/core/render/three/linkwait';
 import { cityChanging } from '@/features/room/render/three/room3d/citychange';
+import { farPrograms } from '../far/ahead';
 import { install } from './build';
 import { resetWatches } from './clock';
 import { buildsAside } from './pcs';
@@ -122,6 +123,13 @@ export const autoAdjust = (w: World, now: number, at: { g: Graphics; fps: number
   }
 };
 
+/** Starts the programs of all that may come later in the game: the parts' and the far PCs'. */
+function* laterSteps(...of: Parameters<typeof kitSteps>): Generator<void> {
+  const [stage, m, add] = of;
+  yield* kitSteps(stage, m, add);
+  add(farPrograms(stage));
+}
+
 /** The first frame of a new picture: its programs start to link, its lights as they stand now (`compile.ts`). True: the frame stops here. */
 export const warmStep = (w: World, now: number): boolean => {
   const { held, stage } = w,
@@ -143,7 +151,7 @@ export const warmStep = (w: World, now: number): boolean => {
   const add = (made: readonly compileTypes.Program[]): void => {
     linking.push(...made);
   };
-  held.kit = held.machine && held.cheaps.size === 0 ? kitSteps(stage, held.machine, add) : null;
+  held.kit = held.machine && held.cheaps.size === 0 ? laterSteps(stage, held.machine, add) : null;
   return linkingTick(w, now);
 };
 

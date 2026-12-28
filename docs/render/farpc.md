@@ -18,6 +18,7 @@ Code: `src/features/board/render/three/far/` makes it, `three/world/far.ts` puts
 | `far/row.ts`     | the row, read from the machine                                                                      |
 | `far/key.ts`     | what two PCs must have the same to share a model                                                    |
 | `far/made.ts`    | all the steps of a model in their order                                                             |
+| `far/ahead.ts`   | the programs of the far PCs, linked with the first picture of the room                              |
 | `far/store.ts`   | the models: made one at a time, shared, freed                                                       |
 | `world/far.ts`   | when a PC changes over, and the fade                                                                |
 
@@ -29,7 +30,8 @@ Code: `src/features/board/render/three/far/` makes it, `three/world/far.ts` puts
 2. **Copy.** The corners go to the worker, a little a frame. A mesh with a lower level (`lowOf`) gives that one, as in its stand-in.
 3. **Shape** (the worker, 2 to 5 s). See below.
 4. **Pictures.** One piece a step, some 900 of them. The renderer has its own state back after each step, because the game draws between two of them.
-5. **Programs.** They link on the driver's threads before the first draw, the shadow's too.
+5. **Programs.** They link on the driver's threads before the first draw, the shadow's too. Most are there already: `farPrograms` (`far/ahead.ts`) starts them with the first picture of the room, while the load screen stands (`laterSteps`, `world/frameGate.ts`). It keeps a model of nothing and one of each ink, because three drops a program with its last material. Low has no such kit, so its programs link here.
+6. **Trial.** Each of the three meshes draws one copy with no size, one mesh a frame (`FarModel.trial`). The corners and the pictures go to the card then, and not in the first frame of a fade.
 
 A model waits until the PC stood still for a second, its stand-ins are made (`PartLod.settled`), its art is on it (`ArtSet.dressed`) and nothing else is built. A PC that changes meanwhile drops the run, and what it took is freed.
 
@@ -43,13 +45,16 @@ A model waits until the PC stood still for a second, its stand-ins are made (`Pa
 
 - **Seen.** The machine is drawn to a small depth picture from 42 sides (`seen.ts`). A face that shows nowhere goes. This leaves some 500 bodies of 6,500 in the maxed PC.
 - **Pictures.** A thin body that lies flat on a larger one is no shape: it is in the picture of what it lies on (`plan.ts`). Fins that stand in a row are one block with the fins in its picture.
+- **Thin fins** (under 12 units, a card's cooler) are thinner than a texel, and a picture of them shows only stripes by chance. Their block has the colour of one fin, and the shader draws the fins by their pitch: their edges, and between them the side of the next fin as deep as the eye gets (`Comb`, `LOOK.comb`).
+- **Small lights** (under 170 units: the board's row of lamps, its power light, the digits) keep one face each with its sides, a little over what they lie on (`shape/lights.ts`). In a picture they would mix with the board: the row was a pale band, and the white light was green.
+- **Lit rings** (the fans', the pump's, the power button's) keep the shape of a ring. As a box a fan's ring showed where the machine hides it. The pump's ring stands out to the lips of its groove, which the simpler body round it does not have.
 - **Boxes.** A body that fills its box is a box. Each face that shows is two triangles. The faces of a light all stay: one thinner than a pixel still draws a line.
 - **Plates with a rim** (the bracket of a card) are boxes with a shut picture: their vents show dark. With fewer triangles the vents would grow together and the street would shine through.
 - **Fins in a ring** cross each other. As boxes they would cut each other, so they are simplified (`Body.crossed`).
 - **The rest** is simplified together (`simplify.ts`, by quadrics) to what is left of the 7,600 triangles.
-- **Cables** are one colour with round normals (a swatch): their pictures would take most of the atlas for a line of a few pixels.
+- **Cables** are one colour with round normals (a swatch), taken from their own surface: their pictures would take most of the atlas for a line of a few pixels.
 - **Rotors** are two discs with the blades in their picture, before and behind. The shader turns them.
-- **Charts.** Each flat piece gets a rectangle of the atlas (`charts.ts`). Pieces that look the same way at nearly the same depth share one.
+- **Charts.** Each flat piece gets a rectangle of the atlas (`charts.ts`). Pieces that look the same way at nearly the same depth share one, unless one goes much deeper: its picture would show what is far under a plate in the holes of the plate.
 
 ## The picture
 
@@ -84,6 +89,7 @@ The row is read from the machine. Its `frame` goes on while it does not draw, so
 - The PC that the focus comes to is its machine in the same frame, and the far body fades out over it.
 - The PC that still has the room's pair of RGB lights waits (`pclamps.ts`). Out of the picture with the machine, they would make every lit program link again.
 - The outline of a far PC goes round `FarModel.mark`: the body without the cords. The room's probe leaves far PCs out, as it does the machines.
+- The window's glass mirrors a far PC at night as it does the machine: each light no stronger than the glass allows (`emissive` in `look.ts`, set by `glowroom.ts`).
 - Low has the same model. Its case shade (`caseshade.ts`) knows two boxes, the desk's and the bench's: more places need more boxes there.
 
 ## The lenses
@@ -102,4 +108,4 @@ Debug copies of the maxed second PC in the desk view, off, 1600 x 900, RTX 5080,
 
 - One far PC is 3 draws and 7,842 triangles (maxed) or 3,979 (small). 18 models with nothing shared are 54 draws and 141,000 triangles. `budget.test.ts` holds all the machines at rest under 80 draws and 300,000 triangles.
 - A machine that does not draw costs 0.012 ms a frame: its `frame` goes on.
-- A model is ready about 10 s after its PC stands. The steps on the page's thread stay under 10 ms nearly always. The first use of a program can take 20 to 40 ms, once.
+- A model is ready about 10 s after its PC stands. The steps on the page's thread stay under 10 ms nearly always. No program links and none is used first in a fade: the longest frame of a first fade was 25 to 38 ms in four loads, with other pages on the same card, and none of its driver calls took over 1.5 ms.
