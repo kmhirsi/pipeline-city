@@ -86,6 +86,7 @@ const osStats = (os: { programSlots: number; queueSlots: number; minRamBytes: nu
     value: os.minRamBytes / 1024,
     unit: 'K',
     higherIsBetter: false,
+    need: true,
   },
   {
     key: 'disk',
@@ -94,6 +95,7 @@ const osStats = (os: { programSlots: number; queueSlots: number; minRamBytes: nu
     value: os.diskBytes / 1024,
     unit: 'K',
     higherIsBetter: false,
+    need: true,
   },
 ];
 
@@ -117,18 +119,19 @@ export function statsOf(specId: string): Stat[] {
   return spec ? deviceStats(specId, spec) : [];
 }
 
-/** Bar length for one stat: 1 for the best part of its kind that a PC (or a server) takes, less for the rest (0..1). */
+/** Bar length for one stat: 1 for the best part of its kind that a PC (or a server) takes, less for the rest (0..1). A need is as long as it is big. */
 export function goodness(kind: PickerKind, stat: Measure, side: kindTypes.ShopSide = 'pc'): number {
-  const { key, value, higherIsBetter } = stat;
+  const { key, value } = stat;
   const stats = catalogOf(kind, side).flatMap((id) => statsOf(id).filter((x) => x.key === key));
+  const isLong = stat.higherIsBetter || stats.some((x) => x.need === true);
   const vals = stats.map((x) => x.value).filter((v) => v > 0);
   if (vals.length === 0 || value <= 0) {
     return 0;
   }
   // Speeds that span orders of magnitude (the network) are measured on a log scale, or the low tiers would be invisible slivers.
   const t = stats.some((x) => x.log === true) ? (v: number) => Math.log10(1 + v) : (v: number) => v;
-  const best = higherIsBetter ? Math.max(...vals) : Math.min(...vals);
-  const g = higherIsBetter ? t(value) / t(best) : t(best) / t(value);
+  const best = isLong ? Math.max(...vals) : Math.min(...vals);
+  const g = isLong ? t(value) / t(best) : t(best) / t(value);
   return Math.min(1, Math.max(0, g));
 }
 
