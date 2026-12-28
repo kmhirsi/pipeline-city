@@ -32,38 +32,6 @@ export function tagPlace(pc: place.Rect, size: Size, room: Room): Point | null {
     : null;
 }
 
-/**
- * The plate of machine number `index` out of view: in rows right of the tag, or left of it, or in a column over it (under it at the top of the area). Null: only the
- * guide's card takes its place, and it waits until the card goes; else it would lie over the case.
- */
-export function otherPlace(
-  tag: place.Rect,
-  size: Size,
-  room: Room & Pick<Clear, 'card'> & { index: number },
-): Point | null {
-  const { free, gap, index, card = null } = room,
-    y = tag.y + tag.h - size.h,
-    // (at the left the row ends at the guide's card)
-    edge = card && y < card.y + card.h ? Math.max(free.x, card.x + card.w) : free.x,
-    step = size.w + gap,
-    line = size.h + gap / 2,
-    // (how many plates a row has at each side)
-    right = Math.floor((free.x + free.w - tag.x - tag.w) / step),
-    left = Math.floor((tag.x - edge) / step),
-    up = tag.y - (index + 1) * line,
-    middle = tag.x + tag.w / 2 - size.w / 2;
-  if (right > 0) {
-    return { x: tag.x + tag.w + gap + (index % right) * step, y: y + Math.floor(index / right) * line };
-  }
-  if (left > 0) {
-    return { x: tag.x - ((index % left) + 1) * step, y: y + Math.floor(index / left) * line };
-  }
-  if (tag.x - free.x >= step) {
-    return null;
-  }
-  return inside({ x: middle, y: up >= free.y ? up : tag.y + tag.h + gap / 2 + index * line }, size, room);
-}
-
 /** What a box must leave clear when it stands beside the PC. Null: not in view. */
 export interface Clear {
   tag: place.Rect | null;

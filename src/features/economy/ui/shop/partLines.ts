@@ -1,5 +1,6 @@
 // The plain lines on a part's picker card: install hints, load, drive state, the case, empty spots, fans, cards and coolers.
 
+import { filesShare } from '@/features/board/sim/alerts/facts';
 import { BOARD_TIERS, CASE_TIERS, PC_CASES, cardLeads, getSpec } from '@/features/board/sim/specs';
 import { clockWarning, fmtMoney } from '@/core/ui/logic';
 import { liquidVrmNote } from '@/features/board/ui/vrm';
@@ -56,7 +57,7 @@ function storageLines({ s, kind, dev }: PartCtx): PickerLine[] {
   if (!st || (st.bay?.role ?? 'loose') !== 'loose') {
     return [];
   }
-  const full = st.usedBytes / st.capacityBytes > 0.9;
+  const full = filesShare(st) > 0.9;
   const lines: PickerLine[] = [
     {
       level: full ? 'warn' : 'info',

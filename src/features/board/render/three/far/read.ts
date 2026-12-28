@@ -45,16 +45,6 @@ const isStandard = (m: threeTypes.Material): m is threeTypes.MeshStandardMateria
 
 /** Is it the case's window? (The only glass whose light is added to what is behind it.) */
 const isWindow = (m: threeTypes.Material): boolean => m.transparent && m.blending === CustomBlending;
-/** The case's window, or null. */
-export function windowOf(m: Pick<Machine3D, 'root'>): threeTypes.Mesh | null {
-  let out: threeTypes.Mesh | null = null;
-  m.root.traverse((o) => {
-    if (isMesh(o) && [o.material].flat().some((x) => isWindow(x))) {
-      out = o;
-    }
-  });
-  return out;
-}
 
 /** A see-through part clearer than this is not seen from afar; a denser one is solid there. */
 const CLEAR = 0.3;

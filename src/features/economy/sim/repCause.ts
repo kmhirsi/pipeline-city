@@ -23,9 +23,16 @@ interface Clients {
   readonly targetTurnaround: () => number;
 }
 
-/** The wait as the clients count it: the first ones are friends (`friendlyLevel`), and to them no wait is longer than fine. The sandbox sets its own reputation. */
+/** Are the clients still the first ones (`friendlyLevel`)? They are friends. The sandbox sets its own reputation. */
+export const isFriendly = (g: Clients): boolean => !g.sandbox && g.level <= g.cfg.friendlyLevel;
+
+/** The wait as the clients count it: to friends no wait is longer than fine. */
 export const friendTicks = (g: Clients, ticks: number): number =>
-  g.sandbox || g.level > g.cfg.friendlyLevel ? ticks : Math.min(ticks, g.targetTurnaround());
+  isFriendly(g) ? Math.min(ticks, g.targetTurnaround()) : ticks;
+
+/** A friend who found no free place, or whose job the PC cannot run, goes without a word: the player may be reading a lesson. */
+export const isForgiven = (g: Clients, cause: RepCause): boolean =>
+  isFriendly(g) && (cause === 'full' || cause === 'expired');
 
 /** The parts after the average took `ticks` in with `weight` (its own step: `avg += weight * (ticks - avg)`). */
 export function feedParts(parts: RepParts, cause: RepCause, fed: { ticks: number; weight: number }): RepParts {

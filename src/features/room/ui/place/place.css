@@ -91,6 +91,7 @@
 }
 
 #hud .spot-cell b {
+  color: var(--name, inherit);
   font: 600 0.86rem/1 var(--f-sans);
 }
 
@@ -100,13 +101,11 @@
 }
 
 #hud .spot-cell.free {
+  --name: var(--k-cyan);
+
   border-color: var(--k-cyan-line);
   color: var(--k-ink-2);
   cursor: pointer;
-}
-
-#hud .spot-cell.free b {
-  color: var(--k-cyan);
 }
 
 #hud .spot-cell.here {
@@ -127,7 +126,7 @@
   text-align: center;
 }
 
-.spot-line b {
+#hud .spot-line b {
   margin-right: 0.3rem;
   color: var(--k-ink);
 }
@@ -156,7 +155,7 @@
   pointer-events: none;
 }
 
-.spot-tag b {
+#hud .spot-tag b {
   font: 600 0.95rem/1.2 var(--f-cond);
   color: var(--k-ink);
 }
@@ -165,7 +164,7 @@
   --frame: var(--warn);
 }
 
-.spot-tag.bad span {
+#hud .spot-tag.bad span {
   color: var(--warn);
 }
 

@@ -77,7 +77,7 @@ export const ROUTER_SPECS: readonly RouterSpec[] = [
 
 export const ISP_SPECS: readonly IspSpec[] = [
   { id: 'isp1', tier: 1, name: 'Basic DSL', downMbps: 50, upMbps: 10, clients: 2, price: 150, loss: 0.02 },
-  { id: 'isp2', tier: 2, name: 'Cable', downMbps: 200, upMbps: 50, clients: 4, price: 4500, loss: 0.005 },
+  { id: 'isp2', tier: 2, name: 'Cable', downMbps: 200, upMbps: 50, clients: 4, price: 3000, loss: 0.005 },
   { id: 'isp3', tier: 3, name: 'Fibre', downMbps: 1000, upMbps: 300, clients: 8, price: 9000, loss: 0.001 },
   {
     id: 'isp4',

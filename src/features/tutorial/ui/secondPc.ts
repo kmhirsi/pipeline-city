@@ -52,7 +52,7 @@ const CARDS: Record<PcStepId, Card> = {
   },
   pc2clients: {
     title: 'Send it clients',
-    text: 'Your first PC still gets all clients. Send the new PC Everyday first: it is the biggest group. Clients with a PC of their own come twice as often.',
+    text: 'Your first PC still gets all clients. Send the new PC Web and Calculation: small jobs that a small PC finishes in time. Clients with a PC of their own come twice as often.',
     n: 4,
     act: 'ports',
   },

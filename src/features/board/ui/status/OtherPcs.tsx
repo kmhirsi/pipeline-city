@@ -1,63 +1,106 @@
-// The Status overlay's small plates: one for each machine that is not in view. A click shows that machine.
+// The Status overlay's tags of the PCs that are not in focus. One in the picture has its tag over its case: with little space it has the name and the state alone, or one
+// tag stands for a whole shelf. The rest is one count at the edge of the screen (docs/UI.md "Several machines"). A click shows the machine.
 import type { JSX } from 'preact';
-import { useMemo, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { focusMachine, machinesView } from '@/app/machinesView';
-import { caseOf } from '@/app/pcId';
 import { Icon } from '@/core/ui/kit/Icons';
-import { machineWord } from '@/core/ui/logicMachine';
 import type { MachineSummary } from '@/worker/protocol';
-import { otherPlace, tagPlace } from './statusPlace';
-import * as follow from './useFollow';
+import { TagFollower, keyOf } from './tagFollow';
+import type * as plans from './tagPlan';
+import { nameAndState, nameOf, stateOf, worstOf } from './tagWords';
 
-function OtherPc({ m, index }: { m: MachineSummary; index: number }) {
-  const box = useRef<HTMLButtonElement>(null);
-  const place = useMemo<follow.Place>(
-    () => (size, room) => {
-      const at = follow.shownRect(caseOf(m.id)),
-        tag = follow.placedBox('st-tag');
-      // (while the room has no such case, the plate stands beside the tag)
-      if (at) {
-        return tagPlace(at, size, room);
-      }
-      return tag && otherPlace(tag, size, { ...room, index, card: follow.guideBox() });
-    },
-    [m.id, index],
-  );
-  follow.useFollow(box, place);
-  const { word, tone } = machineWord(m),
-    n = m.warnings.length;
+const go = (ms: readonly MachineSummary[]) => (): void => {
+  const to = worstOf(ms);
+  if (to) {
+    focusMachine(to.id);
+  }
+};
+
+interface TagProps {
+  tag: plans.Tag;
+  machines: readonly MachineSummary[];
+  follower: TagFollower;
+}
+
+function OtherTag({ tag, machines, follower }: TagProps): JSX.Element {
+  const box = useRef<HTMLButtonElement>(null),
+    key = keyOf(tag),
+    { word, tone } = stateOf(machines),
+    texts = machines.flatMap((m) => m.warnings.map((w) => w.text)),
+    list = machines.map((m) => nameAndState(m)).join(', ');
+  useLayoutEffect(() => (box.current ? follower.hold(key, box.current) : undefined), [follower, key]);
   return (
     <button
       ref={box}
       type="button"
-      class="st-at st-other k-plate"
+      class={`st-at st-other ${tag.form} k-plate`}
       data-tone={tone}
       data-cue="ui_click"
-      title={`Show ${m.name} (M)`}
-      aria-label={`Show ${m.name}: ${word}`}
-      onClick={() => {
-        focusMachine(m.id);
-      }}
+      title={[`${list}. Click to go there (M: the next machine)`, ...texts].join('. ')}
+      aria-label={`Show ${list}`}
+      onClick={go(machines)}
     >
       <span class="st-state">
-        <span class="st-lab">{m.name}</span>
+        <span class="st-lab">{nameOf(machines)}</span>
         <span class="st-word">{word}</span>
       </span>
-      {n > 0 && (
-        <span class="st-warned" title={m.warnings.map((w) => w.text).join('. ')}>
+      {texts.length > 0 && tag.form !== 'short' && (
+        <span class="st-warned">
           <Icon name="warn" size={18} />
-          {n}
+          {texts.length}
         </span>
       )}
-      <Icon name="next" size={18} class="st-go" />
+      {tag.form === 'full' && <Icon name="next" size={18} class="st-go" />}
     </button>
   );
 }
 
-/** Nothing with one machine. A server has no plate: it is seen, and clicked, in its rack. A PC that waits in Parts is not in the room. */
-export function OtherPcs(): JSX.Element[] {
-  const { inView, machines } = machinesView.value;
-  return machines
-    .filter((m) => m.id !== inView && m.kind === 'pc' && m.place !== null)
-    .map((m, i) => <OtherPc key={m.id} m={m} index={i} />);
+/** The machines that no tag shows: how many, and the worst that is wrong there. */
+function Away({ machines }: { machines: readonly MachineSummary[] }): JSX.Element {
+  const why = worstOf(machines)?.why ?? null,
+    [only] = machines,
+    label = machines.length === 1 && only ? nameAndState(only) : `${machines.length} more PCs`;
+  return (
+    <button
+      type="button"
+      class="st-away k-plate"
+      data-cue="ui_click"
+      title={[...machines.map((m) => nameAndState(m)), 'Click to go there'].join('. ')}
+      onClick={go(machines)}
+    >
+      {label}
+      {why !== null && (
+        <span class="st-warned">
+          <Icon name="warn" size={16} />
+          <i>{why}</i>
+        </span>
+      )}
+    </button>
+  );
+}
+
+/** Nothing with one machine. A server has no tag: it is seen, and clicked, in its rack. */
+export function OtherPcs(): JSX.Element {
+  const { inView, machines } = machinesView.value,
+    // (a PC in Parts is not in the room)
+    others = machines.filter((m) => m.id !== inView && m.kind === 'pc' && m.place !== null),
+    follower = useMemo(() => new TagFollower(), []),
+    pick = (ids: readonly number[]): MachineSummary[] => others.filter((m) => ids.includes(m.id)),
+    { tags, away } = follower.plan.value,
+    gone = pick(away);
+  // (after the tag and the warnings, which are drawn before it, have their places)
+  useEffect(() => {
+    follower.show(others.map(({ id, place }) => ({ id, shelf: place?.split('-')[0] ?? '' })));
+  });
+  useEffect(() => follower.start(), [follower]);
+  return (
+    <>
+      {tags
+        .map((t) => ({ t, ms: pick(t.ids) }))
+        .map(({ t, ms }) =>
+          ms.length > 0 ? <OtherTag key={keyOf(t)} tag={t} machines={ms} follower={follower} /> : null,
+        )}
+      {gone.length > 0 && <Away machines={gone} />}
+    </>
+  );
 }

@@ -133,6 +133,7 @@ function pchPhase(g: Game): Phase {
     case PchPhase.OsIngest: {
       return 'ingesting';
     }
+    case PchPhase.OsLoad:
     case PchPhase.OsRun: {
       return 'running-os';
     }

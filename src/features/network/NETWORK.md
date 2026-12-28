@@ -96,7 +96,7 @@ Bought once, not an installed part and not a bill (owner): `purchase("isp1")` se
 | Id     | Name           | Download / upload (Mbit/s) | Clients at once | Price  | Unlock   |
 | ------ | -------------- | -------------------------- | --------------- | ------ | -------- |
 | `isp1` | Basic DSL      | 50 / 10                    | 2               | $150   | level 4  |
-| `isp2` | Cable          | 200 / 50                   | 4               | $4500  | level 6  |
+| `isp2` | Cable          | 200 / 50                   | 4               | $3000  | level 5  |
 | `isp3` | Fibre          | 1000 / 300                 | 8               | $9000  | level 9  |
 | `isp4` | Business fibre | 5000 / 1500                | 16              | $20000 | level 14 |
 | `isp5` | Backbone       | 20000 / 10000              | 32              | $27000 | level 18 |
@@ -123,7 +123,7 @@ The router has four jacks (`RouterSpec.ports`). A PC that finds none hangs on th
 
 ### Power, heat and unlock summary
 
-Only the NIC cards draw from the PSU and make heat (table above). The router and the ISP are wall side. Level unlocks: 4 (`router1`, `isp1`, onboard port usable), 6 (`isp2`), 7 (`nic1`, `router2`), 9 (`isp3`), 11 (`nic2`, `router3`), 14 (`isp4`), 17 (`nic3`, `router4`), 18 (`isp5`). Prices sit at about 2 to 5 minutes of income at their level (the estimate is in `PROGRESSION.md`).
+Only the NIC cards draw from the PSU and make heat (table above). The router and the ISP are wall side. Level unlocks: 4 (`router1`, `isp1`, onboard port usable), 5 (`isp2`), 7 (`nic1`, `router2`), 9 (`isp3`), 11 (`nic2`, `router3`), 14 (`isp4`), 17 (`nic3`, `router4`), 18 (`isp5`). Prices sit at about 2 to 5 minutes of income at their level (the estimate is in `PROGRESSION.md`).
 
 ## Requirements on the machine (behaviour)
 
@@ -259,7 +259,7 @@ Everything in RAM is lost on power loss (power off, PSU trip, crash, burnt board
 - **Format:** the program and its data in the slot's blocks, then a **header block written last**: magic `SPL1`, job id, class, `sequence` (ingest order), arrival tick, attempts, deadline tick and program length. The header is the commit point: a slot whose header is not valid (power lost during the write) is free at boot.
 - **Written** when a transfer completes (a download, or a key's copy from the key window), before the job is queued. **Freed** at delivery (upload end, key removal).
 - **Capacity:** slots = `min(queueSlots of the OS, free bytes / 4 KiB, 8)`, as today. The download rate is capped by the drive (`diskSinkMbps`), so the write keeps up with the wire. A game MB is a time unit for transfers; the spool is measured in real bytes.
-- **Disk full** (no free slot): nothing is refused at the door. A new offer or tray key waits, counts against the queue cap and expires at its deadline. A hint says the spool is full and that a bigger drive, or a bigger OS, holds more jobs.
+- **Disk full** (no free slot): nothing is refused at the door. A new offer or tray key waits, counts against the queue cap and expires at its deadline. A hint says the spool is full, and an alert names what helps (`src/features/os/OS.md` "Slot seam").
 - **Boot:** the kernel scans the slot headers and rebuilds the queue in `sequence` order (a valid header is a queued job). A job that was running is queued again from its beginning.
 - **Snapshot:** `os.spool = { slotBytes: 4096, slots: number, used: number, freeBytes: number, full: boolean }`; each `os.queue[]` row gets `persisted: true` (queued, running and result rows are all spooled). `net.transfers[].persisted` is `false`: downloads and uploads are RAM.
 

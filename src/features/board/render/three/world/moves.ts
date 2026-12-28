@@ -66,6 +66,12 @@ export function endMove(s: Scope): void {
   grip.round = null;
 }
 
+/**
+ * The least distance of the target: on a machine, and on a thing of the room (8 cm). The near plane goes by it (`applyView`), and an eye that stood in the chair had
+ * one so near that the depth could not tell the door's leaf and the skirting from the wall 6 mm behind them: they fought in stripes.
+ */
+const LEAST = { machine: 100, room: 1500 } as const;
+
 /** The hand has moved the view, and it rests now: its target goes to what is in the middle of the picture (the window's blur reads how far that is). */
 export function refocus(s: Scope): void {
   const { cam, grip } = s;
@@ -74,6 +80,6 @@ export function refocus(s: Scope): void {
   }
   grip.stale = false;
   const f = freeRect(s),
-    { p } = surfaceAt(s, { clientX: f.x + f.w / 2, clientY: f.y + f.h / 2 });
-  cam.goal = lookingAt(cam.goal, p ? Math.max(100, depthTo(cam.goal, p)) : FAR);
+    { p, firm } = surfaceAt(s, { clientX: f.x + f.w / 2, clientY: f.y + f.h / 2 });
+  cam.goal = lookingAt(cam.goal, p ? Math.max(LEAST[firm ? 'machine' : 'room'], depthTo(cam.goal, p)) : FAR);
 }

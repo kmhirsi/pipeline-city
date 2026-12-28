@@ -289,8 +289,10 @@ describe('queue, reputation and demand', () => {
     for (const seed of [2, 3, 4]) {
       // Both start at level 5 (patience 2): the level drives the clients' patience now, and a machine that serves faster would
       // climb to a stricter level during the run, which would blur the comparison of the service speed itself.
-      const slow = new gameSim.Game({ seed, startLevel: 5 });
-      const fast = new gameSim.Game({ seed, startLevel: 5 });
+      // (no friends: up to level 5 a wait costs nothing)
+      const opts = { seed, startLevel: 5, economy: { friendlyLevel: 0 } };
+      const slow = new gameSim.Game(opts);
+      const fast = new gameSim.Game(opts);
       fast.money = 1e6;
       fast.purchase('cpu1');
       fast.purchase('ram1');

@@ -6,7 +6,7 @@ import { inView, machinesView } from '@/app/machinesView';
 import { statusOverlay } from '@/app/statusOverlay';
 import { leaving } from '@/app/store';
 import { buildOpen, galleryOpen, gameMenuOpen, settingsOpen } from '@/core/ui/state';
-import { rackStep, viewStep } from '../viewStepNow';
+import { othersInSight, rackStep, viewStep } from '../viewStepNow';
 
 /** One of the exclusive overlays is on: it owns the screen. */
 const lensOn = (): boolean => powerLens.value || airflowLens.value || networkLens.value;
@@ -25,10 +25,13 @@ export const keysShow = (): boolean => statusOverlay.value;
 
 /**
  * The view the overlay shows in, or null while it hides: switched off, under another overlay or a screen, or too close to the board. The Performance
- * overlay has its line on the tag in the room, so there it brings the tag with it. A server's near view is the one of its rack.
+ * overlay has its line on the tag in the room, so there it brings the tag with it. A server's near view is the one of its rack. With the PC in focus out of
+ * sight it is the room's while other PCs are in the picture: they have their tags.
  */
 export const statusView = computed<'room' | 'case' | null>(() => {
-  const step = rackInView.value !== null && rackStep.value === 'here' ? 'case' : viewStep.value,
+  const atOne = rackStep.value === 'here',
+    away = !atOne && othersInSight.value ? 'room' : null,
+    step = rackInView.value !== null && atOne ? 'case' : (viewStep.value ?? away),
     wanted = statusOverlay.value || (performanceLens.value && step === 'room');
   return wanted && !lensOn() && !covered() && (step === 'room' || step === 'case') ? step : null;
 });

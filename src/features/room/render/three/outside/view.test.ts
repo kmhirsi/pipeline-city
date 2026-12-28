@@ -321,6 +321,8 @@ describe('OutsideView.draw, flat (City 1x)', () => {
       getContext: () => gl,
       getRenderTarget: () => null,
       setRenderTarget: vi.fn<() => void>(),
+      initRenderTarget: vi.fn<() => void>(),
+      properties: { get: () => ({}) },
       clear: vi.fn<() => void>(),
       render: vi.fn<() => void>(),
     };
@@ -667,6 +669,8 @@ describe('OutsideView.dispose (the canvas it watched)', () => {
       getContext: () => gl,
       getRenderTarget: () => null,
       setRenderTarget: vi.fn<() => void>(),
+      initRenderTarget: vi.fn<() => void>(),
+      properties: { get: () => ({}) },
       clear: vi.fn<() => void>(),
       render: vi.fn<() => void>(),
       shadowMap: { autoUpdate: true, needsUpdate: false },

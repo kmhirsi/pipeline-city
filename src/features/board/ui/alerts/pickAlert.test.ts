@@ -48,18 +48,27 @@ test('an alert about no thing of the world goes to the place that has the fix', 
   expect(billOpen.value).toBe(true);
   press('set-failed');
   expect(osOpen.value).toBe(true);
-  press('spool-full');
-  expect(shopOpen.value).toBe(true);
-  expect(shopFocus.value).toMatch(/^(?:hdd|ssd)/u);
   expect(alertWay(alertOf({ ...words, id: 'nobody-knows' }))).toBeNull();
 });
 
-test('no room for jobs asks for an OS where the OS uses one drive only', () => {
+test.each([
+  { fix: 'a bigger OS where the OS uses one drive only', tier: 1, queueSlots: 4, part: /^os2$/u },
+  { fix: 'a second drive where some slots have no room', tier: 4, queueSlots: 8, part: /^(?:hdd|ssd)/u },
+  { fix: 'a bigger OS where all its slots are in use', tier: 2, queueSlots: 16, part: /^os/u },
+  { fix: 'a faster processor where the largest OS is full', tier: 4, queueSlots: 16, part: /^cpu/u },
+])('no room for jobs asks for $fix', ({ tier, queueSlots, part }) => {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the fake stands in for the OS, with the members the shop reads
-  const os = { spec: 'os1', tier: 1, name: 'Resident OS 1.0' } as unknown as Snapshot['os'];
+  const os = {
+    spec: `os${tier}`,
+    tier,
+    name: 'An OS',
+    queueSlots,
+    config: { spoolWanted: null, spoolAuto: 16, drives: [] },
+  } as unknown as Snapshot['os'];
   snapshot.value = snap({ os });
   press('spool-full');
-  expect(shopFocus.value).toBe('os2');
+  expect(shopOpen.value).toBe(true);
+  expect(shopFocus.value).toMatch(part);
 });
 
 test('the button of a hint goes where its alert goes, and a hint with no trouble left has none', () => {
