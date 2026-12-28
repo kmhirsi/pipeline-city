@@ -28,13 +28,22 @@ interface Now {
   ram: string;
   watts: number;
   on?: boolean;
+  isIdle?: boolean;
 }
 
-const at = (tick: number, { every, ram, watts, on = true }: Now): Snapshot =>
-  snap({
+const phaseOf = ({ on = true, isIdle = false }: Now): Snapshot['phase'] => {
+  if (!on) {
+    return 'off';
+  }
+  return isIdle ? 'idle-os' : 'running-os';
+};
+
+const at = (tick: number, now: Now): Snapshot => {
+  const { every, ram, watts, on = true } = now;
+  return snap({
     baseTick: tick,
     powered: on,
-    phase: on ? 'running-os' : 'off',
+    phase: phaseOf(now),
     jobLog: log(tick, every),
     energy: { wallW: on ? watts : 0, wh: 0 },
     devices: [
@@ -42,6 +51,7 @@ const at = (tick: number, { every, ram, watts, on = true }: Now): Snapshot =>
       dev({ id: 'r', slot: 'dimm0', kind: 'ram', spec: ram, name: ram, tempC: 30 }),
     ],
   });
+};
 
 /** Runs the tracker from one tick to another, a snapshot every 7 ticks. */
 function run(t: ChangeTracker, [from, to]: readonly [number, number], now: Now): void {
@@ -82,6 +92,17 @@ describe('what a change of parts did', () => {
     expect(t.change).not.toBeNull();
     run(t, [1110, 1120], off(FAST));
     expect(t.change).toBeNull();
+  });
+
+  it('blames no part for an empty line: fewer programs count when it is as busy as before', () => {
+    const t = new ChangeTracker(),
+      thin: Now = { ...FAST, every: 30, isIdle: true };
+    run(t, [1000, 1100], SLOW);
+    run(t, [1100, 1110], off(FAST));
+    run(t, [1110, 1250], thin);
+    expect(t.change).toMatchObject({ after: null });
+    run(t, [1250, 1330], { ...thin, isIdle: false });
+    expect(t.change?.after).toMatchObject({ rate: 2 });
   });
 
   it('gives up when no program comes after the change', () => {
