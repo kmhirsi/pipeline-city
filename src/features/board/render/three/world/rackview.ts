@@ -121,7 +121,7 @@ function inside(at: number, eye: number, [low, high]: readonly [number, number])
   return end === eye || Math.abs(eye - at) < 1 ? 1 : Math.max(0.05, (end - at) / (eye - at));
 }
 
-/** The same with its eye in the room: where a wall or another rack would stop it, a wider lens brings it in. On a narrow screen (a phone held upright) that is not
+/** The same with its eye in the room: where a wall, the ceiling (it hides the room from an eye over it) or another rack would stop it, a wider lens brings it in. On a narrow screen (a phone held upright) that is not
  * enough: the eye stops at the wall, and the sides of the box are out of the picture. */
 function fromAngles(s: Scope, box: Box3, { look, open, place }: Fit): OrbitView {
   const room = eyeRoom(),
@@ -130,13 +130,17 @@ function fromAngles(s: Scope, box: Box3, { look, open, place }: Fit): OrbitView 
   let v = holding(s, box, look);
   for (let fov = look.fov + 2; fov <= WIDEST; fov += 2) {
     const e = eyeOf(v);
-    if (within(e, free) && !others.some((r) => within(e, r))) {
+    if (e.y <= room.y1 && within(e, free) && !others.some((r) => within(e, r))) {
       return v;
     }
     v = holding(s, box, { ...look, fov });
   }
   const e = eyeOf(v),
-    near = Math.min(inside(v.x, e.x, [room.x0, room.x1]), inside(v.z, e.z, [room.z0, free.z1]));
+    near = Math.min(
+      inside(v.x, e.x, [room.x0, room.x1]),
+      inside(v.y, e.y, [-Infinity, room.y1]),
+      inside(v.z, e.z, [room.z0, free.z1]),
+    );
   return { ...v, height: v.height * near };
 }
 
