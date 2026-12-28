@@ -6,6 +6,7 @@
 // (src/features/room/light.md, "What the game downloads").
 // Both are one byte a texel on the GPU (BC7 or ASTC; ETC2 on a GPU with neither), a quarter of the PNG's.
 import { encodeToKTX2 } from 'ktx2-encoder';
+import { webpOf } from './webp.mjs';
 
 /**
  * The groups whose KTX2 has half the size: the bounce of the four dimmest lamp groups, soft light with no edge in it. With all 13 at full size
@@ -20,17 +21,20 @@ const MODES = new Map([
 ]);
 
 /**
- * A group's KTX2 file from its map's bytes, as the game loads it: at half size if the group is one of `HALVED`. `keep`: the texels the
+ * A group's files as the game loads them, from its map's bytes: the exact map as a WebP, and its KTX2 at half size if the group is one of `HALVED`. `keep`: the texels the
  * receivers read (`chartTexels`).
  * @param {string} id
  * @param {{ bytes: Uint8Array; width: number; height: number; mode?: string }} map
  * @param {{ keep: Uint8Array; halve: typeof import('./halve').halve }} how
  */
-export async function gameMap(id, { bytes, mode, ...size }, { keep, halve }) {
+export async function gameMaps(id, { bytes, mode, ...size }, { keep, halve }) {
   // (an atlas with an odd side has no half: its maps stay whole, and the test of the files says if they are too large)
   const even = size.width % 2 === 0 && size.height % 2 === 0,
     map = even && HALVED.has(id) ? halve(bytes, size, keep) : { bytes, ...size };
-  return ktx2Of(map.bytes, { width: map.width, height: map.height, mode });
+  return {
+    ktx2: await ktx2Of(map.bytes, { width: map.width, height: map.height, mode }),
+    webp: await webpOf(bytes, size),
+  };
 }
 
 /**

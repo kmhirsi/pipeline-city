@@ -54,10 +54,12 @@ const uvsOf = async (base: string) => {
 const KTX2 = [0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a];
 
 describe('the bake files', () => {
-  it('each group has its PNG and its KTX2, a texture with no mips of the size of the atlas or half of it, all under 16 MB on the GPU', () => {
+  it('each group has its PNG, its WebP and its KTX2, a texture with no mips of the size of the atlas or half of it, all under 16 MB on the GPU', () => {
     let texels = 0;
     for (const g of manifest.groups) {
       expect(existsSync(`${dir}${g.file}`), `${g.file} exists`).toBe(true);
+      expect(g.webp, `${g.id}: its WebP`).toBe(`${g.id}.webp`);
+      expect(existsSync(`${dir}${g.webp}`), `${g.webp} exists`).toBe(true);
       expect(g.ktx2, `${g.id}: its KTX2`).toBe(`${g.id}.ktx2`);
       const b = readFileSync(`${dir}${g.ktx2}`),
         v = new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -93,7 +95,7 @@ describe('the bake files', () => {
   });
 });
 
-describe('loadBake: the UVs', () => {
+describe('loadBake: the UVs and the maps', () => {
   const asked: string[] = [];
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -148,5 +150,22 @@ describe('loadBake: the UVs', () => {
   it('reads the plain file when the manifest has no gzip', async () => {
     serve(head, { 'meshes.bin': bytes });
     await expect(uvsOf('/b/')).resolves.toStrictEqual([...uv]);
+  });
+
+  it("takes a map's WebP in the PNG's place, and the PNG when the WebP cannot be had", async () => {
+    vi.stubGlobal('createImageBitmap', async () => {
+      await Promise.resolve();
+      return { width: 1, height: 1 };
+    });
+    const group = { id: 'led', kind: 'lamp', file: 'led.png', webp: 'led.webp', scale: 2 },
+      m = { ...head, groups: [group] };
+    serve(m, { 'meshes.bin': bytes, 'led.webp': bytes, 'led.png': bytes });
+    const bake = await loadBake('/b/');
+    expect([...bake.maps.keys()]).toStrictEqual(['led']);
+    expect(asked).toContain('led.webp');
+    expect(asked).not.toContain('led.png');
+    serve(m, { 'meshes.bin': bytes, 'led.png': bytes });
+    await loadBake('/b/');
+    expect(asked).toContain('led.png');
   });
 });
