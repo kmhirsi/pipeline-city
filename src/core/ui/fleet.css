@@ -329,9 +329,9 @@
 /* The list of machines in the head of the Machine drawer, where their names do not fit side by side. */
 #hud .machine-pick {
   flex: none;
-  width: 6.9rem;
+  width: 6.1rem; /* ("SERVER 10" still fits in the title at its side) */
   height: 1.975rem;
-  padding: 0 0.45rem;
+  padding: 0 0.1rem 0 0.35rem;
   border: 1px solid var(--k-line-2);
   border-radius: 0;
   background: #0a0e17;

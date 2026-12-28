@@ -53,6 +53,17 @@ describe('the room in a save', () => {
     expect(savedSite(site).site?.power).toStrictEqual({ full: 70 });
   });
 
+  it('keeps the mean of any height once a rack stands, as the page shows it', () => {
+    const site = room();
+    site.racks.place('half');
+    site.power.meanW = 902;
+    const { site: saved } = savedSite(site);
+    checkSite({ site: saved });
+    const back = room();
+    restoreSite(back, saved);
+    expect(back.power.meanW).toBe(902);
+  });
+
   it('names the air conditioner only when it is not the split unit, as the old saves had it', () => {
     const site = full();
     expect(savedSite(site).site?.climate?.airCon).toStrictEqual({ on: true, targetC: 25, circuit: 'rack' });

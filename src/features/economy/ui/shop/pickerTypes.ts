@@ -103,6 +103,8 @@ export interface Stat {
   higherIsBetter: boolean;
   /** The values span orders of magnitude (network speeds): bar lengths use a log scale. */
   log?: boolean | undefined;
+  /** What the thing needs: the bar is as long as the need, also when less is better. */
+  need?: boolean | undefined;
 }
 
 /** One rung of the upgrade ladder for a kind of part. */

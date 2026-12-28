@@ -129,7 +129,7 @@ export function BuyBox({ s, specId }: { s: Snapshot; specId: string }): JSX.Elem
       <FitLine s={s} spare={spare} />
       {isSold && offer.kind !== 'isp' && <HowMany open={open} name={offer.name} />}
       {isSold ? (
-        <BuyLine s={s} offer={offer} main={spare.length === 0} />
+        <BuyLine s={s} offer={offer} main={spare.length === 0 && (fitted === 0 || open > 0)} />
       ) : (
         <Closed s={s} offer={offer} isPlan={fitted > 0 && specId.startsWith('isp')} />
       )}

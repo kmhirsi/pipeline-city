@@ -16,16 +16,9 @@ import type { Loads } from './types';
 const inRoom = ({ site: { racks } }: Business): racksTypes.RackId[] =>
   racks.list.filter((r) => r.place !== null).map((r) => r.id);
 
-/** What is plugged in, and what each thing takes now: the battery supplies last, because they pass on what hangs on them. */
-function plugged(biz: Business): Loads {
-  const { machines, site } = biz;
-  const { racks, power, climate } = site;
-  const out = noLoads(racks);
-  for (const g of machines) {
-    if (!inParts(g)) {
-      plugMachine(power, consumerOf(g), out);
-    }
-  }
+/** Plugs in what takes power beside the machines: the desk, the switches of the racks and the air conditioner. */
+export function plugRest(biz: Business, out: Loads): void {
+  const { power, climate } = biz.site;
   for (const load of deskLoads(biz)) {
     plug(power, out, { load, place: 'desk', outlet: 'room' });
   }
@@ -43,6 +36,18 @@ function plugged(biz: Business): Loads {
       outlet: circuit,
     });
   }
+}
+
+/** What is plugged in, and what each thing takes now: the battery supplies last, because they pass on what hangs on them. */
+function plugged(biz: Business): Loads {
+  const { racks, power } = biz.site;
+  const out = noLoads(racks);
+  for (const g of biz.machines) {
+    if (!inParts(g)) {
+      plugMachine(power, consumerOf(g), out);
+    }
+  }
+  plugRest(biz, out);
   return out;
 }
 

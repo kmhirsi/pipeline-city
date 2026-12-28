@@ -27,8 +27,16 @@ export function LockBadge({ lock, reason }: { lock: levelUi.LevelLock; reason?: 
   );
 }
 
-/** The button on a fitted or spare tile (or board card) that buys another copy, which goes into the inventory. */
-function MoreButton({ specId, more }: { specId: string; more: levelUi.MoreOffer | undefined }): JSX.Element | null {
+/** The button on a fitted or spare tile (or board card) that buys another copy, which goes into the inventory. `extra`: the machine in view has no place for one. */
+function MoreButton({
+  specId,
+  more,
+  extra,
+}: {
+  specId: string;
+  more: levelUi.MoreOffer | undefined;
+  extra: boolean;
+}): JSX.Element | null {
   if (!more || (more.state !== 'ready' && more.state !== 'poor')) {
     return null;
   }
@@ -40,7 +48,7 @@ function MoreButton({ specId, more }: { specId: string; more: levelUi.MoreOffer 
   return (
     <button
       type="button"
-      class="primary buy more"
+      class={`primary buy more ${extra ? 'extra' : ''}`}
       aria-label={free ? 'Take another' : `Buy another for ${cost}`}
       title={free ? 'Take another. It goes into Parts.' : `Buy another for ${cost}. It goes into Parts.`}
       onClick={() => {
@@ -65,7 +73,8 @@ export function TooDear({ price, reason }: { price: string; reason: string | und
 export function OwnedFoot({ step }: { step: LadderStep }): JSX.Element {
   const { fitted = 0, spares = 0, state, reason } = step,
     s = snapshot.value,
-    plan = s === null || spares === 0 ? null : fitPlan(s, ownOf(s, step.specId).spare),
+    own = s === null ? null : ownOf(s, step.specId),
+    plan = s === null || own === null || spares === 0 ? null : fitPlan(s, own.spare),
     // (a spare that the sim will not fit right now: the hover text says why)
     isShut = state === 'crate' && reason?.startsWith('In Parts') !== true;
   return (
@@ -75,7 +84,7 @@ export function OwnedFoot({ step }: { step: LadderStep }): JSX.Element {
         {step.goesTo === 'wall' ? 'In place' : ownWords(fitted, spares)}
       </span>
       {plan !== null && !plan.isDown && <FitButton plan={plan} kind="buy" />}
-      <MoreButton specId={step.specId} more={step.more} />
+      <MoreButton specId={step.specId} more={step.more} extra={fitted > 0 && own?.open === 0} />
     </>
   );
 }

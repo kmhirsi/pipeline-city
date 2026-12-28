@@ -41,7 +41,11 @@ const swapPlan = (s: Snapshot, parts: FitPart[], at: { spec: string; out: string
   isDown: rankOf(at.out) >= rankOf(at.spec),
 });
 
-/** Where these equal parts go: all the free places first; when there is none, one of them takes the place of the lowest other part. Null: nothing to do. */
+/** How far a part is gone: -1 a good one, 0 to 1 one that wears out, 2 a dead one. */
+const wearOf = ({ burnt, worn = -1 }: DeviceSnap): number => (burnt ? 2 : worn);
+
+/** Where these equal parts go: all the free places first; when there is none, one of them takes the place of a dead or worn part, else of the lowest other one.
+ * Null: nothing to do. */
 export function fitPlan(s: Snapshot, items: readonly InventorySnap[]): FitPlan | null {
   const queued = new Set(s.pendingSwaps.map((p) => p.invId)),
     ready = items.filter((x) => x.installable && !queued.has(x.id)),
@@ -66,11 +70,15 @@ export function fitPlan(s: Snapshot, items: readonly InventorySnap[]): FitPlan |
   const [lowest] = first.swapSlots
     .filter((x) => !taken.has(x))
     .flatMap((x) => s.devices.find((d) => d.slot === x) ?? [])
-    .filter((d) => d.spec !== first.spec || d.burnt)
-    .toSorted((a, b) => Number(b.burnt) - Number(a.burnt) || rankOf(a.spec) - rankOf(b.spec));
-  return lowest === undefined
-    ? null
-    : swapPlan(s, [{ invId: first.id, slotId: lowest.slot }], { spec: first.spec, out: lowest.spec });
+    .filter((d) => d.spec !== first.spec || wearOf(d) >= 0)
+    .toSorted((a, b) => wearOf(b) - wearOf(a) || rankOf(a.spec) - rankOf(b.spec));
+  if (lowest === undefined) {
+    return null;
+  }
+  const parts = [{ invId: first.id, slotId: lowest.slot }];
+  return wearOf(lowest) >= 0
+    ? { parts, out: lowest.burnt ? 'the dead one' : 'the worn one', isDown: false }
+    : swapPlan(s, parts, { spec: first.spec, out: lowest.spec });
 }
 
 /** The part has its place, but the server in view runs: it goes in once that is off. (A PC is switched off by the press on Fit.) */
