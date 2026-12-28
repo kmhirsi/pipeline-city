@@ -1,7 +1,7 @@
 // The HUD's inset reporter: how much of the screen the top bar and the side cards cover (the board camera frames the rest).
 
 import { useEffect } from 'preact/hooks';
-import { cornerCard, viewInset } from '../../app/hover';
+import { viewInset } from '../../app/hover';
 
 interface Inset {
   top: number;
@@ -59,7 +59,7 @@ function shelfSpace(r: Edges, screen: Screen): Shelf {
 }
 
 /** A card that stands whole in the screen's upper half (the tutorial's, docked under the cash tab): it covers nothing of the bottom. */
-const atTop = (r: DOMRect, { height }: Pick<Screen, 'height'>): boolean => r.bottom < height * 0.5;
+const atTop = (r: DOMRect, { height }: Screen): boolean => r.bottom < height * 0.5;
 
 /** Widens `next` by what a card (not the part shelf) covers. A narrow one at the top is a corner of the view, as the tabs beside it: it moves nothing. */
 export function coverCard(next: Inset, r: DOMRect, screen: Screen): void {
@@ -119,19 +119,6 @@ function publishInset(next: Inset): void {
   }
 }
 
-/** The guide's card in its corner, for the boxes that would stand under it. */
-function publishCorner({ width, height }: Screen): void {
-  const r = document.querySelector('.tut:not(.held-card)')?.getBoundingClientRect(),
-    next =
-      r && r.width > 0 && r.width < width * 0.5 && atTop(r, { height })
-        ? { x: r.left, y: r.top, w: r.width, h: r.height }
-        : null,
-    cur = cornerCard.peek();
-  if (cur?.x !== next?.x || cur?.y !== next?.y || cur?.w !== next?.w || cur?.h !== next?.h) {
-    cornerCard.value = next;
-  }
-}
-
 /** The Status overlay follows the camera by its style on every frame of a flight and covers nothing: its changes need no new measure. */
 const matters = (m: MutationRecord): boolean => !(m.target instanceof Element && m.target.closest('.st-hud') !== null);
 
@@ -148,7 +135,6 @@ function watchInsets(): () => void {
     const next: Inset = { top: measureTopBar(hud, gap), right: 0, bottom: 0, left: 0 };
     invKept = coverCards(next, screen, invKept);
     publishInset(next);
-    publishCorner(screen);
   };
   measure();
   const mo = hud

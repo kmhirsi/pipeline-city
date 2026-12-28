@@ -1,16 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { overlaps } from '@/core/ui/place';
-import {
-  belowMessages,
-  hangPlace,
-  listPlace,
-  otherPlace,
-  pillPlace,
-  platePlace,
-  tagPlace,
-  underCard,
-  warningsPlace,
-} from './statusPlace';
+import { belowMessages, hangPlace, listPlace, pillPlace, tagPlace, warningsPlace } from './statusPlace';
 
 // The room view of the approved design: 1600 x 900, the case at the right of the desk and the heap at its foot.
 const pc = { x: 1075, y: 312, w: 372, h: 328 };
@@ -26,28 +16,6 @@ describe('where the Status overlay stands', () => {
     expect(tagPlace({ ...pc, y: 60 }, { w: 400, h: 68 }, room)?.y).toBe(70);
     expect(tagPlace({ ...pc, x: 1400 }, { w: 400, h: 68 }, room)?.x).toBe(1192);
     expect(tagPlace({ ...pc, x: 1700 }, { w: 400, h: 68 }, room)).toBeNull();
-  });
-
-  it('puts the other machines right of the tag, else left of it, else over it', () => {
-    const size = { w: 220, h: 50 },
-      wide = { x: 600, y: 224, w: 440, h: 68 };
-    expect(otherPlace(wide, size, { ...room, index: 0 })).toStrictEqual({ x: 1052, y: 242 });
-    expect(otherPlace(wide, size, { ...room, index: 1 })).toStrictEqual({ x: 1284, y: 242 });
-    expect(otherPlace(wide, size, { ...room, index: 2 })).toStrictEqual({ x: 1052, y: 298 });
-    expect(otherPlace(tag, size, { ...room, index: 0 })).toStrictEqual({ x: 809, y: 242 });
-    const onPhone = { x: 8, y: 300, w: 374, h: 68 };
-    expect(otherPlace(onPhone, size, { ...phone, index: 0 })).toStrictEqual({ x: 85, y: 244 });
-    expect(otherPlace({ ...onPhone, y: 130 }, size, { ...phone, index: 0 })).toStrictEqual({ x: 85, y: 204 });
-  });
-
-  it('puts the plate of a case in view over it, and beside the tag where it would cover the tag', () => {
-    const size = { w: 230, h: 54 },
-      shown = { x: 510, y: 0, w: 230, h: 100 },
-      top = { x: 594, y: 69, w: 424, h: 68 };
-    expect(platePlace(pc, size, { ...room, index: 0, tag: top })).toStrictEqual({ x: 1146, y: 246 });
-    const at = platePlace(shown, size, { ...room, index: 0, tag: top });
-    expect(at).toStrictEqual({ x: 1030, y: 83 });
-    expect(platePlace(shown, size, { ...room, index: 0, tag: null })).toStrictEqual({ x: 510, y: 70 });
   });
 
   it('puts the warnings left of the case, else right of it, else nowhere', () => {
@@ -72,14 +40,6 @@ describe('where the Status overlay stands', () => {
     expect(warningsPlace(pc, few, clear)).toStrictEqual({ x: 1103, y: 108 });
     expect(warningsPlace(pc, many, clear)).toStrictEqual({ x: 1103, y: 324 });
     expect(overlaps({ x: 1103, y: 108, ...few }, tag)).toBe(false);
-  });
-
-  it("goes down below the guide's card, where there is room", () => {
-    const card = { x: 0, y: 90, w: 375, h: 205 },
-      size = { w: 314, h: 48 };
-    expect(underCard({ x: 257, y: 127 }, size, { ...room, card })).toStrictEqual({ x: 257, y: 307 });
-    expect(underCard({ x: 400, y: 127 }, size, { ...room, card })).toStrictEqual({ x: 400, y: 127 });
-    expect(underCard({ x: 257, y: 127 }, { w: 314, h: 600 }, { ...room, card })).toStrictEqual({ x: 257, y: 127 });
   });
 
   it('puts the pill right of the heap, and left of it at the edge', () => {

@@ -2,6 +2,8 @@
 import { computed } from '@preact/signals';
 import { viewInset } from '@/app/hover';
 import { cameraRev } from '@/app/interaction';
+import { machinesView } from '@/app/machinesView';
+import { caseOf } from '@/app/pcId';
 import { snapshot } from '@/app/store';
 import { anchorOf, atRoom, hasTarget } from '../render/board';
 import { atRack, coverOf, shareInside, stepAt } from './viewStep';
@@ -32,6 +34,14 @@ export const viewStep = computed<Step | null>(() => {
   // oxlint-disable-next-line typescript/no-unused-expressions -- read to subscribe: the step is measured again when the camera moves
   cameraRev.value;
   return stepNow();
+});
+
+/** A PC out of focus is in the picture: the player may have turned from the one in focus to the shelves behind it. */
+export const othersInSight = computed<boolean>(() => {
+  // (the beat too: a PC may come to stand while the view is still, as all do again after a change of the graphics)
+  // oxlint-disable-next-line typescript/no-unused-expressions -- read to subscribe, as above
+  [cameraRev.value, snapshot.value];
+  return machinesView.value.machines.some((m) => m.kind === 'pc' && anchorOf(caseOf(m.id))?.visible === true);
 });
 
 /** The share of the free area that the part of an object in sight fills: by its longer side (`shareInside`), or its whole face (`coverOf`). */

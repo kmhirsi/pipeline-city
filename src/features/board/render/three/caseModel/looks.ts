@@ -94,7 +94,19 @@ export function caseMats(
   return { body, inner, dark };
 }
 
-const LIGHTS = '#include <lights_fragment_begin>';
+const LIGHTS = '#include <lights_fragment_begin>',
+  LIT = '#include <lights_fragment_end>';
+
+/**
+ * A pane at a wall looks to the window: it mirrored the bright glass and the day's area light, a veil and a pale rectangle over the parts. The more it turns from the
+ * way of the PC on the desk (+z, into the dim room), the less it mirrors, down to this share of the room and none of the lamps.
+ */
+const VEIL = /* glsl */ `
+{
+  float pane = smoothstep( 0.3, 0.95, ( vec4( geometryNormal, 0.0 ) * viewMatrix ).z );
+  reflectedLight.directSpecular *= pane;
+  reflectedLight.indirectSpecular *= mix( 0.15, 1.0, pane );
+}`;
 
 /**
  * A window's glass: clear, so it adds no light of its own (a pale glass lit by a lamp hung a milky veil over the board), only its reflections
@@ -115,10 +127,12 @@ export function glassMat(tint: number): MeshStandardMaterial {
   });
   // (a point light stands for a wide soft glow, such as the RGB's spill in front of this glass: mirrored, it hung as a white ball over the board)
   m.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace(
-      LIGHTS,
-      `#define getPointLightInfo( lamp, at, light ) light = IncidentLight( vec3( 0.0 ), vec3( 0.0, 0.0, 1.0 ), false )\n${LIGHTS}`,
-    );
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        LIGHTS,
+        `#define getPointLightInfo( lamp, at, light ) light = IncidentLight( vec3( 0.0 ), vec3( 0.0, 0.0, 1.0 ), false )\n${LIGHTS}`,
+      )
+      .replace(LIT, `${LIT}\n${VEIL}`);
   };
   return m;
 }
