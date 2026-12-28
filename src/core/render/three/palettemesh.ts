@@ -1,9 +1,9 @@
 // One mesh of many, each vertex with its mesh's colour, roughness and metalness, for the palette merge (merge.ts): its parts, its lower
 // detail level, and what the meshes it took in leave behind.
-import { BufferAttribute, BufferGeometry, Matrix4, Mesh } from 'three';
+import { BufferGeometry, Matrix4, Mesh } from 'three';
 import type * as threeTypes from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { StandardMesh } from './mergeable';
+import { placedMerge } from './placedmerge';
 import { isMesh } from './shadowbounds';
 
 /**
@@ -28,28 +28,11 @@ interface Placed {
 }
 
 /** The geometry `of` each part's mesh, placed and painted, as one (unindexed, no groups). Null: they do not merge. */
-function joined(
+const joined = (
   parts: readonly Placed[],
   of: (m: StandardMesh) => threeTypes.BufferGeometry,
-): threeTypes.BufferGeometry | null {
-  // (the copies are temporary: `mergeGeometries` copies their data, so each is freed once it has merged, the null result too)
-  const temps: threeTypes.BufferGeometry[] = [];
-  const copies = parts.map(({ mesh, inMesh }) => {
-    let x = of(mesh).clone().applyMatrix4(inMesh);
-    temps.push(x);
-    if (x.index) {
-      x = x.toNonIndexed();
-      temps.push(x);
-    }
-    x.clearGroups();
-    return painted(x, mesh.material);
-  });
-  const g = mergeGeometries(copies, false);
-  for (const t of temps) {
-    t.dispose();
-  }
-  return g;
-}
+): threeTypes.BufferGeometry | null =>
+  placedMerge(parts.map(({ mesh, inMesh }) => ({ shape: of(mesh), at: inMesh, paint: mesh.material })));
 
 /** Gives `out` the shadow, order and layer flags of `from`. */
 export function copyDraw(from: threeTypes.Mesh, out: threeTypes.Mesh): void {
@@ -120,24 +103,6 @@ export function lowOf(g: threeTypes.BufferGeometry): threeTypes.BufferGeometry |
   }
   const tol = 0.02 * a.min.distanceTo(a.max) + 1e-6;
   return a.min.distanceTo(b.min) <= tol && a.max.distanceTo(b.max) <= tol ? low : undefined;
-}
-
-/** Gives each vertex of `x` the material's colour, roughness and metalness (`_pc`, `_prm`: what a palette material reads). */
-export function painted(x: threeTypes.BufferGeometry, m: threeTypes.MeshStandardMaterial): threeTypes.BufferGeometry {
-  const { color: c, roughness, metalness } = m;
-  const { count } = x.getAttribute('position'),
-    pc = new Float32Array(3 * count),
-    prm = new Float32Array(2 * count);
-  for (let i = 0; i < count; i++) {
-    pc[3 * i] = c.r;
-    pc[3 * i + 1] = c.g;
-    pc[3 * i + 2] = c.b;
-    prm[2 * i] = roughness;
-    prm[2 * i + 1] = metalness;
-  }
-  x.setAttribute('_pc', new BufferAttribute(pc, 3));
-  x.setAttribute('_prm', new BufferAttribute(prm, 2));
-  return x;
 }
 
 /** What no mesh under `root` draws with any more leaves the GPU (its fields stay for the bake's export); `drop` hears of each material. */
