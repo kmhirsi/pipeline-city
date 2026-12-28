@@ -8,7 +8,7 @@
 // goes the room shows faintly in the glass (`mirror.ts`). Another camera (the room's probe) sees the window as the sky's cube instead.
 import { Vector2 } from 'three';
 import type * as threeTypes from 'three';
-import { startPrograms, startShadowPrograms } from '@/core/render/three/compile';
+import { startPassPrograms, startPrograms, startShadowPrograms } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
 import { citySteps } from './citybuild';
 import type * as citybuildTypes from './citybuild';
@@ -261,7 +261,7 @@ export class OutsideView extends CityStill {
 
   /**
    * Starts linking the programs the view draws with (`compile.ts`): its city's and its sky's, those of its sun's shadow (drawn with the city, with
-   * the city's own lights: other keys than the room's), and with the `room` it stands in, its glass's.
+   * the city's own lights: other keys than the room's), its clouds' and its glow's, and with the `room` it stands in, its glass's.
    */
   startPrograms(r: threeTypes.WebGLRenderer, room?: threeTypes.Scene): compileTypes.Program[] {
     this.env.stand(r, this.scene);
@@ -269,6 +269,7 @@ export class OutsideView extends CityStill {
       ...startPrograms(r, this.scene, { cam: this.cam }),
       ...startShadowPrograms(r, this.scene, { cam: this.cam }),
       ...startPrograms(r, this.env.scene, { cam: this.cam }),
+      ...startPassPrograms(r, [{ clouds: this.cloud.materials, glow: this.glow.materials }]),
       ...(room ? this.glass.startPrograms(r, room) : []),
     ];
   }

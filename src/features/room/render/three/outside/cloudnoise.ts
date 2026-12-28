@@ -3,6 +3,7 @@
 import { LinearFilter, NoBlending, RepeatWrapping, ShaderMaterial, WebGL3DRenderTarget } from 'three';
 import type * as threeTypes from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { must } from '@/core/render/must';
 
 const VERT = /* glsl */ `
 varying vec2 vUv;
@@ -51,8 +52,20 @@ void main() {
   gl_FragColor = vec4(clamp((s + 1.0 - wf) / (2.0 - wf), 0.0, 1.0), w8, w16, w32);
 }`;
 
-/** The clouds' noise, `size` texels a side, drawn by `r`. The caller frees it. */
-export function cloudNoise(r: threeTypes.WebGLRenderer, size: number): WebGL3DRenderTarget {
+/** What draws the noise: its program links before the first draw (`CloudMap.materials`). */
+export const noiseMaterial = (): ShaderMaterial =>
+  new ShaderMaterial({
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+    uniforms: { slice: { value: 0 } },
+    blending: NoBlending,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+
+/** The clouds' noise, `size` texels a side, drawn by `r` with `mat` (`noiseMaterial`). The caller frees both. */
+export function cloudNoise(r: threeTypes.WebGLRenderer, size: number, mat: ShaderMaterial): WebGL3DRenderTarget {
   const target = new WebGL3DRenderTarget(size, size, size, { depthBuffer: false }),
     t = target.texture;
   t.wrapS = RepeatWrapping;
@@ -61,16 +74,7 @@ export function cloudNoise(r: threeTypes.WebGLRenderer, size: number): WebGL3DRe
   t.minFilter = LinearFilter;
   t.magFilter = LinearFilter;
   t.generateMipmaps = false;
-  const slice = { value: 0 };
-  const mat = new ShaderMaterial({
-    vertexShader: VERT,
-    fragmentShader: FRAG,
-    uniforms: { slice },
-    blending: NoBlending,
-    depthTest: false,
-    depthWrite: false,
-    toneMapped: false,
-  });
+  const slice = must(mat.uniforms['slice'], 'the noise has a slice');
   const quad = new FullScreenQuad(mat),
     was = r.getRenderTarget();
   for (let z = 0; z < size; z++) {
@@ -80,6 +84,5 @@ export function cloudNoise(r: threeTypes.WebGLRenderer, size: number): WebGL3DRe
   }
   r.setRenderTarget(was);
   quad.dispose();
-  mat.dispose();
   return target;
 }

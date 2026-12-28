@@ -7,6 +7,7 @@ import { bootStage } from '@/app/boot';
 import { standIn } from '@/app/firstSnapshot';
 import { lampsMove } from '@/app/menu/lamps';
 import { buildOpen, galleryOpen } from '@/core/ui/state';
+import { startArtPrograms } from '@/core/render/three/artprograms';
 import { linked, programDone, startPrograms, startShadowPrograms } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
 import { prime, sliceOf } from '@/core/render/three/linkwait';
@@ -133,6 +134,7 @@ export const warmStep = (w: World, now: number): boolean => {
   const linking = [
     ...startPrograms(renderer, scene, { cam: camera, fades: held.machine?.fades ?? [] }),
     ...startShadowPrograms(renderer, scene, { cam: camera }),
+    ...startArtPrograms(renderer, scene, camera),
     ...(held.room?.startPrograms(renderer, scene) ?? []),
     ...stage.post.startPrograms(renderer),
     ...stage.probe.startPrograms(renderer),

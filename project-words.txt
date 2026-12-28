@@ -1780,3 +1780,4 @@ beginnormal
 defaultnormal
 glowgain
 powerlights
+artprograms
