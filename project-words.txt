@@ -1786,3 +1786,4 @@ masspack
 massworker
 facadefirst
 endworker
+compileslices
