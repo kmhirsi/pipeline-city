@@ -65,6 +65,8 @@ export interface PickerAction {
     | 'plug'
     | 'eject'
     | 'uninstall'
+    | 'fit'
+    | 'shop'
     | 'uninstallOs'
     | 'formatDrive'
     | 'ports'
@@ -73,6 +75,11 @@ export interface PickerAction {
     | 'mendPart';
   label: string;
   keyId?: number | undefined;
+  /** `fit`: the part of Parts, and the place that it goes in. */
+  invId?: string | undefined;
+  slotId?: string | undefined;
+  /** `shop`: the kind of part, whose page opens. */
+  kind?: string | undefined;
   /** `uninstall`: the installed device to take out (`router` for the router spot). */
   deviceId?: string | undefined;
   primary?: boolean | undefined;

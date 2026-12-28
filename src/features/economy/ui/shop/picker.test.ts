@@ -125,7 +125,7 @@ describe('picker contents per id', () => {
     });
     for (const id of ['dimm0', 'dev9']) {
       expect(picker(id, s).actions).toStrictEqual([
-        expect.objectContaining({ id: 'uninstall', deviceId: 'dev9', label: 'Remove Starter RAM' }),
+        expect.objectContaining({ id: 'uninstall', deviceId: 'dev9', label: 'Take Starter RAM out' }),
       ]);
       const [first] = picker(id, s).actions;
       expect(must(first).why).toBeUndefined();

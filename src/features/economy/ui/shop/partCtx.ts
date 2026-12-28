@@ -9,6 +9,7 @@ import { filled, goesLive } from './pickerBase';
 import { boardId, caseId, WORLD_KIND } from './pickerKinds';
 import type { OsSection, PickerAction, SelectedKind } from './pickerTypes';
 import { osSection } from './osSection';
+import { shortName } from './pickerText';
 
 /** What a part card is about: the selected id, the slot, inventory item and device behind it. */
 export interface PartCtx {
@@ -106,7 +107,7 @@ function uninstallAction(c: PartCtx): PickerAction[] {
     {
       id: 'uninstall',
       deviceId: dev.id,
-      label: gone ? `Scrap ${dev.name}` : `Remove ${dev.name}`,
+      label: gone ? `Scrap ${shortName(dev.name)}` : `Take ${shortName(dev.name)} out`,
       why: uninstallWhy(c),
       ...(filled(loses) ? { ask: `${loses.charAt(0).toUpperCase()}${loses.slice(1)}. Take it out?` } : {}),
     },
@@ -130,6 +131,36 @@ function failActions({ s, kind, dev, emptySocket }: PartCtx): PickerAction[] {
   ];
 }
 
+/** How high a part stands in its kind. */
+const tierOf = (spec: string): number => getSpec(spec)?.tier ?? 0;
+
+/** The best part of Parts for this place: it goes in, or takes the place of a lower one. And the way to the shop. */
+function placeActions({ s, slot, dev, emptySocket, kind }: PartCtx): PickerAction[] {
+  if (!slot) {
+    return [];
+  }
+  const queued = new Set(s.pendingSwaps.map((p) => p.invId)),
+    [best] = s.inventory
+      .filter((x) => x.installable && !queued.has(x.id) && [...x.freeSlots, ...x.swapSlots].includes(slot.id))
+      .toSorted((a, b) => tierOf(b.spec) - tierOf(a.spec)),
+    isBetter =
+      best !== undefined && (emptySocket || dev?.burnt === true || tierOf(best.spec) > tierOf(dev?.spec ?? ''));
+  return [
+    ...(isBetter
+      ? [
+          {
+            id: 'fit',
+            label: `${emptySocket ? 'Fit' : 'Swap for'} ${shortName(best.name)}`,
+            invId: best.id,
+            slotId: slot.id,
+            primary: true,
+          } as const,
+        ]
+      : []),
+    { id: 'shop', label: 'In the shop', kind },
+  ];
+}
+
 /** The card's actions: power cycle a tripped PSU, format a drive, uninstall the OS, take the part out. */
 export function partActions(c: PartCtx): PickerAction[] {
   const { s, kind } = c;
@@ -137,7 +168,7 @@ export function partActions(c: PartCtx): PickerAction[] {
   if (kind === 'psu' && s.power.tripped) {
     actions.push({ id: 'powerCycle', label: 'Power cycle', primary: true });
   }
-  actions.push(...formatAction(c));
+  actions.push(...placeActions(c), ...formatAction(c));
   if (c.sec) {
     actions.push({
       id: 'uninstallOs',
