@@ -96,6 +96,28 @@ export function useGuideLine(line: string): void {
   }, [line]);
 }
 
+/** How long (ms) the first pay is seen before its card holds the clock. */
+const PAY_MS = 2500;
+
+/** The first key has just paid: its card waits, for it would lie over the money that flies up and the result on the monitor. */
+export function useSeesPay(step: CardStep | null): boolean {
+  const stepId = step?.id ?? null;
+  const [from, setFrom] = useState(stepId),
+    sees = from === 'watch' && stepId === 'money';
+  useEffect(() => {
+    const t = setTimeout(
+      () => {
+        setFrom(stepId);
+      },
+      sees ? PAY_MS : 0,
+    );
+    return () => {
+      clearTimeout(t);
+    };
+  }, [sees, stepId]);
+  return sees;
+}
+
 /** Step 1 stages the HUD: only the money, the menu and the dock show until the step is done (explained on the card). */
 export function useStagedHud(welcomeNow: boolean): void {
   useEffect(() => {

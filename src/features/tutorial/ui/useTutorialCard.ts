@@ -10,6 +10,7 @@ import {
   useHighlight,
   usePopupPause,
   usePraise,
+  useSeesPay,
   useStagedHud,
   useTip,
 } from './useCardEffects';
@@ -34,13 +35,17 @@ function readCard() {
   const held = step ? heldAt(step, targets) : null;
   // A card that holds the clock waits behind the menu too (the menu holds it meanwhile): nothing may cover the reason of a pause.
   const waits = holdForLevelUp || (menuFamily.value && (offer || held !== null));
-  return { s, step, guide, drag, holdForLevelUp, waits, targets, offer, held, welcome: step?.id === 'welcome' };
+  const active = Boolean(s) && Boolean(step) && !offer,
+    popup = Boolean(s) && (offer || held !== null);
+  const welcome = step?.id === 'welcome';
+  return { s, step, guide, drag, holdForLevelUp, waits, targets, offer, held, active, popup, welcome };
 }
 
 /** The state and the side effects of the tutorial card. */
 export function useTutorialCard(): TutorialView {
-  const { s, step, guide, drag, holdForLevelUp, waits, targets, offer, held, welcome } = readCard();
-  const cardActive = Boolean(s) && Boolean(step) && !offer;
+  const { s, step, guide, drag, holdForLevelUp, waits, targets, offer, held, active, popup, welcome } = readCard();
+  const seesPay = useSeesPay(step);
+  const cardActive = active && !seesPay;
   const cardRef = useRef<HTMLElement>(null);
   const dimRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -55,8 +60,8 @@ export function useTutorialCard(): TutorialView {
   useAnswerByPress(s && !waits ? (step?.id ?? null) : null);
   // The welcome and the explain-only steps hold the game as well: the player reads at their own pace.
   useGuideEnds();
-  usePopupPause((offer || held !== null) && Boolean(s));
-  if (waits || !s) {
+  usePopupPause(popup && !seesPay);
+  if (waits || seesPay || !s) {
     return HIDDEN;
   }
   if (offer) {
