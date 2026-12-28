@@ -31,6 +31,7 @@ const ALL = [
   'kame',
   'hanabi',
   'tsugi',
+  'hiroba',
   'pipeline',
 ];
 const want = ids.length > 0 ? ids : ALL;

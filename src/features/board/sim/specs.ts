@@ -4,6 +4,7 @@
 
 export type { BoardFeatures, VrmSpec } from './caseBoardSpecs';
 export {
+  ALL_PC_BOARDS,
   BOARD_TIERS,
   CASE_TIERS,
   DEEP_CHASSIS,
@@ -15,6 +16,7 @@ export {
   caseFor,
   caseMounts,
   caseTakes,
+  formOf,
   pcieLabel,
 } from './caseBoardSpecs';
 export {
@@ -24,10 +26,12 @@ export {
   fanShare,
   getSpec,
   isServerPart,
+  rivalOf,
   specList,
   specsOfKind,
   standardOfKind,
 } from './catalog';
+export { cardsAtWork } from './roomBoardSpecs';
 export { SERVER_SPECS, supplyLoss } from './serverSpecs';
 export type {
   CardSpec,

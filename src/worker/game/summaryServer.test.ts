@@ -1,4 +1,4 @@
-// What a server says of its parts and its air in the short account of a machine (summaryServer.ts).
+// What a server says of its parts, its air and its heat in the short account of a machine (summaryServer.ts).
 import { beforeEach, describe, expect, it } from 'vitest';
 import { must } from '@/core/sim/must';
 import type { Game } from './game';
@@ -40,5 +40,19 @@ describe('the care of a server', () => {
 
   it('says nothing for a PC', () => {
     expect(netRig('ssd1').machineSummary().care).toBeUndefined();
+  });
+});
+
+describe('the heat of a machine', () => {
+  it("names its hottest part and that part's limit in whole degrees", () => {
+    const heat = must(g.machineSummary().heat, 'the heat');
+    expect(['vrm', 'vrm2', ...g.board.devices.map((d) => d.id)]).toContain(heat.id);
+    expect(heat.limitC).toBeGreaterThan(heat.tempC);
+    expect(Number.isInteger(heat.tempC)).toBe(true);
+    expect(heat.tone).toBe('ok');
+  });
+
+  it('is not there while the machine is off', () => {
+    expect(bareServer().machineSummary().heat).toBeUndefined();
   });
 });

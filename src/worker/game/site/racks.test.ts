@@ -16,13 +16,23 @@ const both = (): Racks => {
 const no = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
 
 describe('the racks', () => {
-  it('come one after the other, and once each', () => {
+  it('have the kind for the name of the first one, and then a number', () => {
     const r = new Racks(depthOf);
     expect(r.add(SHORT, { rack: 'half' })).toStrictEqual(no('there is no half rack'));
-    expect(r.place('full')).toStrictEqual(no('the half rack comes first'));
-    expect(r.place('half').ok).toBe(true);
-    expect(r.place('half')).toStrictEqual(no('the half rack is already here'));
-    expect(r.place('full').ok).toBe(true);
+    expect(r.add(SHORT, { rack: 'rack3' })).toStrictEqual(no('there is no 3rd rack'));
+    r.place('full');
+    r.place('full', 'a');
+    r.place('half');
+    r.place('full', null);
+    expect(r.list.map(({ id, kind, place }) => [id, kind, place])).toStrictEqual([
+      ['full', 'full', 'c'],
+      ['rack3', 'full', 'a'],
+      ['half', 'half', 'under'],
+      ['rack4', 'full', null],
+    ]);
+    expect(r.add(DEEP, { rack: 'rack3', unit: 35 })).toMatchObject({ ok: true });
+    expect(r.serverAt(2)?.rack).toBe('rack3');
+    expect(r.add(SHORT, { rack: 'rack3', unit: 36 })).toStrictEqual(no('the 3rd rack has units 1 to 36'));
   });
 
   it('put servers at the foot and cable gear at the top', () => {
@@ -66,7 +76,7 @@ describe('the racks', () => {
     r.add(SHORT, { rack: 'half' });
     expect(r.move(1, { rack: 'half', unit: 2 })).toStrictEqual({ ok: true, unit: 2 });
     expect(r.move(1, { rack: 'full', unit: 20 })).toStrictEqual({ ok: true, unit: 20 });
-    expect(r.gear.half).toStrictEqual([]);
+    expect(r.gearOf('half')).toStrictEqual([]);
     expect(r.move(7, { rack: 'full' }).ok).toBe(false);
   });
 

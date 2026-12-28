@@ -32,11 +32,11 @@ export {
   TANK,
 } from './radiatorFrame';
 export type { Frame, RadiatorFit } from './radiatorFrame';
-export { STOCK_VANES_R, towerFanRect } from './coolerSinks';
+export { towerFanRect } from './coolerSinks';
 export { tubeRoutes } from './tubes';
 
 /** Where a round cooler's fan sits and how big it is (`visual` is the cooler spec's: `cooler-liquid` the pump, else the stock one; the tower's is `towerFanRect`). */
-export function coolerFanAt(visual: string): { x: number; y: number; r: number; blades: number } {
+function coolerFanAt(visual: string): { x: number; y: number; r: number; blades: number } {
   const [x, y] = sinks.plateCentre();
   return { x, y, ...(visual === 'cooler-liquid' ? sinks.COOLER_FANS.liquid : sinks.COOLER_FANS.stock) };
 }

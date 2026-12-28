@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD_TIERS } from '../../sim/specs';
+import { ALL_PC_BOARDS, BOARD_TIERS } from '../../sim/specs';
 import { SINK_FAN_RIM, TIER_GEO, passiveRect, IO_PORTS, ioPort } from './boardlayout';
 import * as layout from './layout';
 import { fanStubs, frontFanRects, hubHeaders, sataCablePath } from '@/features/room/render/desk/props/case';
@@ -211,7 +211,7 @@ function laneDist(x: routes.Lane, y: routes.Lane): number {
   return m;
 }
 
-describe.each(TIER_GEO.map((g) => g.tier))('board tier %i geometry', (tier) => {
+describe.each(ALL_PC_BOARDS.map((b) => b.tier))('board tier %i geometry', (tier) => {
   const spec = must(BOARD_TIERS[tier]);
   const sockets = () => {
     layout.setLayoutTier(tier);
@@ -1420,7 +1420,7 @@ describe('board ladder', () => {
   });
 });
 
-describe.each(TIER_GEO.map((g) => g.tier))('tier %i: the far board texture', (tier) => {
+describe.each(ALL_PC_BOARDS.map((b) => b.tier))('tier %i: the far board texture', (tier) => {
   function assert_covers_the_board_and_the_whole_rear_I_O_plate_wi(): void {
     layout.setLayoutTier(tier);
     const f = layout.boardBakeFrame(layout.GEO.bd, layout.GEO.io);

@@ -7,7 +7,16 @@ import { machinesView } from '../../app/machinesView';
 
 const SITE: SnapSite = {
   ...roomAccount(),
-  racks: [{ id: 'half', units: 9, depth: 400, gear: [{ id: 1, kind: 'patch', unit: 9, units: 1 }] }],
+  racks: [
+    {
+      id: 'half',
+      kind: 'half',
+      place: 'under',
+      units: 9,
+      depth: 400,
+      gear: [{ id: 1, kind: 'patch', unit: 9, units: 1 }],
+    },
+  ],
 };
 
 test('names a rack with its free units, and each device by what it does', () => {
@@ -19,7 +28,16 @@ test('says what a click does on a server: go to it, or open the one in view', ()
   const m = machineAccount({ id: 7, kind: 'server' });
   const site = {
     ...SITE,
-    racks: [{ id: 'half', units: 9, depth: 400, gear: [{ id: 1, kind: 'server', unit: 1, units: 2, machine: m.id }] }],
+    racks: [
+      {
+        id: 'half',
+        kind: 'half',
+        place: 'under',
+        units: 9,
+        depth: 400,
+        gear: [{ id: 1, kind: 'server', unit: 1, units: 2, machine: m.id }],
+      },
+    ],
   } satisfies SnapSite;
   const says = [7, 1].map((id) => {
     machinesView.value = { ...machinesView.peek(), inView: id };

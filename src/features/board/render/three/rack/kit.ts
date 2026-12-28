@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { SEG, place, post, rectBox, withLow } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { glows, mergePaletteSteps, mergeStatic } from '@/core/render/three/merge';
-import { mat } from '@/core/render/three/materials';
+import { TOUCH, mat } from '@/core/render/three/materials';
 import { isMesh } from '@/core/render/three/nodes';
 import { lowOf } from '@/core/render/three/palettemesh';
 import { whole } from '@/core/render/three/steps';
@@ -65,7 +65,7 @@ export const looks = (): Looks => ({
   dark: mat(0x05_06_08, { roughness: 0.92 }),
   pcb: mat(0x0f_2a_1f, { roughness: 0.6 }),
   header: mat(0xd6_d1_c2, { roughness: 0.6 }),
-  touch: mat(0x1f_66_78, { roughness: 0.5 }),
+  touch: mat(TOUCH, { roughness: 0.5 }),
 });
 
 /** The PC's part in its lower detail level (`lowOf`): a server shows it from behind, small, and there are many servers. */

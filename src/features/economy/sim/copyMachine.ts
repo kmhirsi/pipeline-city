@@ -156,14 +156,15 @@ export function copyMachine(g: Game): Result<{ machine: number }> {
   if (!/^(?:PC|Server) \d+$/u.test(g.name)) {
     made.name = nextName(g.name, names);
   }
-  const left = fitParts(made, gameLayout(g));
+  const left = fitParts(made, gameLayout(g)),
+    stored = made.kind === 'pc' && made.place === null;
   copyDrives(g, made);
   copySetup(g, made);
   biz.focus = made.id;
   made.pacer.show();
   made.note(
     'install',
-    `${made.name} is built like ${g.name}${left > 0 ? `: ${left} parts did not go in, they are in Parts` : ''}`,
+    `${made.name} is built like ${g.name}${left > 0 ? `: ${left} parts did not go in, they are in Parts` : ''}${stored ? '. It waits in Parts for a place in the room' : ''}`,
   );
   return { ok: true, machine: made.id };
 }

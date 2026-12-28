@@ -23,4 +23,9 @@ describe('board skins', () => {
     expect([0, 1, 2].map((i) => slotArmour(2, i))).toStrictEqual([true, false, false]);
     expect([0, 1, 2].map((i) => slotArmour(3, i))).toStrictEqual([true, true, true]);
   });
+
+  it("HIROBA's boards look like no other, and wear the armour on each slot for a big card", () => {
+    expect(SKINS).not.toContain(skinOf(6));
+    expect([0, 1, 2].map((i) => slotArmour(6, i))).toStrictEqual([true, true, false]);
+  });
 });

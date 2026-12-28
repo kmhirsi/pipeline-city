@@ -3,11 +3,14 @@
 
 import { Climate } from '../../../features/site/sim/climate';
 import { SitePower } from '../../../features/site/sim/power';
+import type { PlaceId } from './places';
 import { Racks } from './racks';
 
 interface SiteOpts {
   /** How deep the chassis of a server is, mm. */
   depthOf: (machine: number) => number;
+  /** The place of a PC, null in Parts; undefined for a machine that is no PC. */
+  pcAt?: (machine: number) => PlaceId | null | undefined;
   /** The power company has cut the wall. */
   wallCut: () => boolean;
 }
@@ -17,8 +20,8 @@ export class Site {
   readonly power: SitePower;
   readonly climate = new Climate();
 
-  constructor({ depthOf, wallCut }: SiteOpts) {
+  constructor({ depthOf, pcAt, wallCut }: SiteOpts) {
     this.racks = new Racks(depthOf);
-    this.power = new SitePower(this.racks, wallCut);
+    this.power = new SitePower(this.racks, { pcAt, wallCut });
   }
 }

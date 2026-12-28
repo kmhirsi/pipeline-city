@@ -7,6 +7,7 @@ import { AIR_ZONES, cageShade, zoneAir, zoneOf } from './airflow';
 import type * as airflowTypes from './airflow';
 import { errorProb, VRM_BURN_RATIO, VRM_HOT_STRESS, VRM_OVERLOAD } from './vrm';
 import {
+  AIR_EASE,
   CARD_FAN_AIR_MIN,
   CASE_FAN_K,
   CASE_HEAT_C_PER_W,
@@ -30,6 +31,17 @@ function bayDrives(board: boardTypes.Board): airflowTypes.BayDrive[] {
   });
 }
 
+type Air = Record<airflowTypes.AirZoneId, airflowTypes.ZoneAir>;
+
+/** The warm air of a case is a mass of its own, with the metal round it: it goes to where it settles in some ten ticks, not at once. */
+function easedAir(to: Air, from: Air): Air {
+  const ease = (z: airflowTypes.AirZoneId): airflowTypes.ZoneAir => ({
+    ...to[z],
+    riseC: from[z].riseC + (to[z].riseC - from[z].riseC) * AIR_EASE,
+  });
+  return { north: ease('north'), cards: ease('cards'), bay: ease('bay') };
+}
+
 export function caseAir(input: {
   board: boardTypes.Board;
   fans: thermalCoreTypes.FanPower;
@@ -37,12 +49,14 @@ export function caseAir(input: {
   effLive: boolean;
   /** A server's own air (`serverAir.ts`), in place of the case's fans. */
   wind?: ServerAir | null;
+  /** The air of the tick before: it warms and cools slowly (`AIR_EASE`). Absent: the air is where it settles. */
+  was?: Air;
 }): {
-  air: Record<airflowTypes.AirZoneId, airflowTypes.ZoneAir>;
+  air: Air;
   caseRiseC: number;
   airOf: (kind: specsTypes.DeviceKind) => { k: number; rise: number };
 } {
-  const air =
+  const settled =
     input.wind?.air ??
     zoneAir({
       tier: input.board.caseTier,
@@ -53,6 +67,7 @@ export function caseAir(input: {
       flowOf: input.fans.mountFlow,
       shade: cageShade(input.board.caseTier, bayDrives(input.board)),
     });
+  const air = input.was && input.fans.mounts && !input.wind ? easedAir(settled, input.was) : settled;
   const caseRiseC =
     input.fans.mounts || input.wind ? (air.north.riseC + air.bay.riseC) / 2 : CASE_HEAT_C_PER_W * input.airW;
   const meanFans = AIR_ZONES.reduce((a, z) => a + air[z].fans, 0) / AIR_ZONES.length;

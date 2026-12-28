@@ -170,7 +170,7 @@ A job declares its thread count `T` in its header (a new generator meta field `t
 
 ### What a machine costs
 
-`npm run bench:fleet` (about a minute; `-- <part of a row's name>` for one row) prints the ms of a tick for one PC at level 1, 7 and 14, two at 14, and two with six more, idle and busy. Only the work that changes something is run:
+`npm run bench:fleet` (some minutes; `-- <part of a row's name>` for one row) prints the ms of a tick for one PC at level 1, 7 and 14, two at 14, two with six more, and the fullest room (73 machines, `docs/ROOM_PLACES.md` "To simulate"), idle and busy. Only the work that changes something is run:
 
 - **A device with nothing to do rests** (`Device.resting`): the clock counts its ticks and does not call it, until the CPU writes to it (`core/sim/hw/clock.ts`). A device that is new says when it rests, or it is called at each tick.
 - **A parked core rests** until an interrupt controller changes (`IntcHub.version`, `core/sim/machineStep.ts`).

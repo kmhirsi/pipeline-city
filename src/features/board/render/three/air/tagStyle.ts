@@ -18,9 +18,6 @@ export const CSS = `
 .airtag-chip-in, .airtag-chip-out { border-radius: 50%; }
 .airtag-chip-in { background: #5fe0ff; box-shadow: 0 0 0.3rem #5fe0ff; }
 .airtag-chip-out { background: #b79cff; box-shadow: 0 0 0.3rem #b79cff; }
-.airtag-arrow { margin-left: 0.3rem; }
-.airtag-up { color: #ff7a4a; }
-.airtag-down { color: #6fd8ff; }
 .airtag-scale { display: flex; align-items: center; gap: 0.4rem; color: #cfd6ee; }
 .airtag-bar { width: 5.5rem; height: 0.45rem; border-radius: 0.25rem; background: ${thermalGradient('to right')}; }
 .airtag-bar-w { background: ${powerscale.powerGradient('to right')}; }

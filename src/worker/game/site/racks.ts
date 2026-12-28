@@ -2,23 +2,38 @@
 // actions and their prices, `rackSave.ts` the save. The units count from 1 at the foot.
 
 import type { Result } from '../types';
+import type { PlaceId } from './places';
 
-/** The half rack under the desk comes first, the full one on the back wall later; both stay. */
-export type RackId = 'half' | 'full';
+/** What a rack is: how many units it has, and how deep they are. */
+export type RackKind = 'half' | 'full';
+/** Which rack it is. The first one of a kind has the kind for its name; the next ones are `rack3`, `rack4`... */
+export type RackId = RackKind | `rack${number}`;
 
 interface RackSpec {
-  id: RackId;
   name: string;
   units: number;
   /** The deepest chassis that it takes, mm. */
   depth: number;
 }
 
-export const RACKS: Readonly<Record<RackId, RackSpec>> = {
-  half: { id: 'half', name: 'half rack', units: 9, depth: 400 },
-  full: { id: 'full', name: 'full rack', units: 36, depth: 610 },
+export const RACKS: Readonly<Record<RackKind, RackSpec>> = {
+  half: { name: 'half rack', units: 9, depth: 400 },
+  full: { name: 'full rack', units: 36, depth: 610 },
 };
-export const RACK_IDS: readonly RackId[] = ['half', 'full'];
+/** Where the first rack of each kind stands in the shop's room, and in a save that does not say it. */
+export const RACK_HOME: Readonly<Record<RackKind, PlaceId>> = { half: 'under', full: 'c' };
+
+const isKind = (x: unknown): x is RackKind => x === 'half' || x === 'full';
+export const isRackId = (x: unknown): x is RackId =>
+  isKind(x) || (typeof x === 'string' && /^rack[1-9]\d{0,5}$/u.test(x));
+
+/** What the player reads: "half rack", "full rack", "3rd rack", "4th rack". */
+export function rackName(id: RackId): string {
+  if (isKind(id)) {
+    return RACKS[id].name;
+  }
+  return id === 'rack3' ? '3rd rack' : `${id.slice(4)}th rack`;
+}
 
 export type GearKind = 'patch' | 'switch' | 'server' | 'battery' | 'blank';
 
@@ -53,6 +68,15 @@ export interface RackGear {
   fast?: true;
 }
 
+/** A rack of the player's. */
+export interface Rack {
+  id: RackId;
+  kind: RackKind;
+  /** Where it stands; null: in Parts, with all that is in it. */
+  place: PlaceId | null;
+  gear: RackGear[];
+}
+
 export interface GearPlace {
   rack: RackId;
   /** The lowest unit; absent: the first free place from the gear's usual end. */
@@ -62,32 +86,38 @@ export interface GearPlace {
 const refuse = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
 
 export class Racks {
-  /** The gear of each rack that stands in the room; a rack that is not here was not bought. */
-  readonly gear: Partial<Record<RackId, RackGear[]>> = {};
+  /** The racks that were bought, in that order. */
+  readonly stands = new Map<RackId, Rack>();
   nextId = 1;
 
   /** `depthOf`: how deep the chassis of a machine is, mm. */
   constructor(readonly depthOf: (machine: number) => number) {}
 
-  has(rack: RackId): boolean {
-    return this.gear[rack] !== undefined;
+  get list(): Rack[] {
+    return [...this.stands.values()];
   }
 
-  /** Puts an empty rack in the room. */
-  place(rack: RackId): Result {
-    if (this.has(rack)) {
-      return refuse(`the ${RACKS[rack].name} is already here`);
-    }
-    if (rack === 'full' && !this.has('half')) {
-      return refuse('the half rack comes first');
-    }
-    this.gear[rack] = [];
-    return { ok: true };
+  has(rack: RackId): boolean {
+    return this.stands.has(rack);
+  }
+
+  /** The gear of a rack: none when there is no such rack. */
+  gearOf(rack: RackId): readonly RackGear[] {
+    return this.stands.get(rack)?.gear ?? [];
+  }
+
+  /** One more rack, empty. It asks nobody if it fits there: `placeGame.ts` and the check of a save do. */
+  place(kind: RackKind, place: PlaceId | null = RACK_HOME[kind]): Rack {
+    const last = Math.max(2, ...[...this.stands.keys()].filter((id) => !isKind(id)).map((id) => Number(id.slice(4)))),
+      id: RackId = this.has(kind) ? `rack${last + 1}` : kind,
+      rack: Rack = { id, kind, place, gear: [] };
+    this.stands.set(id, rack);
+    return rack;
   }
 
   where(id: number): { rack: RackId; gear: RackGear } | null {
-    for (const rack of RACK_IDS) {
-      const gear = this.gear[rack]?.find((g) => g.id === id);
+    for (const [rack, { gear: list }] of this.stands) {
+      const gear = list.find((g) => g.id === id);
       if (gear) {
         return { rack, gear };
       }
@@ -97,8 +127,8 @@ export class Racks {
 
   /** Where a server stands, or null. */
   serverAt(machine: number): { rack: RackId; gear: RackGear } | null {
-    for (const rack of RACK_IDS) {
-      const gear = this.gear[rack]?.find((g) => g.machine === machine);
+    for (const [rack, { gear: list }] of this.stands) {
+      const gear = list.find((g) => g.machine === machine);
       if (gear) {
         return { rack, gear };
       }
@@ -108,17 +138,17 @@ export class Racks {
 
   /** What stands in a unit, or null. */
   at(rack: RackId, unit: number): RackGear | null {
-    return this.gear[rack]?.find((g) => unit >= g.unit && unit < g.unit + GEAR[g.kind].units) ?? null;
+    return this.gearOf(rack).find((g) => unit >= g.unit && unit < g.unit + GEAR[g.kind].units) ?? null;
   }
 
   add(what: { kind: GearKind; machine?: number }, place: GearPlace): Result<{ id: number; unit: number }> {
-    const list = this.gear[place.rack];
+    const rack = this.stands.get(place.rack);
     const spot = this.spot(what, place);
-    if (!spot.ok || !list) {
-      return spot.ok ? refuse(`there is no ${RACKS[place.rack].name}`) : spot;
+    if (!spot.ok || !rack) {
+      return spot.ok ? refuse(`there is no ${rackName(place.rack)}`) : spot;
     }
     const id = this.nextId++;
-    list.push({ id, unit: spot.unit, ...what });
+    rack.gear.push({ id, unit: spot.unit, ...what });
     return { ok: true, id, unit: spot.unit };
   }
 
@@ -131,8 +161,8 @@ export class Racks {
     if (!spot.ok) {
       return spot;
     }
-    this.gear[now.rack] = this.gear[now.rack]?.filter((g) => g.id !== id) ?? [];
-    this.gear[place.rack]?.push({ ...now.gear, unit: spot.unit });
+    this.take(now.rack, id);
+    this.stands.get(place.rack)?.gear.push({ ...now.gear, unit: spot.unit });
     return spot;
   }
 
@@ -144,16 +174,25 @@ export class Racks {
     if (now.gear.kind === 'server') {
       return refuse('a server stays in its rack: move it to another unit');
     }
-    this.gear[now.rack] = this.gear[now.rack]?.filter((g) => g.id !== id) ?? [];
+    this.take(now.rack, id);
     return { ok: true, kind: now.gear.kind };
+  }
+
+  private take(from: RackId, id: number): void {
+    const rack = this.stands.get(from);
+    if (rack) {
+      rack.gear = rack.gear.filter((g) => g.id !== id);
+    }
   }
 
   /** The unit where this gear can stand, or why it cannot. The gear's own units count as free: it can move by one. */
   spot(what: { id?: number; kind: GearKind; machine?: number }, { rack, unit }: GearPlace): Result<{ unit: number }> {
-    const { name, depth, units } = RACKS[rack];
-    if (!this.has(rack)) {
+    const kind = this.stands.get(rack)?.kind,
+      name = rackName(rack);
+    if (!kind) {
       return refuse(`there is no ${name}`);
     }
+    const { depth, units } = RACKS[kind];
     const deep = what.machine === undefined ? 0 : this.depthOf(what.machine);
     if (deep > depth) {
       return refuse(`this server is ${deep} mm deep: too deep for the ${name}, which takes ${depth} mm`);

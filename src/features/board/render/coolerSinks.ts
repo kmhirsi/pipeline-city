@@ -17,9 +17,9 @@ export interface CoolerSketch {
 }
 
 /** The radius of the stock cooler's ring of vanes: the fan blows down into them and the air leaves sideways at this distance. */
-export const STOCK_VANES_R = 630;
+const STOCK_VANES_R = 630;
 
-/** The round fan (or the loop's pump impeller) of the stock cooler and the loop: its blade length and count. The art and the airflow lens both read these. */
+/** The round fan (or the loop's pump impeller) of the stock cooler and the loop: its blade length and count. */
 export const COOLER_FANS = { stock: { r: 300, blades: 7 }, liquid: { r: 360, blades: 5 } } as const;
 
 /** The radius of the bezel round the stock cooler's fan. */

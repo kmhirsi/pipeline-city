@@ -3,10 +3,9 @@
 import { bootCheck, fullDrawW } from '../../board/sim';
 import type { Business } from '@/worker/game/business';
 import type { Game } from '@/worker/game/game';
-import { RACK_IDS } from '@/worker/game/site/racks';
 import type { Result } from '@/worker/game/types';
 import { CIRCUITS, ratedW } from './circuits';
-import { consumerOf } from './machines';
+import { consumerOf, inParts } from './machines';
 import { noLoads, plugMachine, sumW } from './power';
 
 /** What a machine takes in play, of what it takes flat out: a full room peaks near 0.44 (SITE.md), and a little stays free. */
@@ -14,15 +13,15 @@ const IN_PLAY = 0.5;
 
 /** The circuit that would carry more than its breaker is rated for if `next` worked too, or null. */
 function overloaded(biz: Business, next: Game): string | null {
-  const { power } = biz.site,
-    loads = noLoads();
+  const { power, racks } = biz.site,
+    loads = noLoads(racks);
   for (const g of biz.machines.filter((m) => m.powered || m === next)) {
     plugMachine(power, { ...consumerOf(g), watts: Math.max(g.wallW, fullDrawW(g.board) * IN_PLAY) }, loads);
   }
-  for (const rack of RACK_IDS) {
-    const watts = sumW(loads[rack]);
+  for (const { id } of racks.list) {
+    const watts = sumW(loads[id] ?? []);
     if (watts > 0) {
-      loads[power.batteryCircuit(rack)].push({ id: `battery.${rack}`, name: rack, kind: 'battery', watts });
+      loads[power.batteryCircuit(id)].push({ id: `battery.${id}`, name: id, kind: 'battery', watts });
     }
   }
   const over = CIRCUITS.find((c) => {
@@ -45,8 +44,8 @@ function start(biz: Business, g: Game): string | null {
 
 function startAll(biz: Business): Result {
   const stay = biz.machines
-    // (a server that waits for the power to come back starts by itself: a press would make it forget that)
-    .filter((g) => !g.powered && !biz.site.power.waiting.has(g.id))
+    // (a server that waits for the power to come back starts by itself: a press would make it forget that. A machine in Parts is not in the room.)
+    .filter((g) => !g.powered && !inParts(g) && !biz.site.power.waiting.has(g.id))
     .flatMap((g) => {
       const why = start(biz, g);
       return why === null ? [] : [{ name: g.name, why }];

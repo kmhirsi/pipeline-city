@@ -1,29 +1,35 @@
 // One tick of the room, after its machines: the breakers take what the machines drew, and all of it warms the air. It draws no random number.
 
 import type { Business } from '@/worker/game/business';
-import { RACK_IDS } from '@/worker/game/site/racks';
+import { rackName } from '@/worker/game/site/racks';
 import type * as racksTypes from '@/worker/game/site/racks';
 import { stepBattery } from './battery';
 import { CIRCUITS, continuousW, nameOfOutlet, ratedW } from './circuits';
 import { stepClimate } from './climate';
 import { FULL_W, stepFull } from './full';
 import { deskLoads, switchLoad } from './gear';
-import { consumerOf, cutDark, wakeWaiting } from './machines';
+import { consumerOf, cutDark, inParts, wakeWaiting } from './machines';
 import { noLoads, plug, plugMachine, stepWall, sumW } from './power';
 import type { Loads } from './types';
+
+/** The racks that do not wait in Parts. */
+const inRoom = ({ site: { racks } }: Business): racksTypes.RackId[] =>
+  racks.list.filter((r) => r.place !== null).map((r) => r.id);
 
 /** What is plugged in, and what each thing takes now: the battery supplies last, because they pass on what hangs on them. */
 function plugged(biz: Business): Loads {
   const { machines, site } = biz;
-  const { power, climate } = site;
-  const out = noLoads();
+  const { racks, power, climate } = site;
+  const out = noLoads(racks);
   for (const g of machines) {
-    plugMachine(power, consumerOf(g), out);
+    if (!inParts(g)) {
+      plugMachine(power, consumerOf(g), out);
+    }
   }
   for (const load of deskLoads(biz)) {
     plug(power, out, { load, place: 'desk', outlet: 'room' });
   }
-  for (const rack of RACK_IDS) {
+  for (const rack of inRoom(biz)) {
     const load = switchLoad(biz, rack);
     if (load) {
       plug(power, out, { load, place: rack, outlet: power.stripA(rack) });
@@ -51,16 +57,17 @@ function batteryTick(biz: Business, rack: racksTypes.RackId, loads: Loads): void
   }
   const circuit = power.batteryCircuit(rack);
   const was = { carried: battery.storeW < 0, shut: battery.shut };
-  const watts = sumW(loads[rack]);
+  const watts = sumW(loads[rack] ?? []);
   stepBattery(battery, { watts, wall: power.live(circuit), airC: climate.airC });
-  const name = `Battery supply, ${rack} rack`;
+  const where = rackName(rack);
+  const name = `Battery supply, ${where}`;
   loads[circuit].push({ id: `battery.${rack}`, name, kind: 'battery', watts: battery.wallW, rack });
   if (battery.storeW < 0 && !was.carried) {
-    biz.first.note('power', `the battery supply of the ${rack} rack carries ${watt(watts)}: its circuit is dark`);
+    biz.first.note('power', `the battery supply of the ${where} carries ${watt(watts)}: its circuit is dark`);
   }
   if (battery.shut && !was.shut) {
     const why = battery.charge > 0 ? `cannot carry ${watt(watts)}` : 'is empty';
-    biz.first.note('fault', `the battery supply of the ${rack} rack ${why}: what hangs on it is off`);
+    biz.first.note('fault', `the battery supply of the ${where} ${why}: what hangs on it is off`);
   }
 }
 
@@ -83,12 +90,13 @@ export function tickSite(biz: Business): void {
   const { machines, site } = biz;
   const { power, climate } = site;
   const loads = plugged(biz);
-  for (const rack of RACK_IDS) {
+  const here = inRoom(biz);
+  for (const rack of here) {
     batteryTick(biz, rack, loads);
   }
   // The compressor stands outside: what the air conditioner takes does not stay in the room. What goes into a battery comes out as heat later.
   const wallW = CIRCUITS.reduce((sum, c) => sum + sumW(loads[c.id].filter((l) => l.kind !== 'air')), 0);
-  const storeW = RACK_IDS.reduce((sum, rack) => sum + (power.battery(rack)?.storeW ?? 0), 0);
+  const storeW = here.reduce((sum, rack) => sum + (power.battery(rack)?.storeW ?? 0), 0);
   wallTick(biz, loads);
   if (stepFull(power, wallW + (climate.airCon?.drawW ?? 0), biz.baseTick)) {
     biz.first.note('power', `the room is full: ${watt(FULL_W)}, and the flat has no more to give`);

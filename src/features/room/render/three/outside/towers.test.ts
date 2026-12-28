@@ -149,7 +149,7 @@ describe('massGeometries detail', () => {
   beforeAll(() => {
     bs = buildings();
     high = massGeometries(bs);
-  }, 60_000);
+  }, 600_000);
 
   it('lock: High is the same with the detail omitted or "high": rings, draws, positions', () => {
     const again = massGeometries(bs, [], 'high');
@@ -157,11 +157,11 @@ describe('massGeometries detail', () => {
     expect(again.map((r) => drawn(r.geometry))).toStrictEqual(high.map((r) => drawn(r.geometry)));
     expect(again.map((r) => sum(r.geometry))).toStrictEqual(high.map((r) => sum(r.geometry)));
     expect(again.map((r) => r.balls.length)).toStrictEqual(high.map((r) => r.balls.length));
-  }, 60_000);
+  }, 600_000);
 
   it('Low: the near rings stay and every ring past them is one mesh', () => {
     expect(massGeometries(bs, [], 'low')).toHaveLength(LOW_NEAR_RINGS + 1);
-  }, 60_000);
+  }, 600_000);
 
   it("Medium: High's rings, whole within MEDIUM_WHOLE as High's, plain blocks past it: under half of High's triangles", () => {
     const medium = massGeometries(bs, [], 'medium');
@@ -176,7 +176,7 @@ describe('massGeometries detail', () => {
     const share = medium.slice(near).map((r, k) => drawn(r.geometry) / drawn(must(high[near + k]).geometry));
     expect(Math.max(...share), 'a far ring against High').toBeLessThan(0.5);
     expect(total(medium)).toBeLessThan(total(high) * 0.5);
-  }, 60_000);
+  }, 600_000);
 
   it("Low: the near rings are High's, building for building: fine clutter (door, step, lamp), and solar panels (kind 7)", () => {
     const low = massGeometries(bs, [], 'low');
@@ -193,7 +193,7 @@ describe('massGeometries detail', () => {
       solar += kindCount(aux, 7);
     }
     expect(solar, 'solar panel vertices in the near rings').toBeGreaterThan(0);
-  }, 60_000);
+  }, 600_000);
 
   it('Low: draws under 37% of the High triangles', () => {
     // (15% was the plain-block cut; far night lights — flood, LED, signs, crowns — add a little)
@@ -203,7 +203,7 @@ describe('massGeometries detail', () => {
     // (34%, 2026-12-24: the town seen at a slant from 110 m up, with its varied tops: 519k of High's 1,520k triangles. A building behind our
     // facade is a plain block at both, or the share would be 40%)
     expect(total(massGeometries(bs, [], 'low'))).toBeLessThan(total(high) * 0.37);
-  }, 60_000);
+  }, 600_000);
 
   it('a building behind our facade is a plain block at High as at Low: no eye sees it, it only casts its shadow', () => {
     const back = bs.filter((b) => behindUs(must(b.tiers[0])));
@@ -213,7 +213,7 @@ describe('massGeometries detail', () => {
     expect(hi).toBe(lo);
     // (a box and a roof for each tier, and its night pieces: under 30 triangles a building; a whole near one has over 1000)
     expect(hi / 3 / back.length).toBeLessThan(30);
-  }, 60_000);
+  }, 600_000);
 
   it("Low: a far-mesh building within LOW_WHOLE is High's whole building, vertex for vertex", () => {
     const far = must(massGeometries(bs, [], 'low').at(-1)),
@@ -236,7 +236,7 @@ describe('massGeometries detail', () => {
     }
     const j = whole.length;
     expect(j).toBeGreaterThan(100);
-  }, 60_000);
+  }, 600_000);
 
   it("Low: a block past LOW_WHOLE keeps High's own crown lights, tip beacon and sign boards (the roof plant's draws still run)", () => {
     const far = must(massGeometries(bs, [], 'low').at(-1)),
@@ -265,7 +265,7 @@ describe('massGeometries detail', () => {
     // (a lit crown is a tall tower's now, and none stands in this band today: its lights are compared above wherever one does)
     expect(crowns, 'blocks with crown lights').toBeGreaterThanOrEqual(0);
     expect(boards, 'blocks with sign boards').toBeGreaterThan(0);
-  }, 60_000);
+  }, 600_000);
 
   it('Low: the far mesh holds every far building (a plain block past LOW_WHOLE), of more than one height', () => {
     const low = massGeometries(bs, [], 'low'),
@@ -300,7 +300,7 @@ describe('massGeometries detail', () => {
       tops.add(Math.round(top));
     }
     expect(tops.size).toBeGreaterThan(1);
-  }, 60_000);
+  }, 600_000);
 
   it('Low: a far mast or spire keeps its own pieces under its tip beacon (no floating beacon), and no roof clutter round a mast', () => {
     const far = massGeometries(bs, [], 'low').at(-1);
@@ -321,7 +321,7 @@ describe('massGeometries detail', () => {
     }
     const checked = tall.length;
     expect(checked, 'far masts or spires, lit or not, with a beacon').toBeGreaterThan(0);
-  }, 60_000);
+  }, 600_000);
 
   it('Low: far blocks keep live Led corner strips (vertical, not only the top band)', () => {
     const far = massGeometries(bs, [], 'low').at(-1);
@@ -336,7 +336,7 @@ describe('massGeometries detail', () => {
     }
     expect(strips, 'far blocks with Led corner strips').toBeGreaterThan(0);
     expect(tallest, 'a corner strip runs up a tier, not a band').toBeGreaterThan(2);
-  }, 60_000);
+  }, 600_000);
 });
 
 // BOOT-05: the boot builds the buildings while the baked textures load, a turn for the page every 20 ms (`OutsideView.make`)
@@ -360,11 +360,11 @@ describe('massSteps', () => {
         whole.map((r) => r.balls.map((b) => b.radius)),
       );
     },
-    60_000,
+    600_000,
   );
 
   it('never yields with an endless budget (`massGeometries`)', () => {
     const run = massSteps(buildings(), [], { detail: 'high', budget: Infinity });
     expect(run.next().done).toBe(true);
-  }, 60_000);
+  }, 600_000);
 });

@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the boxes of every overlay, each in its own module */
 // The Status overlay (docs/UI.md "Status overlay"): the tag over the PC, its warnings beside the case, their marks on the parts and the list of the USB keys.
 import type { JSX } from 'preact';
 import { inView } from '@/app/machinesView';
@@ -5,6 +6,7 @@ import { KeyHeap } from '@/features/jobs/ui/KeyHeap';
 import type { Snapshot } from '@/worker/game/game';
 import { gameAlerts } from '../alerts/gameAlerts';
 import { GameBadges } from '../alerts/GameBadges';
+import { GameHeat } from '../heat/GameHeat';
 import { GamePerf } from '../perf/GamePerf';
 import { PcBoxes } from './PcBoxes';
 import { keysShow, rackInView, statusView } from './statusView';
@@ -37,6 +39,7 @@ export function StatusHud({ s }: { s: Snapshot }): JSX.Element {
         </div>
       )}
       <GamePerf feed={feed} />
+      <GameHeat />
     </>
   );
 }

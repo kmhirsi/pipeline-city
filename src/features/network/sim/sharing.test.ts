@@ -80,14 +80,14 @@ describe('the load balancer on its machine', () => {
 describe('the save', () => {
   it('keeps the program, its groups and the uplink', () => {
     const { first } = sharedRig();
-    const gear = must(first.biz.site.racks.gear.half?.[0], 'the switch');
+    const gear = must(first.biz.site.racks.gearOf('half')[0], 'the switch');
     first.buyUplink(gear.id, 'cable');
     first.setBalancing('turn');
     const s = first.toSave();
     expect(s.fleet?.balancer).toMatchObject({ machine: 2, how: 'turn', groups: { web: [2, 3] } });
     const back = Game.fromSave(structuredClone(s));
     expect(back.biz.room.balancer).toMatchObject({ owned: true, machine: 2, how: 'turn', groups: { web: [2, 3] } });
-    expect(back.biz.site.racks.gear.half?.[0]).toMatchObject({ kind: 'switch', links: 2 });
+    expect(back.biz.site.racks.gearOf('half')[0]).toMatchObject({ kind: 'switch', links: 2 });
     expect(back.toSave().fleet).toStrictEqual(s.fleet);
   });
 

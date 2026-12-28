@@ -1,6 +1,7 @@
 /* oxlint-disable unicorn/no-array-fill-with-reference-type -- Graphics.fill takes a fill style, it is not Array.fill */
 // The board drawing's quiet decoration (a tiny QR and hex patch) and its silkscreen model lines.
 
+import { MAKER } from '@/core/render/brands';
 import { brandSprite } from '@/core/render/brands/pixi';
 import { box } from '@/core/render/ink';
 import { BOARD_TIERS } from '../sim/specs';
@@ -64,14 +65,18 @@ function modelLines(sc: Scene): void {
   // the board maker's lockup (`core/render/brands`) in the silkscreen's ink, over the model line
   const mx = Math.min(1300, layout.BD.x + layout.BD.w - 1150);
   const maker = { x: mx, y: south - 290, h: 64, ink: P.silk, acc: null, align: 'left' as const, alpha: 0.8 };
-  labels.addChild(brandSprite('kitsune', maker));
+  labels.addChild(brandSprite(BOARD_TIERS[tier]?.maker ?? MAKER.board, maker));
   const name = (BOARD_TIERS[tier]?.name ?? 'BOARD').toUpperCase();
-  scene.silkText(sc, `MB-${tier + 1}000 · ${name} · ${geo.form.toUpperCase()} · REV A`, {
-    x: mx,
-    y: south - 215,
-    s: 40,
-    a: 0.8,
-  });
+  scene.silkText(
+    sc,
+    `${BOARD_TIERS[tier]?.maker ? 'HB' : 'MB'}-${tier + 1}000 · ${name} · ${geo.form.toUpperCase()} · REV A`,
+    {
+      x: mx,
+      y: south - 215,
+      s: 40,
+      a: 0.8,
+    },
+  );
 }
 
 export function drawDeco(sc: Scene): void {

@@ -46,6 +46,8 @@ import './shell.css';
 import './status.css';
 // oxlint-disable-next-line import/no-unassigned-import -- the styles of the Performance overlay (after status.css: it uses its boxes)
 import './perf.css';
+// oxlint-disable-next-line import/no-unassigned-import -- the styles of the Airflow overlay's boxes (after perf.css: it uses its tags and its card)
+import './heat.css';
 // oxlint-disable-next-line import/no-unassigned-import -- the styles of what shows with several machines (after shell.css: it uses its windows)
 import './fleet.css';
 // oxlint-disable-next-line import/no-unassigned-import -- the main menu's screens on its wall (after shell.css: their windows are the game's)

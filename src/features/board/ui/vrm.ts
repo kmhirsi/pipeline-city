@@ -1,7 +1,7 @@
 // Motherboard, VRM and heatsink readouts for the UI (docs/VRM.md, docs/UI.md). Pure: numbers come from the snapshot and
 // the spec data, no DOM, no signals. All sim numbers are placeholders, so these readouts are placeholders too.
 
-import { BOARD_TIERS, getSpec } from '../sim/specs';
+import { BOARD_TIERS, formOf, getSpec } from '../sim/specs';
 import type * as specs from '../sim/specs';
 import { currentDemand, loadRatio, ramDemand, VRM_OVERLOAD } from '../sim/vrm';
 import type { Snapshot } from '@/worker/game/game';
@@ -172,7 +172,7 @@ export function plannedBoardTier(s: Snapshot): number {
       continue;
     }
     const n = Number(i.spec.slice(5));
-    if (n > tier) {
+    if (formOf(n) > formOf(tier)) {
       tier = n;
     }
   }

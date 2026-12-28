@@ -8,7 +8,7 @@ import { lockText } from '@/worker/game/internal';
 import { levelDef, unlockLevelOf } from './levels';
 import { SECOND_PC } from './machineOffers';
 import { deliverSite, replacedBy, siteOffersFor } from '../../site/sim/siteOffers';
-import { MACHINE_PLACES } from '@/worker/game/machineKinds';
+import { SHOP_PLACES } from '@/worker/game/site/placeGame';
 import type { PurchaseSnap, Result } from '@/worker/game/types';
 
 /** The shop takes the thing of the room that a new one replaces, and pays what it pays for a spare: nothing in the sandbox. */
@@ -146,7 +146,7 @@ const roomOffers = (g: Game): PurchaseSnap[] =>
  */
 export function extraOffers(this: Game): PurchaseSnap[] {
   const out: PurchaseSnap[] = [];
-  if (this.biz.machines.filter((g) => g.kind === 'pc').length < MACHINE_PLACES.pc) {
+  if (this.biz.machines.filter((g) => g.kind === 'pc').length < SHOP_PLACES.length) {
     const price = this.cost(SECOND_PC.price);
     const { id, name, description } = SECOND_PC;
     out.push({ id, name, kind: 'pc', price, affordable: this.money >= price, description });

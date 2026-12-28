@@ -2,7 +2,7 @@
 
 import type { Snapshot } from '@/worker/game/game';
 import { fmtMoney } from '@/core/ui/logic';
-import { getSpec } from '@/features/board/sim/specs';
+import { rivalOf } from '@/features/board/sim/specs';
 import { shortName } from '../shop/pickerText';
 
 export interface LevelGoal {
@@ -53,7 +53,7 @@ const rank = (u: Unlock): number => {
 /** The most wanted items of a level, one of each kind. An item that is only planned is not promised, and a part that is a choice beside the standard line is no step. */
 const wanted = (unlocks: readonly Unlock[]): Unlock[] =>
   unlocks
-    .filter((u) => !u.planned && getSpec(u.id)?.maker === undefined)
+    .filter((u) => !u.planned && rivalOf(u.id) === undefined)
     .toSorted((a, b) => rank(a) - rank(b))
     .filter((u, i, all) => all.findIndex((x) => x.kind === u.kind) === i)
     .slice(0, NAMED);

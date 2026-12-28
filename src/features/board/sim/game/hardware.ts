@@ -1,13 +1,14 @@
 // Game feature: the installed hardware as the machine's bus sees it. Drives and their media, the GPU, NPU and TPM ports, ECC,
 // the MMU, the OS's boot port, and the memory the sticks add up to. Every export is a `Game` method (see game.ts).
 
-import { cardPowered, deviceSpec, findDevices, specOfDevice } from '..';
+import { deviceSpec, findDevices, specOfDevice } from '..';
 import type * as boardSimTypes from '..';
 import { partsOf } from '../parts';
 import { cpuShape, reachableRamBytes } from '../sockets';
 import type { HelperView } from '@/features/helper/sim/view';
 import type { GpuTarget, NpuTarget } from '@/features/jobs/sim/gen';
-import { GPU_BASE, GPU_PORTS, GPU_STRIDE, NPU_BASE, NPU_STRIDE } from '@/core/sim/memmap';
+import { cardFor, cardsAt } from './cardShare';
+import { GPU_BASE, GPU_STRIDE, NPU_BASE, NPU_STRIDE } from '@/core/sim/memmap';
 import { Disk } from '@/core/sim';
 import type * as simTypes from '@/core/sim';
 import type { Game } from '@/worker/game/game';
@@ -98,26 +99,18 @@ export function helperSnap(this: Game): HelperView | null {
   return fpu ? { kind: 'fpu', ...fpu } : null;
 }
 
-/** The first working GPU as a job generator sees it (undefined without one, or while its power lead is unplugged): `gpu.render` programs offload to it. */
-export function gpuTarget(this: Game): GpuTarget | undefined {
-  const d = this.board.devices.find((x) => x.burnt !== true && deviceSpec(x).kind === 'gpu');
-  const spec = d ? specOfDevice(d, 'gpu') : undefined;
-  const k = d ? GPU_PORTS.indexOf(d.slot) : -1;
-  if (!d || !spec?.gpu || k < 0 || !cardPowered(this.board, this.cables, d)) {
-    return undefined;
-  }
-  return { base: GPU_BASE + k * GPU_STRIDE, lanes: spec.gpu.lanes, memBytes: spec.gpu.memBytes };
+/** The graphics card that a job with this seed uses (undefined without one, or while its power lead is unplugged): `gpu.render` programs offload to it. */
+export function gpuTarget(this: Game, seed = 0): GpuTarget | undefined {
+  const c = cardFor(cardsAt(this, 'gpu'), seed),
+    gpu = c && specOfDevice(c.dev, 'gpu').gpu;
+  return gpu && { base: GPU_BASE + c.port * GPU_STRIDE, lanes: gpu.lanes, memBytes: gpu.memBytes };
 }
 
-/** The first working NPU as a job generator sees it (undefined without one, or while its power lead is unplugged). */
-export function npuTarget(this: Game): NpuTarget | undefined {
-  const d = this.board.devices.find((x) => x.burnt !== true && deviceSpec(x).kind === 'npu');
-  const spec = d ? specOfDevice(d, 'npu') : undefined;
-  const k = d ? GPU_PORTS.indexOf(d.slot) : -1;
-  if (!d || !spec?.npu || k < 0 || !cardPowered(this.board, this.cables, d)) {
-    return undefined;
-  }
-  return { base: NPU_BASE + k * NPU_STRIDE, grid: spec.npu.grid, memBytes: spec.npu.memBytes };
+/** The AI card that a job with this seed uses, in the same way. */
+export function npuTarget(this: Game, seed = 0): NpuTarget | undefined {
+  const c = cardFor(cardsAt(this, 'npu'), seed),
+    npu = c && specOfDevice(c.dev, 'npu').npu;
+  return npu && { base: NPU_BASE + c.port * NPU_STRIDE, grid: npu.grid, memBytes: npu.memBytes };
 }
 
 /** Put each working GPU on the bus in its PCIe slot (a burnt or removed card drops off). */

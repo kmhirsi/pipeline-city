@@ -295,7 +295,9 @@ describe('picker contents per id', () => {
       ['board0', 'installed'],
       ['board1', 'poor'],
       ['board2', 'level'],
+      ['board6', 'level'],
       ['board3', 'level'],
+      ['board7', 'level'],
     ]);
   });
 });

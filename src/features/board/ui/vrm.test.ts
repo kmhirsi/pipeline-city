@@ -127,11 +127,11 @@ describe('VRM zones and readout', () => {
 describe('motherboard tier cards', () => {
   it('one card per tier from the installed one up, with the state and the purchase reason', () => {
     const cards = boardCards(snap({ purchases: [...PURCHASES, ...BOARDS] }));
-    expect(cards.map((c) => c.tier)).toStrictEqual([0, 1, 2, 3]);
-    expect(cards.map((c) => c.state)).toStrictEqual(['installed', 'poor', 'blocked', 'level']);
+    expect(cards.map((c) => c.tier)).toStrictEqual([0, 1, 2, 6, 3, 7]);
+    expect(cards.map((c) => c.state)).toStrictEqual(['installed', 'poor', 'blocked', 'level', 'level', 'level']);
     expect(cards[1]).toMatchObject({ canBuy: false, reason: 'Need $150 more' });
     expect(must(cards[2]).reason).toMatch(/powered off required/u);
-    expect(must(cards[3]).reason).toMatch(/^Unlocks at Level 9/u);
+    expect(must(cards[4]).reason).toMatch(/^Unlocks at Level 9/u);
   });
 
   it('a bought board in your inventory is a spare, and a richer one is ready when affordable', () => {
@@ -159,25 +159,25 @@ describe('motherboard tier cards', () => {
     const cards = boardCards(
       snap({ boardTier: 2, board: boardSnap({ tier: 2 }), purchases: [...PURCHASES, buy('board3', 700)] }),
     );
-    expect(cards.map((c) => c.tier)).toStrictEqual([0, 1, 2, 3]);
+    expect(cards.map((c) => c.tier)).toStrictEqual([0, 1, 2, 6, 3, 7]);
     expect(must(cards[2]).state).toBe('installed');
   });
 
   it('slot counts, features and VRM strength with before and after bars', () => {
     const cards = boardCards(snap({ purchases: [...PURCHASES, ...BOARDS, buy('board3', 700)] }));
-    expect(cards.map((c) => c.totalA)).toStrictEqual([24, 36, 60, 120]);
+    expect(cards.map((c) => c.totalA)).toStrictEqual([24, 36, 60, 80, 120, 120]);
     expect(must(cards[0]).curBar).toBeCloseTo(0.2);
-    expect(must(cards[3]).optBar).toBe(1);
+    expect(must(cards[4]).optBar).toBe(1);
     expect(cards[1]).toMatchObject({ trend: 'better', deltaText: '+12 A' });
     expect(cards[0]).toMatchObject({ trend: 'same', deltaText: 'same' });
-    expect(cards.map((c) => c.ethernetMbps)).toStrictEqual([0, 100, 100, 1000]);
-    expect(cards.map((c) => c.usbPorts)).toStrictEqual([1, 2, 3, 4]);
-    expect(cards.map((c) => c.displayPorts)).toStrictEqual([1, 1, 2, 2]);
+    expect(cards.map((c) => c.ethernetMbps)).toStrictEqual([0, 100, 100, 1000, 1000, 1000]);
+    expect(cards.map((c) => c.usbPorts)).toStrictEqual([1, 2, 3, 3, 4, 4]);
+    expect(cards.map((c) => c.displayPorts)).toStrictEqual([1, 1, 2, 2, 2, 2]);
     expect(slotsOf(must(cards[0]), 'dimm')).toBe(1);
     expect(slotsOf(must(cards[0]), 'pcie')).toBe(1);
     expect(slotsOf(must(cards[2]), 'm2')).toBe(2);
-    expect(cards.map((c) => slotsOf(c, 'sata'))).toStrictEqual([2, 3, 4, 8]);
-    expect(slotsOf(must(cards[3]), 'dimm')).toBe(8);
+    expect(cards.map((c) => slotsOf(c, 'sata'))).toStrictEqual([2, 3, 4, 4, 8, 8]);
+    expect(slotsOf(must(cards[4]), 'dimm')).toBe(8);
   });
 
   it('a dead board offers the same tier as a replacement, priced, and refuses it while powered', () => {
@@ -217,7 +217,7 @@ describe('motherboard tier cards', () => {
 
   it('the board picker shows the cards, and a dead board gets a line that says what to do', () => {
     const m = must(pickerFor('board', snap({ purchases: [...PURCHASES, ...BOARDS] })));
-    expect(m.boardCards?.map((c) => c.id)).toStrictEqual(['board0', 'board1', 'board2', 'board3']);
+    expect(m.boardCards?.map((c) => c.id)).toStrictEqual(['board0', 'board1', 'board2', 'board6', 'board3', 'board7']);
     const replacement = buy('board0', 40, { affordable: true });
     const deadSnap = snap({ board: deadBoard(), purchases: [replacement] });
     const dm = must(pickerFor('board', deadSnap));

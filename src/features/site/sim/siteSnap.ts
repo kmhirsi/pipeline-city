@@ -1,7 +1,6 @@
 // What the page sees of the room's power and air (`snapTypes.ts`).
 
 import type { Business } from '@/worker/game/business';
-import { RACK_IDS } from '@/worker/game/site/racks';
 import { strain, ticksToLatch, ticksToTrip } from './breaker';
 import { CIRCUITS, continuousW, ratedW } from './circuits';
 import { FULL_W } from './full';
@@ -33,7 +32,7 @@ function circuitSnap(biz: Business, c: (typeof CIRCUITS)[number]): snap.SnapCirc
 
 export function roomSnap(biz: Business): { power: snap.SnapPower; climate: snap.SnapClimate } {
   const { power, racks } = biz.site;
-  const here = RACK_IDS.filter((id) => racks.has(id));
+  const here = [...racks.stands.keys()];
   return {
     power: {
       cut: biz.room.powerCut,

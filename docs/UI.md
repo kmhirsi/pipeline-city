@@ -289,6 +289,10 @@ A small badge at each part or socket that is at fault: amber when the machine ru
 - **When not**: under the Power, Airflow and Network overlays, while the hand carries a part or a plug, and over a message or a tutorial target. While the tutorial builds the PC (`gameAlerts.ts`), a part or a cable that is not in yet has no mark, and the list names the next one only.
 - **Cost**: the setup is worked out again only when a part, a clock or a cable changed. The marks move with the camera and not on each frame.
 
+## Airflow overlay (`features/board/ui/heat`, `heat.css`)
+
+A box at each machine says how hot it is, and in the open machine a card says what holds the heat back and what helps. `docs/render/air.md` "The boxes and the tags" has the levels, the places and the rules. The button of a box opens the shop at the part, shows the plug, or opens the room's power and air.
+
 ## Performance overlay (`features/board/ui/perf`, the model in `features/board/render/perf`, `perf.css`)
 
 What each part of the PC does now. Off by default; the `E` key or the Performance switch turns it on, in the game and in Build my PC (`performanceLens`, `app/hover.ts`). It does not dim the room.

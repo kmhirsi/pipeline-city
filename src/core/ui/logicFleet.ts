@@ -29,8 +29,10 @@ function troubleOf(m: MachineSummary, othersRun: boolean): Trouble | null {
   if (first) {
     return { m, rank: WORST.indexOf(first.kind), why: first.text };
   }
-  // (with the whole fleet off, the player has turned it off)
-  return !m.powered && othersRun && m.clients.length > 0 ? { m, rank: WORST.length, why: 'off' } : null;
+  // (with the whole fleet off, the player has turned it off; a PC in Parts is not in the room)
+  return !m.powered && m.place !== null && othersRun && m.clients.length > 0
+    ? { m, rank: WORST.length, why: 'off' }
+    : null;
 }
 
 function inTrouble(machines: readonly MachineSummary[]): Trouble[] {

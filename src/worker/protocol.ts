@@ -5,6 +5,7 @@
 
 import type { MachineSummary, Snapshot } from './game/game';
 import type { Save } from './game/save';
+import type { PlaceId } from './game/site/places';
 import type { GearKind, RackId } from './game/site/racks';
 import type { Balancing } from '../features/network/sim/balancer';
 import type { RemoteAct } from '../features/network/sim/controller';
@@ -103,6 +104,9 @@ type Command =
   | { type: 'setFeed'; supply: number; outlet: Outlet }
   | { type: 'setBatteryCircuit'; rack: RackId; circuit: CircuitId }
   | ({ type: 'setAirCon' } & AirConOrder)
+  /** The places of the room (docs/ROOM_PLACES.md): the message's PC, or a rack with all that is in it, goes to a place, or to Parts (null). Only while it is off. */
+  | { type: 'placePc'; place: PlaceId | null }
+  | { type: 'placeRack'; rack: RackId; place: PlaceId | null }
   /** The racks (docs/SERVER_RACK.md): buy gear and put it in one (the first free place without `unit`), move gear (a server only while it is off), sell it. */
   | { type: 'rackAdd'; kind: GearKind; rack: RackId; unit?: number | undefined }
   | { type: 'rackMove'; id: number; rack: RackId; unit?: number | undefined }

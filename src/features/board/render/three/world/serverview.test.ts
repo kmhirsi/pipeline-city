@@ -39,6 +39,8 @@ const SITE: SnapSite = {
   racks: [
     {
       id: 'half',
+      kind: 'half',
+      place: 'under',
       units: 9,
       depth: 400,
       gear: [

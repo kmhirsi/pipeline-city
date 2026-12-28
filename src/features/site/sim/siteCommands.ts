@@ -1,7 +1,8 @@
 // What the player does at the breaker panel, at the cords and with the remote control (SITE.md "The panel").
 
 import type { Business } from '@/worker/game/business';
-import { RACKS } from '@/worker/game/site/racks';
+import { placeSpec } from '@/worker/game/site/places';
+import { isRackId, rackName } from '@/worker/game/site/racks';
 import type * as racksTypes from '@/worker/game/site/racks';
 import type { Result } from '@/worker/game/types';
 import { ticksToLatch } from './breaker';
@@ -33,7 +34,16 @@ export function setBreaker(biz: Business, id: CircuitId, on: boolean): Result {
   return { ok: true };
 }
 
-const placeName = (place: Place): string => (place === 'desk' ? 'at the desk' : `in the ${RACKS[place].name}`);
+/** Where a thing is, for a sentence. */
+function placeName(place: Place): string {
+  if (isRackId(place)) {
+    return `in the ${rackName(place)}`;
+  }
+  if (place === 'desk') {
+    return 'at the desk';
+  }
+  return place === 'parts' ? 'in Parts' : `at its place (${placeSpec(place)?.name ?? place})`;
+}
 
 /** Why no cord reaches this outlet from here, or null. */
 function outOfReach(biz: Business, place: Place, outlet: Outlet): string | null {
@@ -74,7 +84,7 @@ export function setFeed(biz: Business, at: { machine: number; supply: number; ou
 export function setBatteryCircuit(biz: Business, rack: racksTypes.RackId, circuit: CircuitId): Result {
   const battery = biz.site.power.battery(rack);
   if (!battery) {
-    return refuse(`there is no battery supply in the ${RACKS[rack].name}`);
+    return refuse(`there is no battery supply in the ${rackName(rack)}`);
   }
   const far = outOfReach(biz, rack, circuit);
   if (far !== null) {

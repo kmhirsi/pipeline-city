@@ -6,6 +6,7 @@ import { SEG, place } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import type { CaseKind } from '@/features/room/render/shell/casedecor';
+import { formOf } from '../../../sim/specs';
 import { BR } from '../../layout/layout';
 import type * as casekit3dTypes from '../casekit3d';
 
@@ -63,6 +64,8 @@ export const JACK: Record<string, number> = {
 
 /** The USB-A tongue's colour by the board's generation: black USB 2 (Starter, Basic), blue USB 3 (Mainstream), red USB 3.2 (Enthusiast). */
 export const USB_TONGUE = [0x16_17_1b, 0x16_17_1b, 0x2a_6f_dc, 0xc8_32_3c];
+/** The one of a board: by its size. */
+export const usbTongue = (boardTier: number): number | undefined => USB_TONGUE[formOf(boardTier)];
 
 /** The rear I/O plate's extent: layout y (the board's I/O strip and a margin) and depth. Its opening in the wall is a real one's 44.5 mm deep. */
 export const plateSpan = (): casekit3dTypes.Span => ({

@@ -1,5 +1,5 @@
-// A server's own parts as the Gallery and the shop's pictures list them, after the PC's of the same kind (shopdata.ts `galleryGroups`).
-import { SERVER_SPECS } from '@/features/board/sim/specs';
+// A server's own parts as the Gallery and the shop's pictures list them, after the PC's of the same kind (shopdata.ts `galleryGroups`), and the boards of both.
+import { ALL_PC_BOARDS, SERVER_SPECS, formOf } from '@/features/board/sim/specs';
 import { SERVER_BOARDS } from '@/features/board/sim/serverTakes';
 
 /** One tile: the part's id, its name, a word for what it is. */
@@ -19,5 +19,8 @@ export const serverItems = (kind: string): ServerItem[] =>
     tier: s.tier,
   }));
 
-export const serverBoardItems = (): ServerItem[] =>
-  SERVER_BOARDS.map((b) => ({ id: `board${b.tier}`, name: b.name, note: 'server board', tier: b.tier }));
+/** Every board: the PC's by size (one of another maker shows the tier of its size), then the server's. */
+export const boardItems = (): ServerItem[] => [
+  ...ALL_PC_BOARDS.map(({ tier, name }) => ({ id: `board${tier}`, name, note: 'motherboard', tier: formOf(tier) })),
+  ...SERVER_BOARDS.map(({ tier, name }) => ({ id: `board${tier}`, name, note: 'server board', tier })),
+];

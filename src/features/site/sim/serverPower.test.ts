@@ -122,7 +122,8 @@ describe('the battery supply of a rack', () => {
     setBreaker(g.biz, 'room', false);
     ticks(g, 1);
     expect(g.powered).toBe(true);
-    expect(g.rackRemove(must(g.biz.site.racks.gear.half?.[0], 'the battery').id).ok).toBe(true);
+    const battery = must(g.biz.site.racks.gearOf('half')[0], 'the battery');
+    expect(g.rackRemove(battery.id).ok).toBe(true);
     ticks(g, 2);
     expect(g.powered).toBe(false);
     setBreaker(g.biz, 'room', true);

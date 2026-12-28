@@ -48,8 +48,8 @@ export function plugKey(this: Game, keyId: number): Result<{ key: number }> {
       row: JOB_ROW,
       scale: key.scale,
       hosted: true,
-      gpu: this.gpuTarget(),
-      npu: this.npuTarget(),
+      gpu: this.gpuTarget(key.seed),
+      npu: this.npuTarget(key.seed),
       fpu: this.fpuFitted(),
     }));
   } catch (error) {

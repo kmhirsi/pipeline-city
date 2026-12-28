@@ -4,6 +4,7 @@ import type * as threeTypes from 'three';
 import { SEG, drum, paint, rectBox, softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { PRINTED } from '../furniture/walls';
+import { MAIN_SWITCH } from '../palette';
 import { BREAKERS, along } from './plan';
 
 /** The breakers in the window: how many, one's width. */
@@ -14,7 +15,7 @@ const N = 12,
 function breakers(g: Group, [x, y, z]: readonly [number, number, number]): void {
   const body = mat(0xd6_d1_c2, { roughness: 0.6 }),
     lever = mat(0x13_15_18, { roughness: 0.5 }),
-    main = mat(0xb8_43_2c, { roughness: 0.5 });
+    main = mat(MAIN_SWITCH, { roughness: 0.5 });
   for (let k = 0; k < N; k++) {
     const at = { x: x + k * WIDE, y, w: WIDE - 26, h: 1300 };
     g.add(rectBox(at, z, z + 60, body));

@@ -1,0 +1,315 @@
+/* The boxes and the tags of the Airflow overlay (features/board/ui/heat; docs/render/air.md "The boxes and the tags"). They are the Status overlay's box and the
+   Performance overlay's tags and card (`status.css`, `perf.css`), with a thermometer and the tone of the heat. */
+
+.ht-hud {
+  --tone: var(--k-ink-2);
+}
+
+/* (`off`: the machine does not run) */
+.ht-hud [data-tone='ok'] {
+  --tone: var(--c-ok);
+}
+
+.ht-hud [data-tone='warn'] {
+  --tone: var(--c-warn);
+}
+
+.ht-hud [data-tone='bad'] {
+  --tone: var(--c-bad);
+}
+
+.ht-hud [data-tone='off'] {
+  --tone: var(--k-ink-3);
+}
+
+/* ---------- The box of a machine ---------- */
+
+.ht-ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  color: var(--tone);
+}
+
+.ht-small {
+  color: var(--tone);
+}
+
+/* A cool machine is quiet: its word alone has the colour. */
+.ht-hud [data-tone='ok'] > .ht-ico,
+.ht-hud [data-tone='ok'] > .ht-small {
+  color: var(--k-ink-2);
+}
+
+.st-rate.ht-rate {
+  width: 12rem;
+}
+
+.st-num.ht-num {
+  gap: 0.55rem;
+  align-items: baseline;
+}
+
+.ht-of {
+  color: var(--k-ink-2);
+  font: 400 0.93rem / 1.2 var(--f-sans);
+}
+
+.st-note.ht-note {
+  display: flex;
+  gap: 0.4rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  overflow: visible;
+  margin-top: 0.5rem;
+  padding: 0.55rem 0 0.1rem 0.4rem;
+  color: var(--k-ink);
+  font-size: 1.07rem;
+}
+
+.st-note.ht-status {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.st-hud .ht-fix {
+  display: inline-flex;
+  flex: none;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  height: 2.1rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--k-cyan-line);
+  color: var(--k-cyan);
+  background: var(--k-cyan-bg);
+  font: 600 1.07rem / 1 var(--f-cond);
+  white-space: nowrap;
+  pointer-events: auto;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.5rem), calc(100% - 0.5rem) 100%, 0 100%);
+}
+
+.st-hud .ht-fix:focus-visible,
+.st-hud .ht-fix:hover:not(:disabled) {
+  color: var(--k-cyan-ink);
+  background: var(--k-cyan);
+}
+
+.st-hud .ht-fix.wide {
+  width: 100%;
+  height: 2.5rem;
+  margin-top: 0.8rem;
+}
+
+.ht-go {
+  display: inline-flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.ht-price {
+  font: 500 1rem / 1 var(--f-mono);
+}
+
+.st-hud .ht-plate {
+  gap: 0.8rem;
+}
+
+.ht-plate > .st-state {
+  flex: 1;
+}
+
+.ht-who {
+  color: var(--k-ink);
+  font: 600 1.07rem / 1 var(--f-cond);
+}
+
+/* ---------- The tags of the parts ---------- */
+
+.st-hud .pf-pill.chip.ht-tag,
+.st-hud .pf-pill.chip.ht-chip {
+  gap: 0.3rem;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  color: var(--k-ink-2);
+}
+
+.st-hud .pf-pill.chip.ht-chip {
+  gap: 0.5rem;
+}
+
+.ht-tag > .pf-count,
+.ht-chip > .pf-num {
+  font-size: 1rem;
+}
+
+.st-hud .pf-pill.slow.ht-tag {
+  --cl: var(--tone);
+  --frame: var(--tone);
+
+  color: var(--tone);
+}
+
+.ht-tag.slow > .pf-num {
+  color: var(--tone);
+}
+
+.st-hud .ht-line {
+  background: var(--tone);
+}
+
+.st-hud .ht-line[data-tone='ok'],
+.st-hud .ht-ring[data-tone='ok'] {
+  --tone: var(--k-ink-2);
+}
+
+.st-hud .ht-ring {
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 0.1rem solid var(--tone);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* The two ends of the colours (the bar has the renderer's palette, `core/render/thermal`). */
+.ht-scale {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0;
+  padding: 0.15rem 0.5rem;
+  color: var(--k-ink);
+  background: rgb(4 6 15 / 78%);
+  font: 500 0.93rem / 1.2 var(--f-mono);
+}
+
+.st-at.ht-scale {
+  pointer-events: none;
+}
+
+.ht-colours {
+  width: 5.5rem;
+  height: 0.45rem;
+  background: linear-gradient(to right, #2f6bff, #7a3df0, #d3306e, #ff5a24, #ffa51f, #ffe45a, #fff8e0);
+}
+
+/* ---------- The card ---------- */
+
+.st-hud .pf-card.ht-card {
+  width: min(25rem, 100vw - 1rem);
+}
+
+.st-hud .pf-card.ht-card.tip {
+  width: min(21rem, 100vw - 1rem);
+}
+
+.st-hud .pf-card.ht-card.slow {
+  --cl: var(--tone);
+  --frame: var(--tone);
+}
+
+.ht-card > .pf-top > svg {
+  align-self: center;
+  color: var(--tone);
+}
+
+.ht-card[data-tone='ok'] > .pf-top > svg {
+  color: var(--k-ink-2);
+}
+
+.ht-card .pf-time li {
+  grid-template-columns: 10.4rem minmax(0, 1fr) 2.6rem;
+}
+
+.ht-card[data-tone='bad'] .pf-time li.slow {
+  color: var(--c-bad);
+}
+
+.ht-card[data-tone='bad'] .slow > .pf-bar > span {
+  background: var(--c-bad);
+}
+
+.pf-card .ht-why {
+  margin-top: 0.8rem;
+}
+
+.ht-plot {
+  display: block;
+  width: 100%;
+  margin-top: 0.8rem;
+}
+
+.ht-plot text {
+  fill: var(--k-ink-2);
+  font-family: var(--f-sans);
+}
+
+.ht-plot .n {
+  font-family: var(--f-mono);
+}
+
+.ht-plot .limit {
+  fill: var(--c-warn);
+}
+
+.ht-plot path {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.ht-grid {
+  stroke: rgb(130 150 195 / 20%);
+}
+
+.ht-limit {
+  stroke: var(--c-warn);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.ht-l.part > path {
+  stroke: var(--k-ink);
+  stroke-width: 2;
+}
+
+.ht-l.part > text {
+  fill: var(--k-ink);
+}
+
+.ht-l.water > path {
+  stroke: #8fa3d6;
+  stroke-width: 4;
+}
+
+.ht-l.water > text {
+  fill: #8fa3d6;
+}
+
+.ht-l.air > path {
+  stroke: #7886aa;
+  stroke-width: 1.5;
+}
+
+/* A phone has no room for the plot: the card at the bottom keeps the number, the reason and the button. */
+@media (width <= 48em) {
+  .ht-card.card > .ht-plot,
+  .ht-card.card > .pf-head,
+  .ht-card.card > .pf-time {
+    display: none;
+  }
+
+  .st-tag.ht-box {
+    gap: 0 0.5rem;
+  }
+
+  .st-rate.ht-rate {
+    width: auto;
+  }
+
+  .st-note.ht-note {
+    flex-wrap: wrap;
+  }
+}
