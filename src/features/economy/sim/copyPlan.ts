@@ -4,6 +4,7 @@
 import { SERVER_BOARD, caseFor } from '../../board/sim/specs';
 import type { BuildLayout } from '../../board/sim/buildspecs';
 import type { PurchaseSnap } from '@/worker/game/types';
+import { sellValue } from './economyCatalog';
 import { RACK_OFFERS, SECOND_PC } from './machineOffers';
 
 /** The two fans that hang in the case of every new PC (`Game.hangFans`). */
@@ -27,6 +28,9 @@ export interface CopyPlan {
   /** What the shop sells the bare machine as; null: it sells none now. */
   offer: PurchaseSnap | null;
   lines: CopyLine[];
+  /** The parts of its kit that the copy has no use for: the shop takes them back, for what "Sell" gives. */
+  back: { specs: string[]; value: number };
+  /** What is paid: the machine and the bought parts, less what goes back. */
   total: number;
   /** Why the copy cannot be bought now, or null. */
   why: string | null;
@@ -87,6 +91,14 @@ function lineOf(spec: string, count: number, { brings, parts, sale }: LineStock)
   };
 }
 
+/** What comes with the machine and is not in the copy. In the sandbox all is free, and nothing is paid for it. */
+function backOf(brings: readonly string[], specs: readonly string[], free: boolean): CopyPlan['back'] {
+  const over = [...new Set(brings)].flatMap((spec) =>
+    Array.from({ length: Math.max(0, countOf(brings, spec) - countOf(specs, spec)) }, () => spec),
+  );
+  return { specs: over, value: free ? 0 : over.reduce((sum, spec) => sum + sellValue(spec), 0) };
+}
+
 const dollars = (n: number): string => `$${n.toLocaleString('en-US')}`;
 
 /** Why the shop does not sell the bare machine now, or null. */
@@ -118,8 +130,15 @@ export function planCopy({ layout, purchases, parts, money }: Stock): CopyPlan {
     // (the chassis of a server is not sold alone: it comes with the server, and needs no line)
     lines = all.filter(({ line, sold }) => sold || line.buy > 0).map(({ line }) => line),
     missing = all.find(({ line, sold }) => !sold && line.buy > 0)?.line,
-    total = (offer?.price ?? 0) + lines.reduce((sum, l) => sum + l.price, 0),
+    back = backOf(bare?.brings ?? [], specs, offer?.price === 0),
+    total = (offer?.price ?? 0) + lines.reduce((sum, l) => sum + l.price, 0) - back.value,
     poor = money < total ? `it costs ${dollars(total)}, and you have ${dollars(money)}` : null,
     notSold = missing ? `the shop does not sell ${missing.name}` : null;
-  return { offer: offer ?? null, lines, total, why: noMachine(layout, offer) ?? notSold ?? lockWords(lines) ?? poor };
+  return {
+    offer: offer ?? null,
+    lines,
+    back,
+    total,
+    why: noMachine(layout, offer) ?? notSold ?? lockWords(lines) ?? poor,
+  };
 }
