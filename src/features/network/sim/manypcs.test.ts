@@ -6,6 +6,7 @@ import { fitOut } from '@/worker/game/fleet.testkit';
 import { Game } from '@/worker/game/game';
 import type { PlaceId, ShelfId } from '@/worker/game/site/places';
 import { netRig } from '@/worker/game/testkit';
+import { machineAlerts } from '../../board/sim/alerts/alerts';
 import { ECONOMY } from '../../economy/sim/economy';
 import { cabling, jackFault } from './cabling';
 import { switchText, wayMbps, wayTo } from './switches';
@@ -68,6 +69,9 @@ describe('more PCs than jacks', () => {
       reason: 'the router has no free jack: a small switch on a shelf has one for each PC',
     });
     expect(JSON.stringify(last.machineSummary().warnings)).toContain('no free jack');
+    expect(machineAlerts(last.snapshot())).toContainEqual(
+      expect.objectContaining({ id: 'no-jack', fix: 'Buy a small switch for a shelf.' }),
+    );
   });
 
   it('a small switch takes one jack and gives seven', () => {

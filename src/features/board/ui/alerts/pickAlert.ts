@@ -5,7 +5,10 @@ import { snapshot } from '@/app/store';
 import { openMachine, openShopAt, osOpen } from '@/core/ui/state';
 import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
 import { ladderFor, nextUpgrade } from '@/features/economy/ui/shop/pickerLadder';
+import { openLaptop } from '@/features/business/ui/laptopState';
+import { SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import type { Snapshot } from '@/worker/game/game';
+import { atServer } from '../../sim/alerts/facts';
 import type { Alert } from '../../sim/alerts/types';
 
 /** The id the card is about; null when the alert is about no thing of the world. */
@@ -41,6 +44,16 @@ const PLACES: Record<string, (s: Snapshot) => void> = {
   'memory-full': shopFor('ram', 'dimm0'),
   'link-down': () => {
     networkLens.value = true;
+  },
+  // (a server hangs on the switch of its rack, a PC on the small one that the shop has as soon as it is of use)
+  'no-jack': (s) => {
+    if (atServer(s)) {
+      openLaptop('servers');
+    } else if (s.purchases.some((p) => p.id === SMALL_SWITCH_OFFER.id)) {
+      openShopAt(SMALL_SWITCH_OFFER.id);
+    } else {
+      networkLens.value = true;
+    }
   },
   'power-cut': () => {
     openMachine('power');
