@@ -14,7 +14,7 @@ import type * as buildTypes from './build';
 import { boardOf, changeOf, few, hosesCome } from './change';
 import { arrive, callOff, landed, leave, moving, stepMoves } from './partplay';
 import { changePrograms, leavePrograms } from './links';
-import { placeOf } from './places';
+import { spotFor } from './places';
 import type { Core } from './world';
 
 type Snap = ReturnType<typeof buildTypes.current>;
@@ -46,7 +46,7 @@ function newMachine(c: Core, { s, room }: To, play: Play): void {
   }
   held.next?.m.dispose();
   held.next = null;
-  const m = new Machine3D(s, room.geo, { q: stage.bakes, chips: live.chips, bench: placeOf(held.focus) });
+  const m = new Machine3D(s, room.geo, { q: stage.bakes, chips: live.chips, spot: spotFor(held, held.focus) });
   m.setLights(room.liveLights); // (the RGB's lights by the lamp cap, before its programs link)
   if (!held.machine || !held.warmed) {
     put(c, m, null);

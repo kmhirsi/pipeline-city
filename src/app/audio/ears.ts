@@ -1,10 +1,9 @@
 // How far the eye is from what hums in the room: the racks' render code says it (`world/rackears.ts`), and the servers' fans and the air conditioner sound from there
 // (`rackAmbience.ts`). As with the contacts, a report names no sound, and with no listener it does nothing.
 
-/** Metres from the eye to each of them; null: it does not stand in the room. */
+/** Metres from the eye to each of them. `racks`: the racks that stand in the room, by their ids; null: the air conditioner does not hang there. */
 export interface Ears {
-  half: number | null;
-  full: number | null;
+  racks: Readonly<Record<string, number>>;
   cooler: number | null;
 }
 

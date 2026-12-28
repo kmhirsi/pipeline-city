@@ -19,6 +19,16 @@ const cpu = (id: string) => must(CPUS.find((s) => s.id === id));
 /** The nerd description of spec `id`. */
 const nerdOf = (id: string) => describeSpec(must(getSpec(id))).nerd;
 
+/** The plain description of spec `id`. */
+const plainOf = (id: string) => describeSpec(must(getSpec(id))).plain;
+
+describe('a part that adds no speed', () => {
+  it('says what it is for', () => {
+    expect(plainOf('ram4')).toMatch(/^It saves a slot, not time/u);
+    expect(plainOf('raid2')).toMatch(/^For storage contracts: .* pays 50% more/u);
+  });
+});
+
 describe('CPU descriptions', () => {
   it('every CPU says what its engine is and what it has', () => {
     for (const s of CPUS) {

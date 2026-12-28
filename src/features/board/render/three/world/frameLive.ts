@@ -12,6 +12,7 @@ import { besideLod, placeStep } from './beside';
 import { roomStep } from './frameRoom';
 import { atMachine } from './machineview';
 import { rackMoves, rackStep } from './racks';
+import { shelvesFollow } from './shelves';
 import { lensRoom, spotOf } from './pcs';
 import type { Graphics, Snapshot } from './types';
 import type { World } from './world';
@@ -72,6 +73,7 @@ export const liveStep = (w: World, p: Step): ReturnType<typeof roomStep> => {
     hour = roomStep(w, p);
   rackMoves(w, Math.min(0.1, p.dt));
   rackStep(w, w.clock.air / 1000, step);
+  shelvesFollow(w);
   airconStep(w, w.clock.air / 1000);
   return hour;
 };

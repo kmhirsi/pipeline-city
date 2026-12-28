@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { machinesView, NO_MACHINES } from '@/app/machinesView';
 import { snapshot } from '@/app/store';
+import { must } from '@/core/render/must';
 import { LAYOUT_CASE, LAYOUT_TIER, setLayoutTier } from '../../layout/layout';
 import { lampStep } from './pclamps';
 import { glowStep } from './stillglow';
@@ -48,8 +49,9 @@ describe('a change of focus', () => {
     snapshot.value = s2;
     view(2);
     followFocus(c);
-    expect(c.held.other).toMatchObject({ id: 1, s, chips: dies.one });
-    expect(c.held.other?.m).toBe(one);
+    expect(c.held.others).toHaveLength(1);
+    expect(c.held.others[0]).toMatchObject({ id: 1, s, chips: dies.one });
+    expect(c.held.others[0]?.m).toBe(one);
     expect(one.quiet).toBe(true);
     expect(calls.one.closeDoor).toHaveBeenCalledOnce();
     expect(dies.one.rest).toHaveBeenCalledOnce();
@@ -63,7 +65,7 @@ describe('a change of focus', () => {
     snapshot.value = s;
     view(1);
     followFocus(c);
-    expect([c.held.machine, c.held.other?.m]).toStrictEqual([one, two]);
+    expect([c.held.machine, c.held.others[0]?.m]).toStrictEqual([one, two]);
     expect(tiers()).toStrictEqual([2, 2]);
     expect(calls.one.dispose).not.toHaveBeenCalled();
     expect(calls.two.dispose).not.toHaveBeenCalled();
@@ -100,10 +102,10 @@ describe('the pair of lights', () => {
 
 describe('the glow of the PC without the lights', () => {
   it('hangs in that PC only, and goes down and comes up with the pair', () => {
-    const { c, one, two, s2 } = twoPcs(),
-      { glow } = c.held;
+    const { c, one, two, s2 } = twoPcs();
     c.held.lamps = one;
     glowStep(c.held);
+    const glow = must(c.held.glows[0], 'a sheet');
     const still = glow.material.opacity;
     expect([glow.parent, still > 0]).toStrictEqual([two.root, true]);
     snapshot.value = s2;

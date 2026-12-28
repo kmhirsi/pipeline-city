@@ -4,7 +4,7 @@ import { flyToCase } from './flights';
 import { atMachine } from './machineview';
 import { spotOf } from './pcs';
 import { rackAsked } from './rackids';
-import { serversOf } from './rackseen';
+import { serversIn } from './rackstand';
 import { flyToRack } from './rackview';
 import { flyToSight } from './serversights';
 import { openedLate, serverInView } from './serverview';
@@ -66,12 +66,11 @@ export function openThere(s: Pick<World, 'clock'> & Scope): void {
 /** Behind the main menu: the inside of the server that Continue goes to is built in the frames before the eye moves. */
 export function buildAhead({ cam, held: { racks } }: Scope, dt: number): void {
   const m = cam.menu ? machinesView.peek().machines.find(({ id }) => id === opensAt.peek()) : undefined,
-    which = m?.rack?.id === 'full' ? 'full' : 'half',
-    rack = m?.rack?.id === which ? racks[which] : null,
-    server = rack?.servers[serversOf(racks, which).findIndex((g) => g.machine === m?.id)];
-  if (rack && server) {
+    s = m?.rack && racks.stands.get(m.rack.id),
+    server = s?.rack.servers[serversIn(s).findIndex((g) => g.machine === m?.id)];
+  if (s && server) {
     server.reached = true;
-    rack.frame(dt);
+    s.rack.frame(dt);
   }
 }
 

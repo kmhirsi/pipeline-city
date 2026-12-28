@@ -14,7 +14,7 @@ The room is 541 × 374 × 250 cm. World units: 187 a cm; x to the east, z out of
 | `bench`            | 1 PC                                         | `PC2_SPOT`, as today                               |                                               |
 | `under`            | 1 half rack, or 1 Mini or Micro tower        | `RACK_SPOT`, under the desk's east end             | drawer unit, backpack                         |
 | bays `a`, `b`, `c` | 1 full rack, **or** a shelf for 3 PCs        | the back wall, middle at x −19,500, −4,000, 11,500 | `b`, `c`: the picture, the cabinet, its plant |
-| bays `d`, `e`      | a shelf for 2 PCs, under the air conditioner | the back wall, middle at x 27,500, 42,625          | `d`: the picture, the cabinet, its plant      |
+| bays `d`, `e`      | a shelf for 2 PCs, under the air conditioner | the back wall, middle at x 27,350, 42,250          | `d`: the picture, the cabinet, its plant      |
 | `w`                | a shelf for 3 PCs                            | the west wall, z 25,900 to 40,500                  | the fig                                       |
 
 - **The foot of each shelf** (`a-low` … `e-low`, `w-low`) takes a PC or a half rack. The half rack rolls out for its rear, as it does under the desk.
@@ -112,7 +112,7 @@ interface PlaceSpec {
 
 ### Racks
 
-`RackId` is the kind and the name in one (`'half' | 'full'`). It becomes a plain id, with the kind beside it: `Racks.stands: Map<RackId, Rack>`, a `Rack` with `kind`, `place` and `gear`. The first rack of each kind keeps the ids `half` and `full`, so the saves, the camera's ids (`rack.half`, `rack.full.u12`), the battery loads and the tutorial go on. The next ones are `rack3`, `rack4`, and `rackName(id)` calls them "3rd rack", "4th rack". The 3D has its own `RackId` with the first two only: it does not draw the others before step 5, and it draws the first two at their old places.
+`RackId` is the kind and the name in one (`'half' | 'full'`). It becomes a plain id, with the kind beside it: `Racks.stands: Map<RackId, Rack>`, a `Rack` with `kind`, `place` and `gear`. The first rack of each kind keeps the ids `half` and `full`, so the saves, the camera's ids (`rack.half`, `rack.full.u12`), the battery loads and the tutorial go on. The next ones are `rack3`, `rack4`, and `rackName(id)` calls them "3rd rack", "4th rack". The 3D uses the same ids and draws every rack at its place.
 
 ### The save
 
@@ -138,6 +138,13 @@ Found by a search for the names, not by a build. All paths from `src/`.
 | Pages, sound | `app/audio/rackAmbience.ts`, `core/ui/logicRack.ts`, `features/board/ui/viewStepNow.ts`, `features/business/ui/servers/{RackPicture,serversModel,serversState}`, `features/economy/ui/shop/{PcOffer,RackOffer,PickerRung}.tsx`, `features/tutorial/ui/{secondPc,rackGuide}.ts` |
 
 **A PC has no turn today.** `placeOf` gives an offset only. The live layers, the hands and the overlays work in the machine's own space (`stage.place`, `stage.near`). They must take a turned machine. This is the largest risk in the 3D part, so it is a step of its own (step 3).
+
+**Built (step 3, 2026-12-28).** `spots.ts` has a row for each place, and each machine has a `Stand` (`core/render/three/stand.ts`): a point and a turn. [`interact.md`](render/interact.md), "The PCs in the room", and [`board.md`](render/board.md) have it as it is.
+
+- **One raceway over the skirting** carries the mains, the network and the video of all PCs at the walls. A duct goes up beside each shelf.
+- **Bay `e` stands 2 cm west** of the first plan, clear of the raceway on the east wall.
+- **At the router, one network lead** stands for all PCs after the first.
+- **A PC at the back wall takes the probe's light.** Its materials do not read the light grid yet.
 
 ## The light
 
@@ -179,6 +186,16 @@ Measured with copies of today's models in the real room (High, 1600 × 900, one 
 - **What changes in a far machine** is a small table (on, load, warning), read by the shader: no new mesh, no picture asked for by a still machine.
 - **The budget**: all machines that are not in focus take at most 80 draws and 300,000 triangles, in any layout. A test counts them, as `rack.test.ts` does.
 
+**The racks as built** (step 5; High, 1600 × 900, the eye's camera with no shadow pass; 3 full and 4 half racks, the most that stand at once):
+
+| View                                | Two racks: draws, triangles | Seven racks: draws, triangles |
+| ----------------------------------- | --------------------------- | ----------------------------- |
+| from the desk over the back wall    | 30, 0.04 M                  | 146, 0.15 M                   |
+| near the full rack at the back wall | 318, 0.36 M                 | 664, 0.77 M                   |
+| from the west wall along the racks  | 159, 0.29 M                 | 602, 0.79 M                   |
+
+A far rack takes 22 to 27 draws, with one server or with eight. Seven far racks are over the 80 draws of the budget, and inside its triangles. The rest of the way is one set for the same parts of all racks: each rack has its own shade today (`shade.ts`), so nothing joins over two racks.
+
 ### To simulate
 
 Measured with `npm run bench:fleet -- fullest` on a shared computer: 3 full racks, 4 half racks and 6 PCs. Each rack has a switch, so 67 servers fit: **73 machines**.
@@ -200,9 +217,9 @@ Each step merges by itself, and the game plays as before after each one.
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | 1    | **The table and the save.** `places.ts`, `canStand`, `machine.place`, racks by id, power by the table. The game still fills only today's places. Old saves load. A row in `bench:fleet` for the fullest room. |         |
 | 2    | **The room without baked guests.** Built. The probe grid, the shade sheets, the panel's new place, the last full bake. No new place yet.                                                                      |         |
-| 3    | **A PC at any spot, with a turn.** `spots.ts`, turned machine space, the cords and the views of each place, the shelf's model.                                                                                | 1       |
+| 3    | **A PC at any spot, with a turn.** Built. `spots.ts`, turned machine space, the cords and the views of each place, the shelf's model.                                                                         | 1       |
 | 4    | **The far PC.** Its model, its state table, the budget's test. It takes over from the still second PC first.                                                                                                  |         |
-| 5    | **More racks of a kind.** `held.racks` as a list, the ladder and the ducts for each bay, the rear view, the roll at each foot.                                                                                | 1       |
+| 5    | **More racks of a kind.** Built. `held.racks` as a list, the ladder and the ducts for each bay, the rear view, the roll at each foot.                                                                         | 1       |
 | 6    | **The network for many.** PCs on a switch, switches in a row, the small switch.                                                                                                                               | 1       |
 | 7    | **From Parts into the room.** The shop sells PCs and racks without a limit, the lit places, the move of a machine, the pages and the guides for many.                                                         | 1, 3, 5 |
 

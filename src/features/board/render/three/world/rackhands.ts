@@ -14,23 +14,19 @@ import type { Rack } from '../rack/rack';
 import type { Server } from '../rack/server';
 import { sightBox } from '../rack/sights';
 import type * as sightsTypes from '../rack/sights';
+import type { Roll } from './rackroll';
 
 export type Opener = handpartsTypes.Opener;
 export type Row = handpartsTypes.Row;
 export type Sight = sightsTypes.Sight;
 
-/** A rack, its servers from the foot up, and whether the camera sees it. */
-interface Standing {
-  id: 'half' | 'full';
+/** A rack, its servers from the foot up, whether the camera sees it, and a half rack's way out of its place. */
+interface Worked {
+  kind: 'half' | 'full';
   rack: Rack;
   list: readonly gearlistTypes.Gear[];
   seen: boolean;
-}
-/** The half rack's way out, and whether the view stands at its rear. */
-interface Rolled {
-  u: number;
-  to: number;
-  rear: boolean;
+  roll: Roll;
 }
 
 /** Why a step is not for a server that runs. */
@@ -50,7 +46,7 @@ const sideOf = (slot: string): number => {
   return slot.startsWith('cable.') ? -1 : ({ caddy: 1, psu: -1 }[String(rowOf(slot))] ?? 0);
 };
 
-/** Where the half rack goes: it rolls with its servers in, so one that is out goes back first; the view at its rear shuts them. */
+/** Where a half rack goes: it rolls with its servers in, so one that is out goes back first; the view at its rear shuts them. */
 function rollTo(its: readonly HeldServer[], rear: boolean): 0 | 1 {
   if (rear) {
     for (const { hands } of its) {
@@ -169,16 +165,13 @@ export class RackHands {
   }
 
   /** `dt` seconds go by at the racks. Returns whether something moved. */
-  step(
-    dt: number,
-    racks: readonly Standing[],
-    { machines, roll }: { machines: readonly MachineSummary[]; roll: Rolled },
-  ): boolean {
+  step(dt: number, racks: readonly Worked[], machines: readonly MachineSummary[]): boolean {
     let moved = false;
     const here = new Set<Server>();
     for (const at of racks) {
       const its = this.follow(at, machines),
-        half = at.id === 'half';
+        { roll } = at,
+        half = at.kind === 'half';
       if (half) {
         roll.to = rollTo(its, roll.rear);
       }
@@ -197,7 +190,7 @@ export class RackHands {
   }
 
   /** The servers of a rack that the game has, told what is in them now. */
-  private follow({ rack, list, seen }: Standing, machines: readonly MachineSummary[]): HeldServer[] {
+  private follow({ rack, list, seen }: Worked, machines: readonly MachineSummary[]): HeldServer[] {
     const { servers } = rack;
     return list.flatMap(({ machine }, k) => {
       const server = servers[k],

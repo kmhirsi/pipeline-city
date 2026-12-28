@@ -78,12 +78,17 @@ const sized = (boxes: readonly Unsized[], quiet: BoxSize): HeatBox[] =>
     .toSorted((a, b) => rankOf(a) - rankOf(b) || a.machine - b.machine)
     .map((b, k): HeatBox => Object.assign(b, { size: k < OPEN && rankOf(b) < RANK.ok ? ('full' as const) : quiet }));
 
+/** The racks that these machines stand in. */
+const racksOf = (machines: readonly MachineSummary[]): string[] => [
+  ...new Set(machines.flatMap(({ rack }) => (rack ? [rack.id] : []))),
+];
+
 /** The room: a box over each PC, and one over each rack for its hottest server. */
 export function roomBoxes({ inView, machines }: Fleet): HeatBox[] {
   const pcs = machines
     .filter((m) => m.kind === 'pc')
     .map((m) => boxOf(m, inView, { at: m.id === inView ? 'case' : caseOf(m.id) }));
-  const racks = (['half', 'full'] as const).flatMap((id) => {
+  const racks = racksOf(machines).flatMap((id) => {
     const own = machines.filter((m) => m.rack?.id === id),
       hot = speaker(own);
     return hot
@@ -105,7 +110,7 @@ export function roomBoxes({ inView, machines }: Fleet): HeatBox[] {
 /** At a rack: a chip beside each server, and the whole text for the hottest one. */
 export function rackBoxes({ inView, machines }: Fleet): HeatBox[] {
   const servers = machines.flatMap((m) => (m.rack ? [{ m, rack: m.rack }] : [])),
-    hot = new Set(['half', 'full'].map((id) => speaker(servers.filter((x) => x.rack.id === id).map((x) => x.m))?.id));
+    hot = new Set(racksOf(machines).map((id) => speaker(machines.filter((m) => m.rack?.id === id))?.id));
   return sized(
     servers.map(({ m, rack }) =>
       boxOf(m, inView, {

@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the swap puts all that a room holds in one go */
 // A new room or a new machine in the old one's place (rebuild.ts): a room built now for new tiers, or what was built beside the old one
 // (`shellbuild.ts`), which takes its place in one frame.
 import { effective } from '@/app/graphics';
@@ -8,7 +9,8 @@ import type * as buildTypes from './build';
 import { dropRoom } from './oldroom';
 import { landed } from './partplay';
 import { atDesk, deskFocused, spotOf } from './pcs';
-import { blocksOf } from './racks';
+import { placeId } from './places';
+import { blocksOf } from './roomset';
 import type * as shellmoveTypes from './shellmove';
 import type { Core } from './world';
 
@@ -120,9 +122,8 @@ export function roomFor(c: Core, at: At, from: { made: Made | null; build: shell
   if (at.key !== held.at?.key) {
     toTiers(c, at);
   }
-  if (deskFocused(held)) {
-    held.desk = at;
-  }
+  // (no PC on the desk: it stays as the last one left it)
+  held.desk = deskFocused(held) ? at : (held.others.find(({ id }) => placeId(id) === 'desk')?.at ?? held.desk);
   // (the room is the desk PC's, whichever has the focus)
   const desk = held.desk ? atDetail(held.desk) : at;
   return desk.key === held.roomKey && held.room ? held.room : atDesk(held, () => newRoom(c, desk, from.made));

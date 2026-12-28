@@ -3,16 +3,23 @@
 // tutorial and the cards: an alias or a slot's device, a cable's plug and the socket that takes it, the part of the screen the HUD leaves free.
 import { Box3, Vector3 } from 'three';
 import { viewInset } from '@/app/hover';
+import { pcOf } from '@/app/pcId';
 import { snapshot } from '@/app/store';
 import { findById } from '@/core/render/three/pick';
+import { HOME } from '@/core/render/three/stand';
+import type * as standTypes from '@/core/render/three/stand';
 import { landingOf } from '@/features/room/render/three/room3d/heapkeys';
 import type { Anchor } from '../../board';
 import { boxAt, otherCaseBox, seatBox } from '../seatbox';
 import { ALIAS, MIN_TARGET_PX } from './consts';
+import { stillOf } from './pcs';
 import { rackBox } from './rackids';
+import { standsOf } from './rackstand';
 import { namedMachine, serverInView } from './serverview';
 import type { Core } from './world';
 import type { Object3D } from './types';
+
+type Stand = standTypes.Stand;
 
 /** A client point in the canvas's normalised device coordinates. */
 export const ndc = ({ stage }: Core, e: { clientX: number; clientY: number }): { nx: number; ny: number } => {
@@ -27,10 +34,9 @@ export const roots = ({ held }: Core): Object3D[] => {
   if (held.machine) {
     out.push(held.machine.root);
   }
-  for (const stands of [held.racks.half, held.racks.full, held.aircon.unit]) {
-    if (stands) {
-      out.push(stands.root);
-    }
+  out.push(...standsOf(held.racks).map(({ rack }) => rack.root));
+  if (held.aircon.unit) {
+    out.push(held.aircon.unit.root);
   }
   return out;
 };
@@ -61,6 +67,14 @@ export const real = (c: Core, id: string): string => {
   }
   return id;
 };
+/** The frame that a thing of the room is looked at in: its machine's, when that one is turned (the front of its parts is the case's), else the room's. */
+export function frameOf(c: Core, id: string): Readonly<Stand> {
+  const { machine } = c.held,
+    kind = id.startsWith('seat.') ? `cable.${id.slice(5)}` : real(c, id);
+  return machine && machine.spot.at.turn !== 0 && namedMachine(c.held) && findById(machine.root, kind)
+    ? machine.spot.at
+    : HOME;
+}
 const plugOf = (o: Object3D): Object3D => {
   let p: Object3D | null = null;
   o.traverse((c) => {
@@ -79,7 +93,7 @@ const focusedCaseBox = ({ held }: Core, id: string): Box3 | null =>
 /** The world boxes an id stands for: an object's; a cable's plug, then (loose) the socket that takes it; for `seat.<cable>` that socket alone. */
 export const boxesOf = (c: Core, id: string): Box3[] => {
   const whole =
-    otherCaseBox(id, c.held.other) ??
+    otherCaseBox(id, stillOf(c.held, pcOf(id))) ??
     focusedCaseBox(c, id) ??
     seatBox(id, namedMachine(c.held)) ??
     emptyShelf(id, c.held.room) ??

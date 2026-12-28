@@ -6,7 +6,7 @@ import { Room3D } from '@/features/room/render/three/room3d';
 import { Machine3D } from '../machine3d';
 import { cheap } from './build';
 import { freeRoom } from './oldroom';
-import { DESK_PC, placeOf } from './places';
+import { DESK_PC, spotFor } from './places';
 import type { Aside } from './shellaside';
 import { linkShell } from './shelllinks';
 import type { Core } from './world';
@@ -35,11 +35,11 @@ async function makeRoom(c: Core, aside: Aside): Promise<Room3D> {
 }
 
 /** The new machine, with no room round it yet. */
-async function makeMachine({ stage }: Core, aside: Aside, focus: number): Promise<void> {
+async function makeMachine({ held, stage }: Core, aside: Aside, focus: number): Promise<void> {
   const { b, s, slices } = aside;
   aside.enter();
-  const bench = placeOf(focus);
-  b.machine = await Machine3D.make(s, roomGeo(), { q: stage.bakes, chips: b.chips, inRoom: true, bench, ...slices });
+  const spot = spotFor(held, focus);
+  b.machine = await Machine3D.make(s, roomGeo(), { q: stage.bakes, chips: b.chips, inRoom: true, spot, ...slices });
   aside.back();
 }
 

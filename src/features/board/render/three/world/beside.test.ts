@@ -30,7 +30,7 @@ describe('the pointer over the PC beside', () => {
       at = two.root.position,
       camera = before(at),
       mid = { nx: 0, ny: 0, before: null };
-    expect(besideHit(c.held, camera, mid)?.z).toBeCloseTo(at.z + 500);
+    expect(besideHit(c.held, camera, mid)?.p.z).toBeCloseTo(at.z + 500);
     expect(besideHit(c.held, camera, { ...mid, nx: 0.9 })).toBeNull();
     expect(besideHit(c.held, camera, { ...mid, before: new Vector3(at.x + 500, at.y + 500, at.z + 2000) })).toBeNull();
   });

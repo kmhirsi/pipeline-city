@@ -31,6 +31,15 @@ const PLAIN_KIND: Record<specs.DeviceKind, string> = {
   nic: 'A network card for an expansion slot. Plug the ethernet cable into its jack to reach the router: its speed replaces the speed of the board jack. Fast cards run hot.',
 };
 
+/** Parts that add no speed: the shop says what they are for (measured: PROGRESSION.md "Parts that add no speed"). */
+const PURPOSE: Partial<Record<string, string>> = {
+  ram4: 'It saves a slot, not time: one stick does the work of two DDR4 sticks, and has the 256K that OS 3 needs. Jobs run no faster than on two DDR4 sticks. A secure module needs an ECC stick instead.',
+  raid2:
+    'For storage contracts: one held on it pays 50% more, and the data is safe when one of its two drives fails. It needs OS 4 and cannot hold the OS. Jobs load no faster from it.',
+};
+/** What a part is for, when its bars show no gain. */
+export const purposeOf = (specId: string): string | undefined => PURPOSE[specId];
+
 type Engine = specs.CpuSpec['engine'];
 type PipeEngine = Exclude<Engine, { kind: 'ref' }>;
 
@@ -98,7 +107,11 @@ export function describeSpec(spec: specs.DeviceSpec): regions.Description {
   ];
   return {
     title: spec.name,
-    plain: usedPlain(spec) ?? serverPlain(spec) ?? (spec.kind === 'helper' ? helperPlain(spec) : PLAIN_KIND[spec.kind]),
+    plain:
+      usedPlain(spec) ??
+      serverPlain(spec) ??
+      purposeOf(spec.id) ??
+      (spec.kind === 'helper' ? helperPlain(spec) : PLAIN_KIND[spec.kind]),
     nerd: bits.join(' | ') + (spec.kind === 'nic' ? ` | ${BANDWIDTH_NERD}` : ''),
   };
 }

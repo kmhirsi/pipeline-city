@@ -4,16 +4,34 @@ import { RACK_PLACE } from '@/features/room/render/three/backwall/plan';
 import { FLOOR_Y, FRONT_Z, RACK_SPOT } from '@/features/room/render/three/roomplan';
 import { setShade, shadeOf } from './shade';
 
-/** How far in the wall lamp's light a point of the rack at (x, z) is: 0 and less none, 1 and more all. */
-function lampIn(rack: { x: number; z: number; turn: number; free: boolean }, at: { x: number; z: number }): number {
+interface At {
+  x: number;
+  z: number;
+  turn: number;
+  free: boolean;
+}
+
+/** The shade of the rack at (x, z). */
+function shadeAt(rack: At): ReturnType<typeof shadeOf> {
   const root = new Object3D(),
     shade = shadeOf({ rail: 800 });
   root.position.set(rack.x, -FLOOR_Y, rack.z);
   root.rotation.y = rack.turn;
   root.updateMatrixWorld(true);
   setShade(shade, root, rack.free);
-  return shade.lamp.value.dot(new Vector4(at.x, 0, at.z, 1));
+  return shade;
 }
+/** How far in the wall lamp's light a point of it is: 0 and less none, 1 and more all. */
+const lampIn = (rack: At, at: { x: number; z: number }): number =>
+  shadeAt(rack).lamp.value.dot(new Vector4(at.x, 0, at.z, 1));
+
+test('has the desk over it only under the desk, and light bars only on a full rack', () => {
+  const x = 6000,
+    size = (at: Pick<At, 'z' | 'turn' | 'free'>): number => shadeAt({ x, ...at }).size.value.z;
+  expect(size({ z: RACK_SPOT.z0, turn: 0, free: false })).toBeGreaterThan(0);
+  expect(size({ z: FRONT_Z - 5000, turn: Math.PI, free: false })).toBe(0);
+  expect(size({ ...RACK_PLACE, free: true })).toBeLessThan(0);
+});
 
 test("takes the wall lamp's light at the rear of a rack before the back wall, wherever it stands along it", () => {
   const c = { ...RACK_PLACE, free: true };
