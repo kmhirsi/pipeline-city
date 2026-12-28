@@ -60,13 +60,11 @@ export function useShopFocus(opts: {
 
 export function useShopKeys(opts: {
   open: boolean;
-  view3d: boolean;
   shown: string | null;
   flat: string[];
-  setView3d: (v: boolean) => void;
   setPicked: (id: string) => void;
 }): void {
-  const { open, view3d, shown, flat, setView3d, setPicked } = opts;
+  const { open, shown, flat, setPicked } = opts;
   useEffect(() => {
     if (!open) {
       // oxlint-disable-next-line unicorn/no-useless-undefined -- noImplicitReturns needs the value
@@ -76,8 +74,6 @@ export function useShopKeys(opts: {
       if (e.key === 'Escape') {
         if (comparing.value) {
           comparing.value = false;
-        } else if (view3d) {
-          setView3d(false);
         } else {
           closeShop();
         }
@@ -102,7 +98,7 @@ export function useShopKeys(opts: {
       globalThis.removeEventListener('keydown', onKey);
     };
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `flat` is a new array each render: its joined ids say when it changed, and the setters keep their meaning
-  }, [open, view3d, shown, flat.join(',')]);
+  }, [open, shown, flat.join(',')]);
 }
 
 function arrowStep(key: string): number {

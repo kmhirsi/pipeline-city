@@ -32,7 +32,7 @@ const isTall = (): boolean => globalThis.innerHeight >= TALL_PX;
  * The shop: every item the game sells. Three zones that never move: the category rail on the left, the items of the chosen category as
  * the same tiles as the upgrade ladder in the middle, and the part you picked on the right, as a 3D model you can turn and zoom with its stat
  * bars under it. The tiles show how the game treats each item: owned, buyable, too expensive, refused by the board, locked by level, or outgrown.
- * Arrow keys move the pick; Esc closes the 3D view first, then the shop.
+ * Arrow keys move the pick; Esc closes the shop.
  */
 
 export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
@@ -50,9 +50,7 @@ export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
   const lists = shownLists({ s, sections, picked, here, single: kind !== null });
   const flat = idsOf(lists);
   const shown = picked !== null && flat.includes(picked) ? picked : (flat[0] ?? null);
-  // (a thing with no 3D view has none to close: Esc closes the shop at once)
-  const inView = view3d && shown !== null && shopData.hasModel(kindOf(shown, s));
-  useShopKeys({ open, view3d: inView, shown, flat, setView3d, setPicked });
+  useShopKeys({ open, shown, flat, setPicked });
   if (!open) {
     return null;
   }
