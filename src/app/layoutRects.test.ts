@@ -101,6 +101,42 @@ describe('overlappingControls', () => {
     const apart = [ctl(1, 'A', box(0, 0, 10, 10)), ctl(2, 'B', box(0, 20, 10, 10))];
     expect(layoutRects.overlappingControls(apart)).toStrictEqual([]);
   });
+
+  it('does not report the pair whose cut shapes are apart, and still reports the others', () => {
+    const steps = [
+      ctl(1, 'Room', box(0, 0, 100, 30)),
+      ctl(2, 'Case', box(93, 0, 100, 30)),
+      ctl(3, 'Board', box(186, 0, 100, 30)),
+    ];
+    expect(layoutRects.overlappingControls(steps, [[1, 2]])).toStrictEqual([['Case', 'Board']]);
+  });
+});
+
+describe('windowProblems', () => {
+  const view = { w: 1000, h: 600 };
+  const hud = [
+    { name: 'hud-side', box: box(0, 0, 300, 60) },
+    { name: 'dockbar', box: box(300, 520, 400, 80) },
+  ];
+
+  it('is empty for a window in the middle, between the tabs and the dock', () => {
+    expect(layoutRects.windowProblems(box(200, 80, 600, 420), view, hud)).toStrictEqual([]);
+  });
+
+  it('names a window off the middle', () => {
+    const at = layoutRects.windowProblems(box(260, 80, 600, 420), view, hud);
+    expect(at).toStrictEqual(['the window is 60 px off the middle']);
+  });
+
+  it('names each part of the HUD that the window covers', () => {
+    const at = layoutRects.windowProblems(box(200, 40, 600, 500), view, hud);
+    expect(at).toStrictEqual(['the window covers hud-side', 'the window covers dockbar']);
+  });
+
+  it('names a window that is taller than the screen', () => {
+    const at = layoutRects.windowProblems(box(200, 80, 600, 540), view, []);
+    expect(at).toStrictEqual(['the window reaches past the screen']);
+  });
 });
 
 describe('controlProblems', () => {

@@ -1,28 +1,14 @@
-// The toast stack never covers a row, a control or a title, on the in-game menus and the HUD (ticket #72; SPEC 4.10, 5.12, 9).
-//   - Paused, Settings, Controls and New game (opened in game) at the five sizes: no toast box overlaps a menu row or a menu button;
-//   - the menu feedback toast ("saved", raised by Save now) shows at the menu position and covers no Paused row;
-//   - the HUD toast (top-left tab) covers no HUD control.
-// Game toasts (log notes, tutorial notices) are held while a menu of the family is open (SPEC 4.10, 9). Those are not raised on demand here,
-// so the held-toast rule is checked only through the menu feedback toast; the rest needs a dev hook (not in this file).
-// Gated: it runs only with T44_BROWSER=1 (the same gate as layout.browser.test.ts), because it starts a dev server and Chrome.
-import { afterAll, afterEach, assert, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { Browser, Locator, Page } from 'playwright-core';
+// The toast stack never covers a row, a control or a title, on the in-game menus and the HUD (ticket #72; docs/UI.md "Notices, toasts and
+// modals"). One game for all the tests, at the five sizes:
+//   - the HUD, Paused, Settings, Controls and New game (opened in game): no toast box overlaps a menu row or button, or a HUD control;
+//   - the feedback toast of Save now shows, covers no Paused row, and on a phone it sits under the HUD tab.
+// Game toasts (log notes, tutorial notices) wait while a menu of the family is open (`toastsWait`): none is raised here.
+// Gated: it runs only with T44_BROWSER=1.
+import { describe, expect, it } from 'vitest';
+import type { Page } from 'playwright-core';
 import * as layoutRects from './layoutRects';
 import * as harness from './layout.harness';
-
-declare const process: { stderr: { write: (text: string) => boolean } };
-const TEST_MS = 150_000 + harness.BOOT_MS + 10 * harness.STEP_MS;
-const FIVE = [
-  { w: 1920, h: 1080 },
-  { w: 390, h: 844 },
-  { w: 360, h: 800 },
-  { w: 412, h: 915 },
-  { w: 844, h: 390 },
-];
-const PHONE_LIKE = new Set(['390x844', '360x800', '412x915', '844x390']);
-
-let dev: harness.Dev | null = null;
-let browser: Browser | null = null;
+import { eachPausedScreen, openPaused, resume, saveNow } from './layout.paused';
 
 /** Runs in the page: the boxes of the visible elements that match a selector. */
 function boxesOf(sel: string): layoutRects.Box[] {
@@ -39,198 +25,59 @@ function boxesOf(sel: string): layoutRects.Box[] {
 }
 
 const TOASTS = '.toast, .toasts > *, .notice';
-const MENU_ROWS = '.pl-menu .pl-row, .pl-menu button, .pl-menu [role="menuitem"]';
-const HUD_CONTROLS = 'header.hud button, header.hud [role="tab"]';
+const MENU_ROWS = '.pl-menu .pl-row, .pl-menu button, .pl-menu [role="menuitem"], [aria-label="Controls"] button';
+const HUD_CONTROLS = 'header.hud button, header.hud [role="tab"], .dockbar button, .hud-view button, .hud-lens button';
 
-/** The toasts that cover a control of the given selector, as their text (the test names them). */
+/** The toasts that cover a control of the given selector, as where they are. */
 async function coveredBy(page: Page, controls: string): Promise<string[]> {
   const toasts = await page.evaluate(boxesOf, TOASTS);
   const rows = await page.evaluate(boxesOf, controls);
-  const hits: string[] = [];
-  for (const t of toasts) {
-    if (rows.some((r) => layoutRects.overlaps(t, r))) {
-      hits.push(`toast at ${Math.round(t.x)},${Math.round(t.y)}`);
-    }
-  }
-  return hits;
+  expect(rows.length, `the screen has controls (${controls})`).toBeGreaterThan(0);
+  return toasts
+    .filter((t) => rows.some((r) => layoutRects.overlaps(t, r)))
+    .map((t) => `toast at ${Math.round(t.x)},${Math.round(t.y)}`);
 }
 
-/** Adds the toasts that cover a control of the screen the page shows to the report. */
-async function note(
-  page: Page,
-  hits: Record<string, string[]>,
-  { screen, controls }: { screen: string; controls: string },
-): Promise<void> {
-  const list = await coveredBy(page, controls);
-  if (list.length > 0) {
-    hits[screen] = list;
-  }
-}
-
-async function clickIfThere(locator: Locator): Promise<void> {
-  if ((await locator.count()) > 0) {
-    await locator.first().click();
-  }
-}
-
-/** Starts a campaign game and gets past the welcome card to the bare HUD. */
-async function intoGame(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /^New game/u }).click();
-  await page.waitForSelector('.pl-menu.newgame .pl-row.hero');
-  await page.click('.pl-menu.newgame .pl-row.hero');
-  await page.waitForSelector('header.hud', { timeout: harness.BOOT_MS });
-  await page.waitForTimeout(1500);
-  await clickIfThere(page.locator('button', { hasText: /^Skip$/u }));
-  await page
-    .waitForFunction(() => !document.querySelector('.held'), null, { timeout: harness.STEP_MS })
-    .catch(() => {
-      /* no-op */
-    });
-}
-
-/** Opens New game from the first Paused utility list that has it. */
-async function openNewGame(page: Page, lists: RegExp[]): Promise<void> {
-  const [list, ...rest] = lists;
-  if (!list) {
-    return;
-  }
-  const row = page.locator('.pl-menu.paused .pl-branch', { hasText: list }).first();
-  if ((await row.count()) > 0) {
-    await row.click();
-    const ng = page.locator('.pl-menu.paused .pl-sub-item', { hasText: /^New game/u }).first();
-    if ((await ng.count()) > 0) {
-      await ng.click();
-      return;
-    }
-    await page.keyboard.press('Escape');
-  }
-  await openNewGame(page, rest);
-}
-
-/** A booted main menu on a window of this size; `errors` collects the page errors. */
-async function openAt(w: number, h: number, errors: string[]) {
-  assert.exists(browser);
-  assert.exists(dev);
-  return harness.openBooted(browser, dev, { w, h, errors });
+/** Whether the toast of Save now is off the screen, or, on a phone, not under the HUD tabs. */
+function misplaced(toast: layoutRects.Box, tabs: layoutRects.Box[], vp: (typeof harness.FIVE)[number]): boolean {
+  const under = vp.name === 'desktop' ? 0 : Math.max(...tabs.map((b) => b.b));
+  return toast.y < under - 1 || layoutRects.outsideViewport(toast, vp);
 }
 
 describe.skipIf(!harness.GATE)('toasts never cover a row in the in-game menus or the HUD (ticket #72)', () => {
-  beforeAll(async () => {
-    dev = await harness.startServer();
-  }, 120_000);
-  beforeEach(async () => {
-    process.stderr.write(`  running: ${expect.getState().currentTestName}\n`);
-    browser = await harness.launchChrome();
-  }, 60_000);
-  afterEach(async () => {
-    await browser?.close().catch(() => {
-      /* no-op */
-    });
-    browser = null;
-  }, 60_000);
-  afterAll(() => {
-    harness.killTree(dev?.child);
-    dev = null;
-  });
+  const stage = harness.useStage();
+  const { page, errors } = harness.sharedPage(async () => stage.openGame({ w: 1920, h: 1080 }));
 
-  it.each(FIVE)(
+  it.each(harness.FIVE)(
     '$w x $h: no toast covers a row of Paused, Settings, Controls or New game, or a HUD control',
     async (vp) => {
-      const errors: string[] = [];
-      const { page, ctxClose } = await openAt(vp.w, vp.h, errors);
+      const p = page();
       const hits: Record<string, string[]> = {};
-      try {
-        await intoGame(page);
-        // HUD toast stack: the tutorial and first notes may show here (top-left tab only)
-        await page.waitForTimeout(800);
-        await note(page, hits, { screen: 'HUD', controls: HUD_CONTROLS });
+      const note = async (screen: string, controls: string): Promise<void> => {
+        hits[screen] = await coveredBy(p, controls);
+      };
+      await harness.resize(p, vp);
+      await note('HUD', HUD_CONTROLS);
+      await openPaused(p);
+      await saveNow(p);
+      await note('Paused (after Save now)', MENU_ROWS);
+      const toasts = await p.evaluate(boxesOf, TOASTS);
+      await eachPausedScreen(p, async (screen) => {
+        await note(screen, MENU_ROWS);
+      });
+      await resume(p);
 
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('.pl-menu.paused');
-        // menu feedback: Save now raises a "saved" toast at the menu position
-        await clickIfThere(page.locator('.pl-menu.paused .pl-row', { hasText: /Save now/u }));
-        await page.waitForTimeout(600);
-        await note(page, hits, { screen: 'Paused (after Save now)', controls: MENU_ROWS });
-
-        await page
-          .locator('.pl-menu.paused .pl-row', { hasText: /^Settings/u })
-          .first()
-          .click();
-        await page.waitForTimeout(400);
-        await note(page, hits, { screen: 'Settings (in game)', controls: MENU_ROWS });
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('.pl-menu.paused');
-
-        await page
-          .locator('.pl-menu.paused .pl-row', { hasText: /^Controls/u })
-          .first()
-          .click();
-        await page.waitForSelector('[aria-label="Controls"]');
-        await page.waitForTimeout(400);
-        await note(page, hits, { screen: 'Controls', controls: MENU_ROWS });
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('[aria-label="Controls"]', { state: 'detached' }).catch(() => {
-          /* no-op */
-        });
-
-        await openNewGame(page, [/^Files/u]);
-        await page.waitForSelector('.pl-menu.newgame', { timeout: harness.STEP_MS });
-        await page.waitForTimeout(400);
-        await note(page, hits, { screen: 'New game (in game)', controls: MENU_ROWS });
-      } finally {
-        await ctxClose().catch(() => {
-          /* no-op */
-        });
-      }
-      expect(errors, 'page errors').toStrictEqual([]);
-      expect(hits, 'a toast covers a row or control, by screen').toStrictEqual({});
+      const covered = Object.fromEntries(Object.entries(hits).filter(([, list]) => list.length > 0));
+      expect(Object.keys(hits), 'every screen was looked at').toHaveLength(5);
+      expect(covered, 'a toast covers a row or control, by screen').toStrictEqual({});
+      expect(toasts.length, 'the Save now feedback toast shows').toBeGreaterThan(0);
+      const tabs = await p.evaluate(boxesOf, '.hud-side');
+      expect(
+        toasts.filter((t) => misplaced(t, tabs, vp)),
+        'on a phone the toast is under the HUD tab, and it is always on the screen',
+      ).toStrictEqual([]);
+      expect(errors(), 'page errors').toStrictEqual([]);
     },
-    TEST_MS,
-  );
-});
-
-// The phone sizes also keep the menu feedback toast under the HUD tab (SPEC 4.10: phone y 140). Checked by position only.
-describe.skipIf(!harness.GATE)('menu feedback toast sits under the HUD tab on phones (ticket #72)', () => {
-  beforeAll(async () => {
-    dev = await harness.startServer();
-  }, 120_000);
-  beforeEach(async () => {
-    browser = await harness.launchChrome();
-  }, 60_000);
-  afterEach(async () => {
-    await browser?.close().catch(() => {
-      /* no-op */
-    });
-    browser = null;
-  }, 60_000);
-  afterAll(() => {
-    harness.killTree(dev?.child);
-    dev = null;
-  });
-
-  it.each(FIVE.filter((v) => PHONE_LIKE.has(`${v.w}x${v.h}`)))(
-    '$w x $h: the Paused toast is at or below y 140 and above the bottom stack',
-    async (vp) => {
-      const errors: string[] = [];
-      const { page, ctxClose } = await openAt(vp.w, vp.h, errors);
-      try {
-        await intoGame(page);
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('.pl-menu.paused');
-        await clickIfThere(page.locator('.pl-menu.paused .pl-row', { hasText: /Save now/u }));
-        await page.waitForTimeout(600);
-        const toasts = await page.evaluate(boxesOf, TOASTS);
-        expect(toasts.length, 'the Save now feedback toast shows').toBeGreaterThan(0);
-        for (const t of toasts) {
-          expect(t.y, 'menu toast top edge (phone y 140)').toBeGreaterThanOrEqual(139);
-        }
-      } finally {
-        await ctxClose().catch(() => {
-          /* no-op */
-        });
-      }
-      expect(errors, 'page errors').toStrictEqual([]);
-    },
-    TEST_MS,
+    harness.OPEN_MS,
   );
 });

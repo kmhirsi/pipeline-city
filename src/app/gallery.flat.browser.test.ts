@@ -1,25 +1,12 @@
 // Gallery flat look (ticket #71, part of #29; SPEC §1 rule 5 "no borders, cards, plates, pills or rounded panels; radius 4 px on chips only"
 // and rule 6 "no backdrop-filter, box-shadow, text-shadow, glow or gradient"). Computed-style checks in the browser, at the five sizes of the
 // #47 layout pass. Every rendered element under `.gallery` is judged; an element that is not drawn (display none, hidden, zero box) is skipped.
-// Gated: runs only with T44_BROWSER=1 (the same gate as layout.menu.browser.test.ts), because it starts a dev server and Chrome.
+// Gated: runs only with T44_BROWSER=1 (the same gate as layout.menu.browser.test.ts), because it needs a dev server and Chrome.
 // The pinned-controls check at 360 x 800, 390 x 844 and 844 x 390 and the #47 Gallery stage check are already in layout.menu.browser.test.ts.
-import { afterAll, afterEach, assert, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { Browser } from 'playwright-core';
+import { describe, expect, it } from 'vitest';
 import * as harness from './layout.harness';
 
-declare const process: { stderr: { write: (s: string) => void } };
-const TEST_MS = 60_000 + harness.BOOT_MS + 4 * harness.STEP_MS;
-const SIZES = [
-  { w: 1920, h: 1080 },
-  { w: 390, h: 844 },
-  { w: 360, h: 800 },
-  { w: 412, h: 915 },
-  { w: 844, h: 390 },
-];
 const MAX_RADIUS_PX = 4;
-
-let dev: harness.Dev | null = null;
-let browser: Browser | null = null;
 
 /** Runs in the page: one line per flat-look breach among the drawn Gallery elements (the element, the property, the value). */
 function flatProblems(maxRadius: number): string[] {
@@ -68,48 +55,21 @@ function flatProblems(maxRadius: number): string[] {
   return out;
 }
 
-/** Opens a booted page at a size in the browser and the dev server the hooks started. */
-async function openAt(w: number, h: number): ReturnType<typeof harness.openBooted> {
-  assert.exists(browser);
-  assert.exists(dev);
-  return harness.openBooted(browser, dev, { w, h, errors: [] });
-}
-
 describe.skipIf(!harness.GATE)('Gallery flat look in the browser (ticket #71)', () => {
-  beforeAll(async () => {
-    dev = await harness.startServer();
-  }, 120_000);
-  beforeEach(async () => {
-    process.stderr.write(`  running: ${expect.getState().currentTestName}\n`);
-    browser = await harness.launchChrome();
-  }, 60_000);
-  afterEach(async () => {
-    await browser?.close().catch(() => {
-      /* no-op */
-    });
-    browser = null;
-  }, 60_000);
-  afterAll(() => {
-    harness.killTree(dev?.child);
-    dev = null;
+  const stage = harness.useStage();
+  const { page } = harness.sharedPage(async () => {
+    const opened = await stage.openBooted({ w: 1920, h: 1080 });
+    await opened.page.getByRole('button', { name: /^Gallery/u }).click();
+    await opened.page.waitForSelector('.gallery .bld-tile');
+    return opened;
   });
 
-  it.each(SIZES)(
+  it.each(harness.FIVE)(
     '$w x $h: no Gallery element has a border, a radius over 4 px, a box-shadow, a backdrop-filter, a text-shadow or a gradient',
-    async ({ w, h }) => {
-      const { page, ctxClose } = await openAt(w, h);
-      try {
-        await page.getByRole('button', { name: /^Gallery/u }).click();
-        await page.waitForSelector('.gallery .bld-tile');
-        await page.waitForTimeout(2000);
-        const problems = await page.evaluate(flatProblems, MAX_RADIUS_PX);
-        expect(problems.slice(0, 25), `${problems.length} flat-look breaches`).toStrictEqual([]);
-      } finally {
-        await ctxClose().catch(() => {
-          /* no-op */
-        });
-      }
+    async (vp) => {
+      await harness.resize(page(), vp);
+      const problems = await page().evaluate(flatProblems, MAX_RADIUS_PX);
+      expect(problems.slice(0, 25), `${problems.length} flat-look breaches`).toStrictEqual([]);
     },
-    TEST_MS,
   );
 });

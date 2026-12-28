@@ -66,6 +66,7 @@
   :is(.k-sub, .loadconfirm .pl-meta) {
     max-width: none;
     margin: 1.6vh 0 0;
+    padding: 0;
     font: 400 max(1.8vh, 1rem) / 1.4 var(--f-sans);
     white-space: normal;
     color: var(--c-mute);

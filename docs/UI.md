@@ -439,6 +439,7 @@ Pure logic in `levelui.ts` (+ `levelui.test.ts`), views in `Levels.tsx`, `LevelU
 One quiet line under the HUD: what to do next, and why. `nextStep.ts` is the only place that chooses; add a rule there, never in a screen. A press goes to the place where it is done (`nextGo.ts`).
 
 - **Order**: a breaker that is off; a red alert; an amber alert that slows the machine; a PC or a rack that waits in Parts for a place; a better part that lies in Parts; at the top level, what the last goal needs (`roomStep.ts`: cooler air, then more watts); a cheap part against the limit that the Jobs window finds (`causeOf`; a quarter of the price of the project, or less); the project to save for (`projectOf`: one more PC, eight threads, balancer, rack); a dear or locked part; more clients.
+- **Which part** (`partNext.ts`): the part that the limit asks for; before it, the board or the supply that it needs. While the level locks it, or it is too dear, a part on sale that earns clearly more now takes its place (memory, a drive, a cache module, OS 2; a cheaper one while the player saves). A locked part shows only when nothing in the shop helps. The measured gains: `GAME.md` "While the next CPU waits".
 - **When not**: in the sandbox, during the tutorial, a guide, a card that holds the clock, and in a menu. With no advice there is no line.
 - **Calm**: new advice waits 15 readings before it takes the place of the old one, and trouble does not wait (`settle`).
 

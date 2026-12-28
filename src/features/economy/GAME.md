@@ -221,7 +221,7 @@ Measured at 1x on the starting machine (`game.test.ts`, 30 seeds, bot with 2 s r
 
 ## CPU vs RAM
 
-The starting traffic (levels 1 and 2, `LEVELS[0].mix`) is `cli` (log/calc/checksum, 67%) and `cli.scan` scale 4 (33%, one key in three once fully ramped in). **Onboarding ramp:** scan has `rampTicks: 300`, its weight rises linearly from 0 over the first 300 ticks (`jobMix` takes the tick), so the early game is mostly quick `cli` jobs. Scan walks a RAM table with a 64 or 128 byte stride, so **every load misses** the data cache: its time is mostly RAM latency. Log/calc/checksum have no cacheable loads, so RAM does nothing for them. The boot ROM touches no RAM through the cache (its copies are device loads and write-through stores), so boot time is pure CPU.
+The starting traffic (`LEVELS[0].mix`) is `cli` only (log/calc/checksum). `cli.scan` scale 4 comes at level 5. **Onboarding ramp:** scan has `rampTicks: 300`, its weight rises linearly from 0 over 300 ticks (`jobMix` takes the tick). Scan walks a RAM table with a 64 or 128 byte stride, so **every load misses** the data cache: its time is mostly RAM latency. Log/calc/checksum have no cacheable loads, so RAM does nothing for them. The boot ROM touches no RAM through the cache (its copies are device loads and write-through stores), so boot time is pure CPU.
 
 RAM specs: `ram0` latency 200 (RAM ticks; doubled from 100 when the boot made jobs CPU-heavier, so RAM stays a real choice), `ram1` 12 at twice the RAM clock, `ram2` 4. The miss penalty is `ceil(latency * cpuClock / ramClock)`: a fast CPU on slow RAM waits twice as many cycles per miss (`cpu1` on `ram0`: 400 cycles), so a faster CPU alone barely helps scan.
 
@@ -232,15 +232,40 @@ Measured time from plugging the key to its result (seconds, nothing else running
 | `cli.log`          | 35   | 7     | 35    | 7          |
 | `cli.scan` scale 4 | 182  | 105   | 95    | 19         |
 
-CPU is the big win for log (and shortens the boot of every job), RAM is the big win for scan, and scan needs both to really fly. Which first purchase pays more over time depends on the mix (`tradeoff.test.ts`, 800 ticks, mean of 6 seeds, bot player with 2 s reaction per manual step, income = money earned including what was spent on the two parts; first purchase bought as soon as affordable, installed by the bot with a power cycle, then the other):
+CPU is the big win for log (and shortens the boot of every job), RAM is the big win for scan, and scan needs both to really fly. Which first purchase pays more over time depends on the mix (`tradeoff.test.ts`, 800 ticks, mean of 6 seeds, bot player with 2 s reaction per manual step, income = money earned, without the $600 start money; the bot installs what it buys with a power cycle):
 
-| mix                            | nothing | cpu1 only | ram1 only | cpu1 then ram1 | ram1 then cpu1 |
-| ------------------------------ | ------- | --------- | --------- | -------------- | -------------- |
-| log only                       | $451    | $1693     | $469      | $1724          | $1241          |
-| starting (33% scan, ramped in) | $442    | $780      | $720      | $3261          | $3105          |
-| scan heavy (80% scan, no ramp) | $471    | $743      | $811      | $2458          | $3683          |
+| mix                            | nothing | cpu1 only ($200) | ram1 only ($30) | both |
+| ------------------------------ | ------- | ---------------- | --------------- | ---- |
+| log only                       | $179    | $345             | $186            | $371 |
+| starting (`cli` until level 5) | $165    | $229             | $172            | $323 |
+| scan heavy (80% scan, no ramp) | $56     | $88              | $138            | $413 |
 
-Log-heavy traffic: CPU first by a wide margin. Starting mix: no dominant choice (the two orders within about 5%, the single parts within about 8%; the test asserts a 0.65 to 1.5 band). Scan-heavy: RAM first. Balance numbers (`payMul`, scan scale, RAM latencies and prices) are placeholders.
+The start money pays for both parts at once, so their order does not matter. Log-heavy traffic and the starting mix: the CPU is the better single part, and the tutorial and NEXT name it. Scan-heavy: the RAM is better. The two together beat each one alone.
+
+### While the next CPU waits
+
+The next CPU is often locked by the level, or too dear. Some other parts earn clearly more at once, and NEXT names them in this order (`SIDES` in `partNext.ts`):
+
+| part                           | income              | when                                   |
+| ------------------------------ | ------------------- | -------------------------------------- |
+| `ram1` for `ram0`, with `cpu1` | +40%                | levels 1 to 4                          |
+| `ssd1` for `hdd0`              | +21% to +78%        | levels 4 and 5                         |
+| `cache1`                       | +19% to +37%        | with `cpu1`; +5% to +8% with `cpu2`    |
+| `nvme2` for `ssd1`             | +7% to +9%          | levels 7 to 9, and +9% to +14% clients |
+| `os2`                          | none alone, or less | it wakes the second core of `cpu2d`    |
+
+A CPU can also need a better board first: the used `cpu3u` loads the regulator of `board1` to 139%, and the PC then crashes all the time. NEXT names the board (or the supply) before such a part.
+
+A bot that does only what NEXT says (2 s reaction, 1x speed, seeds 1 to 4, 60 minutes at most) comes to these levels, in minutes:
+
+| start       | rule   | level 5      | 6            | 7            | 8            | 9            | 10           |
+| ----------- | ------ | ------------ | ------------ | ------------ | ------------ | ------------ | ------------ |
+| tutorial    | before | 12.4 to 12.8 | 24.0 to 26.5 | never        | never        | never        | never        |
+| tutorial    | now    | 11.6 to 12.2 | 19.2 to 23.6 | 23.6 to 31.7 | 30.8 to 37.9 | 38.5 to 44.6 | 46.4 to 51.5 |
+| "I know it" | before | 1.1 to 1.6   | 3.3 to 5.2   | 7.9 to 11.5  | 16.3 to 22.2 | 29.0 to 35.2 | 43.9 to 48.5 |
+| "I know it" | now    | 1.1 to 1.6   | 4.8 to 6.3   | 11.8 to 14.7 | 20.1 to 22.1 | 25.8 to 28.8 | 34.1 to 38.7 |
+
+The second start is up to 7 minutes later at level 7, because it pays for the network there, and 5 to 14 minutes earlier at level 10.
 
 ## Overclock and heat
 

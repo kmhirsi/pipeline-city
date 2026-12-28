@@ -1,9 +1,10 @@
 // The first purchase (CPU tier 1 vs RAM tier 1) is a real decision that depends on the traffic mix.
-// Same seeds, same horizon, same purchase rule (buy as soon as affordable); only the order differs.
-// Income = money earned over the horizon (money in hand plus money spent on the two parts).
+// Same seeds, same horizon, same purchase rule (buy as soon as affordable), the start money of a campaign.
+// Income = money earned over the horizon (money in hand plus money spent on the two parts, less the start money).
 import { describe, expect, it } from 'vitest';
 import { getSpec } from '../../board/sim';
 import type { EconomyConfig } from './economy';
+import { CAMPAIGN_START_MONEY } from './economyConfig';
 import { LEVELS } from './levels';
 import { Game } from '@/worker/game/game';
 import { Operator } from './operator';
@@ -16,9 +17,8 @@ function must<T>(value: T): NonNullable<T> {
   return value;
 }
 
-// With the 3 s POST and the firmware boost a job takes about 15 s, so the first $100 lands within one or two jobs and
-// the second purchase follows seconds later: the ORDER of the two first purchases no longer matters. What still matters,
-// and is tested, is which single part pays more on which traffic.
+// The start money ($600) pays for both parts ($230) at once, so their ORDER does not matter. What matters, and is tested,
+// is which single part pays more on which traffic, and that the two together beat each one alone.
 const HORIZON = 800;
 const SEEDS = [1, 2, 3, 4, 5, 6];
 
@@ -35,7 +35,7 @@ interface Outcome {
 
 function play(mix: EconomyConfig['mix'], order: string[], seed: number): Outcome {
   // A bot player with a couple of seconds of reaction per manual step; it installs what is bought (power off, swap, power on).
-  const g = new Game({ seed, preassembled: true, economy: { mix } });
+  const g = new Game({ seed, preassembled: true, economy: { mix, startMoney: CAMPAIGN_START_MONEY } });
   const op = new Operator(g, 2);
   let spent = 0;
   let next = 0;
@@ -51,7 +51,7 @@ function play(mix: EconomyConfig['mix'], order: string[], seed: number): Outcome
       next++;
     }
   }
-  return { income: g.money + spent, completed: g.completed };
+  return { income: g.money + spent - CAMPAIGN_START_MONEY, completed: g.completed };
 }
 
 /** Mean over the seeds. */
@@ -88,14 +88,14 @@ describe('CPU-first vs RAM-first depends on the traffic mix', () => {
     const c = compare(LOG_ONLY);
     await annotate(report('log only', c));
     expect(c.cpuOnly.income).toBeGreaterThan(c.ramOnly.income * 1.3);
-    expect(c.cpuFirst.income).toBeGreaterThan(c.none.income * 1.2); // and both parts are worth having
+    expect(c.cpuFirst.income).toBeGreaterThan(c.none.income * 1.5); // and both parts are worth having
   });
 
   it('scan-heavy traffic: RAM first is better', { timeout: 120_000 }, async ({ annotate }) => {
     const c = compare(SCAN_HEAVY);
     await annotate(report('scan heavy', c));
-    // RAM alone is at least as good as CPU alone here, and cheaper (the order of two quick purchases is moot now).
-    expect(c.ramOnly.income).toBeGreaterThan(c.cpuOnly.income * 0.93);
+    // RAM alone earns clearly more than the CPU alone here, and it is cheaper.
+    expect(c.ramOnly.income).toBeGreaterThan(c.cpuOnly.income * 1.2);
   });
 
   it(
@@ -117,6 +117,7 @@ describe('CPU-first vs RAM-first depends on the traffic mix', () => {
       const c = compare(); // the level-driven mix of the first levels
       await annotate(report('starting mix', c));
       expect(c.cpuOnly.income / c.ramOnly.income).toBeGreaterThan(1.2);
+      expect(c.cpuFirst.income).toBeGreaterThan(c.cpuOnly.income * 1.2); // the RAM is the good second purchase
       expect(Object.keys(must(LEVELS[0]).mix)).toStrictEqual(['cli']);
     },
   );

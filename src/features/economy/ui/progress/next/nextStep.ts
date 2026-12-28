@@ -11,11 +11,11 @@ import type * as way from '@/features/jobs/ui/window/way';
 import { rackName } from '@/worker/game/site/racks';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import { fmtMoney } from '@/core/ui/logic';
-import { ladderFor, nextUpgrade } from '../../shop/pickerLadder';
-import type { LadderStep, PickerKind } from '../../shop/pickerTypes';
+import type { PickerKind } from '../../shop/pickerTypes';
 import { shortName } from '../../shop/pickerText';
 import { projectOf } from '../leveluiProjects';
 import type { LevelGoal } from '../leveluiGoal';
+import * as partNext from './partNext';
 import { isRoomFull, roomStep } from './roomStep';
 
 /** Where a press on the line leads. */
@@ -57,7 +57,14 @@ const SLOWS: ReadonlySet<string> = new Set([
   'lan-out',
   'link-down',
   'no-jack',
+  'vrm-overload',
+  'ram-vrm-overload',
 ]);
+/** What to do about an alert that has its fix in its message alone. */
+const FIX: Readonly<Record<string, string>> = {
+  'vrm-overload': 'Fit a better board, or lower the CPU clock',
+  'ram-vrm-overload': 'Fit a better board, or fewer memory sticks',
+};
 /** A part that costs this share of the project or less does not hold it up. */
 const SMALL = 1 / 4;
 /** With less work than this the machine has time for more clients. */
@@ -65,13 +72,16 @@ const QUIET = 0.6;
 
 const plain = (text: string): string => text.replace(/\.$/u, '');
 
-const fixOf = (alert: Alert): NextStep => ({
-  id: `alert:${alert.id}`,
-  need: plain(alert.fix === '' ? alert.title : alert.fix),
-  why: plain(alert.fix === '' ? alert.text : alert.title),
-  go: { to: 'alert', alert },
-  ...(alert.level === 'bad' ? { urgent: true } : {}),
-});
+function fixOf(alert: Alert): NextStep {
+  const fix = alert.fix === '' ? (FIX[alert.id] ?? '') : alert.fix;
+  return {
+    id: `alert:${alert.id}`,
+    need: plain(fix === '' ? alert.title : fix),
+    why: plain(fix === '' ? alert.text : alert.title),
+    go: { to: 'alert', alert },
+    ...(alert.level === 'bad' ? { urgent: true } : {}),
+  };
+}
 
 /** A breaker that let go: all that hangs on it is dark. */
 function breaker({ s }: Ask): NextStep | null {
@@ -114,14 +124,9 @@ const goalStep = ({ need, gain, at }: LevelGoal): NextStep => ({
 });
 
 /** "Get a faster CPU" as a thing: "a faster CPU". */
-const thing = (label: string): string => label.replace(/^Get /u, '');
+const thing = (label: string): string =>
+  label.replace(/^(?:Get|Add) /u, '').replace(/^Find it .*$/u, 'the part for it');
 const capital = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
-
-/** The next part of a kind for the machine in view: the one the level lets in, else the first locked one. */
-function partOf(s: Snapshot, kind: PickerKind): LadderStep | undefined {
-  const ladder = ladderFor(s, kind);
-  return nextUpgrade(ladder.filter((r) => r.state !== 'level' && r.state !== 'locked')) ?? nextUpgrade(ladder);
-}
 
 /** The part that holds the work up. */
 const LIMIT: Partial<Record<PickerKind, string>> = {
@@ -143,12 +148,14 @@ interface Advice {
   ready: boolean;
 }
 
-/** The part that the cause asks for: to buy, to save for, or to wait for. */
-function partAdvice(s: Snapshot, cause: causes.Cause, kind: PickerKind): Advice {
-  const part = partOf(s, kind),
-    why = whyPart(cause, kind),
-    id = `part:${kind}`,
-    label = cause.goal.to === 'shop' ? cause.label : 'Get a faster CPU',
+/** One part, with where the press leads: to buy, to save for, or to wait for. */
+interface Wish extends Omit<partNext.Named, 'part'> {
+  part: partNext.Named['part'] | undefined;
+  cause: Pick<causes.Cause, 'goal' | 'machine'>;
+}
+
+function wishAdvice(s: Snapshot, { kind, part, label, why, cause }: Wish): Advice {
+  const id = `part:${kind}`,
     price = part?.price ?? 0;
   if (part?.state === 'level' && part.lock) {
     const { level } = part.lock;
@@ -172,6 +179,19 @@ function partAdvice(s: Snapshot, cause: causes.Cause, kind: PickerKind): Advice 
   return { step: { id, need: label, why, go: { to: 'cause', cause } }, price, ready: true };
 }
 
+const wishFor = (s: Snapshot, named: partNext.Named): Advice =>
+  wishAdvice(s, { ...named, cause: { goal: { to: 'shop', kind: named.kind }, machine: null } });
+
+/** The part that the cause asks for, or what it needs first. While the player cannot have it, a part on sale that earns clearly more now comes before it. */
+function partAdvice(s: Snapshot, cause: causes.Cause, kind: PickerKind): Advice {
+  const part = partNext.partOf(s, kind),
+    before = part ? partNext.firstFor(s, part) : null,
+    label = cause.goal.to === 'shop' ? cause.label : 'Get a faster CPU',
+    main = before ? wishFor(s, before) : wishAdvice(s, { kind, part, label, why: whyPart(cause, kind), cause }),
+    beside = main.ready ? null : partNext.besideNow(s, main.price ?? Infinity);
+  return beside ? wishFor(s, beside) : main;
+}
+
 /** The button of the Jobs window says where it leads; the line says what to do there. */
 function needOf({ goal, head, label }: causes.Cause): string {
   if (goal.to !== 'room') {
@@ -193,7 +213,7 @@ function causeAdvice(s: Snapshot, cause: causes.Cause): Advice {
   if (machine === null && goal.to === 'shop') {
     return partAdvice(s, cause, goal.kind);
   }
-  if (machine === null && goal.to === 'past' && partOf(s, 'cpu')?.state === 'level') {
+  if (machine === null && goal.to === 'past' && partNext.partOf(s, 'cpu')?.state === 'level') {
     return partAdvice(s, cause, 'cpu');
   }
   return {
@@ -206,7 +226,7 @@ function causeAdvice(s: Snapshot, cause: causes.Cause): Advice {
 /** Jobs wait, so the business has a limit; with none waiting a faster part would stand still more. */
 function limit({ s, machines }: Ask, w: way.Way): Advice | null {
   const next = (kind: PickerKind): 'now' | 'never' | number => {
-      const part = partOf(s, kind);
+      const part = partNext.partOf(s, kind);
       if (part === undefined || part.state === 'locked') {
         return 'never';
       }

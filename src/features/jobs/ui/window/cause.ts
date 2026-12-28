@@ -128,7 +128,8 @@ function cannotRun(a: Ask): Cause | null {
 /** Keys lie on the desk and the PC has room for one: the player puts them in by hand. */
 function putKeyIn({ s, w }: Ask): Cause | null {
   const n = s.tray.length,
-    busy = w.hasLine ? w.freePlaces === 0 : w.run.length + w.out > 0;
+    // (the OS works on the key in the port: no other key goes in, though the line has places)
+    busy = s.plugged !== null || (w.hasLine ? w.freePlaces === 0 : w.run.length + w.out > 0);
   return n === 0 || s.net.offers.length > 0 || busy
     ? null
     : {

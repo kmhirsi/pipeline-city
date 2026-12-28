@@ -467,10 +467,13 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   margin: 0 0.185rem;
 }
 
-/* (the machine's state can be a sentence: it never pushes the level off the middle) */
+/* (the machine's state can be a sentence: it never pushes the level off the middle; the padding is room for the tails of g and p, which the
+   cut would take, and the margin gives it back) */
 .hs-machine .hs-val {
   display: block;
   max-width: 13rem;
+  margin: -0.2em 0;
+  padding: 0.2em 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -600,8 +603,11 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   flex: none;
 }
 
+/* (room for the tails of the letters, as in the machine's state) */
 .lvl-name {
   max-width: 12rem;
+  margin: -0.2em 0;
+  padding: 0.2em 0;
   overflow: hidden;
   font: 600 1.235rem/1 var(--f-cond);
   letter-spacing: 0.02em;
@@ -1245,7 +1251,8 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 0.432rem;
-  margin: 0.432rem 0 0;
+  margin: calc(0.432rem - 0.2em) 0 -0.2em; /* (room for the tails of the letters, as in the machine's state) */
+  padding: 0.2em 0;
   overflow: hidden;
   font: 400 0.802rem/1 var(--f-sans);
   color: var(--k-ink-3);
@@ -1582,6 +1589,12 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   color: var(--k-ink-2);
 }
 
+/* (room for the tails of the letters, as in the machine's state) */
+.k-win .shop-rail button span {
+  margin: -0.2em 0;
+  padding: 0.2em 0;
+}
+
 .k-win .shop-rail button em {
   margin-left: auto;
   font: 500 0.741rem/1 var(--f-mono);
@@ -1643,6 +1656,13 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 /* The Almanac's progress, beside its title. */
 .k-head .dx-prog .bar {
   width: 9rem;
+}
+
+/* (a phone has no room for it: the line under the title says the same number) */
+@media (width <= 36em) {
+  .k-head .dx-prog {
+    display: none;
+  }
 }
 
 /* The levels: the ladder is the window's body. */
@@ -1985,12 +2005,18 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   height: 1.111rem;
   padding: 0 0.309rem;
   border: 1px solid var(--k-line-3);
+  border-radius: 0;
   font: 500 0.76rem/1 var(--f-mono);
   color: var(--k-ink-2);
 }
 
 .pl-hint kbd:last-of-type {
   margin-right: 0.185rem;
+}
+
+/* (the band of light is the row's only fill: not the round pane of a plain button under the pointer) */
+.pl-menu .mm-btn.pl-row:hover {
+  background: none;
 }
 
 /* (the row under the pointer: after every row kind, because it is the heaviest of the label rules) */
@@ -2017,6 +2043,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   gap: 0.679rem;
   min-height: 2.222rem;
   padding: 0 0.741rem;
+  border-radius: 0;
   font: 500 1.05rem/1.2 var(--f-sans);
   color: var(--k-ink-2);
   text-align: left;

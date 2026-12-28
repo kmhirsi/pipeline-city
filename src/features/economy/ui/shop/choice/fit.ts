@@ -20,6 +20,9 @@ export interface FitLine {
 type Machine = Pick<Snapshot, 'devices' | 'slots' | 'boardTier' | 'caseTier' | 'os'>;
 type Spec = boardSim.DeviceSpec;
 
+const PLACE = 'Place';
+const REGULATOR = 'Board regulator';
+
 /** The places of the machine that take the part: of its type and size, and wide enough. */
 export function placesFor(s: Machine, spec: Spec): Machine['slots'] {
   const rules = boardSlots({ tier: s.boardTier, caseTier: s.caseTier, nextId: 1, devices: [] });
@@ -46,7 +49,7 @@ function regulatorLine(s: Machine, spec: Spec, rest: Spec[]): FitLine[] {
   // (two processors of a server share one regulator)
   const all = [spec, ...rest].reduce((sum, x) => sum + (x.kind === 'cpu' ? vrmRatioOf(s.boardTier, x) : 0), 0),
     load = Math.round(all * 100);
-  return [{ ok: load <= 100, label: 'Board regulator', text: `${load}% loaded` }];
+  return [{ ok: load <= 100, label: REGULATOR, text: `${load}% loaded` }];
 }
 
 /** An older system leaves cores asleep: the part works, and does less than its price. */
@@ -115,7 +118,7 @@ export function fitLines(s: Machine, specId: string): FitLine[] {
     place = places.length > 0 || spec.kind === 'radiator',
     rest = others(s, spec, places);
   return [
-    ...(place ? [] : [{ ok: false, label: 'Place', text: 'none for it in this machine' }]),
+    ...(place ? [] : [{ ok: false, label: PLACE, text: 'none for it in this machine' }]),
     ...coresLine(s, spec),
     ...cardsLine(s, spec, rest),
     ...regulatorLine(s, spec, rest),
@@ -125,3 +128,12 @@ export function fitLines(s: Machine, specId: string): FitLine[] {
 }
 
 export const fits = (s: Machine, specId: string): boolean => fitLines(s, specId).every((x) => x.ok || x.works === true);
+
+/** The kind of part that must be better before this one works here: a board with a place for it and a regulator that feeds it, then the supply. Null: it works as it is. */
+export function carrierOf(s: Machine, specId: string): 'board' | 'psu' | null {
+  const no = fitLines(s, specId).filter((x) => !x.ok && x.works !== true);
+  if (no.length === 0) {
+    return null;
+  }
+  return no.some((x) => x.label === PLACE || x.label === REGULATOR) ? 'board' : 'psu';
+}

@@ -82,6 +82,15 @@ describe('what holds the jobs up', () => {
     });
   });
 
+  it('keys on the desk while the OS works on the one in the port: that is no job for the player', () => {
+    const s = snap({ tray: [key()], jobLog: [job({ start: 100, ran: 101 })] }),
+      free = { ...s, net: { ...s.net, state: 'link-up' as const, reason: null } },
+      machines = [machineAccount({ freePlaces: 4 })],
+      goal = (o: Partial<Snapshot>): causes.Cause['goal'] | undefined => cause({ ...free, ...o }, machines)?.goal;
+    expect(goal({})).toStrictEqual({ to: 'room', at: 'tray' });
+    expect(goal({ plugged: key({ id: 2 }) })).toMatchObject({ to: 'shop' });
+  });
+
   it('keys on the desk behind a running one: an OS, when the shop has one', () => {
     const s = snap({ tray: [key()] }),
       pc = [machineAccount({ work: [busy] })];
