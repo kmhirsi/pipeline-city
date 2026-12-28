@@ -2,7 +2,7 @@ import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { connectCable, failPart } from '@/app/commands';
 import { selected } from '@/app/hover';
-import { ejectKey, formatDrive, plugKey, powerButton, powerCycle, uninstall, uninstallOs } from '@/app/store';
+import { ejectKey, formatDrive, install, plugKey, powerButton, powerCycle, uninstall, uninstallOs } from '@/app/store';
 import { inventoryOpen, openShopAt } from '@/core/ui/state';
 import { openPorts } from '@/features/network/ui/portTableState';
 import type * as picker from './picker';
@@ -36,6 +36,11 @@ const RUN: Record<ActionId, (a: picker.PickerAction) => void> = {
   uninstall: ({ deviceId, ask }) => {
     if (deviceId !== undefined && deviceId !== '') {
       uninstall(deviceId, ask !== undefined);
+    }
+  },
+  fit: ({ invId, slotId }) => {
+    if (invId !== undefined) {
+      install(invId, slotId);
     }
   },
   uninstallOs: () => {
@@ -78,6 +83,7 @@ const HELP: Partial<Record<ActionId, string>> = {
   ports: 'Which PC gets which clients.',
   formatDrive: 'Writes a fresh filesystem on the drive. Everything on it is lost, datasets too.',
   uninstallOs: 'Takes the OS off its drive and back into Parts. The drive is wiped.',
+  fit: 'It lies in Parts: one press puts it in this place.',
   uninstall: 'Takes it out of the machine and into Parts (a processor takes its cooler along).',
   wearPart: 'Sandbox: it starts to fail, halfway to its end.',
   killPart: 'Sandbox: it is dead at once.',

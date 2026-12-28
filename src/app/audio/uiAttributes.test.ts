@@ -195,7 +195,7 @@ describe('the OS button in the machine drawer', () => {
 
 describe('every button has a data-cue attribute', () => {
   it.each([
-    'src/features/economy/ui/shop/Inventory.tsx',
+    'src/features/economy/ui/shop/ShelfHead.tsx',
     'src/features/sandbox/ui/SandboxTools.tsx',
     'src/features/sandbox/ui/SandboxJobs.tsx',
     'src/features/tutorial/ui/TutorialCard.tsx',
