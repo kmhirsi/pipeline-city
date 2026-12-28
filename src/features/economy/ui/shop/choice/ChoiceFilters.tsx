@@ -57,6 +57,11 @@ function MakerButtons({ makers }: { makers: ListView['makers'] }): JSX.Element {
   );
 }
 
+const putAway = (hidden: ListView['hidden'], count: number): string =>
+  hidden.later === count
+    ? `${count} more ${count === 1 ? 'part comes' : 'parts come'} at a later level.`
+    : `${count} more ${count === 1 ? 'part is' : 'parts are'} not shown: ${hiddenWords(hidden)}.`;
+
 /** Says that parts are put away, how many and why, with the switch that shows them. */
 export function HiddenLine({ hidden, count }: Pick<ListView, 'hidden' | 'count'>): JSX.Element | null {
   if (count === 0) {
@@ -65,10 +70,7 @@ export function HiddenLine({ hidden, count }: Pick<ListView, 'hidden' | 'count'>
   const on = state.showAll.value;
   return (
     <p class="ch-hidden">
-      <span>
-        {on ? 'All parts are shown.' : `${count} more ${count === 1 ? 'part is' : 'parts are'} not shown:`}{' '}
-        {on ? '' : `${hiddenWords(hidden)}.`}
-      </span>
+      <span>{on ? 'All parts are shown.' : putAway(hidden, count)}</span>
       <Switch on={on} icon={on ? 'up' : 'down'} flip={state.flipAll}>
         {on ? 'Short list' : `Show all`}
       </Switch>
