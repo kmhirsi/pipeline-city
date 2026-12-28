@@ -58,8 +58,15 @@ function shown(c: Control): Box | null {
   return b;
 }
 
-/** Pairs of controls that overlap, without the pairs where one contains the other. Only the part each one shows counts. */
-export function overlappingControls(controls: readonly Control[]): [string, string][] {
+/**
+ * Pairs of controls that overlap, without the pairs where one contains the other. Only the part each one shows counts.
+ * `apart` holds the ids of the pairs whose cut shapes share no point although their boxes meet (two arrows that lock into each other).
+ */
+export function overlappingControls(
+  controls: readonly Control[],
+  apart: readonly (readonly [number, number])[] = [],
+): [string, string][] {
+  const shapesApart = new Set(apart.map(([a, c]) => `${a}/${c}`));
   const out: [string, string][] = [];
   const seen = controls.map((c) => ({ control: c, box: shown(c) }));
   for (const [i, { control: a, box: sa }] of seen.entries()) {
@@ -67,7 +74,7 @@ export function overlappingControls(controls: readonly Control[]): [string, stri
       if (a.ancestors.includes(c.id) || c.ancestors.includes(a.id)) {
         continue;
       }
-      if (sa && sc && overlaps(sa, sc)) {
+      if (sa && sc && overlaps(sa, sc) && !shapesApart.has(`${a.id}/${c.id}`)) {
         out.push([a.label, c.label]);
       }
     }
@@ -89,6 +96,20 @@ export function controlProblems(c: Control, vw: number, vh: number): string[] {
     problems.push(`${c.label} is clipped`);
   }
   return problems;
+}
+
+/**
+ * The problems with the place of a centre window (docs/UI.md "Shell"): it stands in the middle of the width, inside the screen, between the
+ * top tabs and the dock, and it covers no part of the HUD that stays in reach.
+ */
+export function windowProblems(win: Box, view: Size, hud: readonly { name: string; box: Box }[]): string[] {
+  const off = (win.x + win.r - view.w) / 2;
+  const covered = hud.filter((h) => overlaps(win, h.box)).map((h) => `the window covers ${h.name}`);
+  return [
+    ...(Math.abs(off) > 2 ? [`the window is ${Math.round(off)} px off the middle`] : []),
+    ...(outsideViewport(win, view, 0) ? ['the window reaches past the screen'] : []),
+    ...covered,
+  ];
 }
 
 /** The width of the window not covered by any of the boxes (their horizontal spans, merged), in px. */

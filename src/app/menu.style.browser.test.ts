@@ -1,205 +1,250 @@
-// Computed-style audit of the in-game menus and the HUD in a real browser (ticket #72; SPEC 1 rules 5 and 6, 4.10, 5.6a, 5.7 to 5.12, 9).
-//   - rule 5: no border (the ornament frames of the K1 to K7 kit are exempt), no radius above 4 px, and no radius on a filled box other than a chip;
-//   - rule 6: no backdrop-filter, no box-shadow, no text-shadow and no gradient (the scrims and ramps are exempt).
-// The screens of one run, at the five sizes of #47: the HUD after Skip, Paused, Settings and Controls and New game opened from Paused.
-// Every visible element of the page is read with getComputedStyle; each breach is named (screen, rule, element) and the test fails on the list.
-// Gated: it runs only with T44_BROWSER=1 (the same gate as layout.browser.test.ts), because it starts a dev server and Chrome.
-// Screenshots (dev and prod build) are not part of this file: they are looked at by hand (tools/shot.mjs).
-import { afterAll, afterEach, assert, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { Browser, Page } from 'playwright-core';
+// The skin of the in-game menus and the HUD, read in a real browser (ticket #72; docs/UI.md "Shell", docs/pipeline-city-nav-ui "Visual system").
+//   - surfaces are flat: no glass (backdrop-filter), no text shadow and no drop shadow (a glow inside a lit frame and the cyan light of a lit
+//     mark are the skin's own);
+//   - corners are cut or square, not round: a radius of 4 px at the most on a chip, none on another filled box (a dot is a dot);
+//   - a frame is a line: 1 px, and 2 px at the most under a key cap;
+//   - a gradient draws a shape with sharp edges (a cut corner, a hatch, a dotted rule), is the cyan wash of a lit item, or is the neutral scrim
+//     of a whole screen: none shades a box from one colour to another.
+// The screens of one run, at the five sizes of #47: the HUD after Skip, Paused, and Settings, Controls and New game opened from Paused.
+// Every visible element and its two pseudo elements are read with getComputedStyle; each breach is named, and the test fails on the list.
+// Gated: it runs only with T44_BROWSER=1 (the rules themselves have plain tests, which always run). One game for all the tests. Pictures are
+// looked at by hand (tools/shot.mjs).
+import { describe, expect, it } from 'vitest';
 import * as harness from './layout.harness';
+import { eachPausedScreen, openPaused, resume } from './layout.paused';
 
-declare const process: { stderr: { write: (text: string) => boolean } };
-const TEST_MS = 150_000 + harness.BOOT_MS + 10 * harness.STEP_MS;
-const FIVE = [
-  { w: 1920, h: 1080 },
-  { w: 390, h: 844 },
-  { w: 360, h: 800 },
-  { w: 412, h: 915 },
-  { w: 844, h: 390 },
-];
+/** The computed style of one element or pseudo element, in CSS px. */
+interface Layer {
+  name: string;
+  cls: string;
+  /** The widest side of its frame. */
+  border: number;
+  radius: number;
+  colour: string;
+  /** Not larger than a letter or two: a status dot, an icon. */
+  dot: boolean;
+  /** It covers the window. */
+  whole: boolean;
+  glass: string;
+  boxShadow: string;
+  textShadow: string;
+  image: string;
+}
 
-let dev: harness.Dev | null = null;
-let browser: Browser | null = null;
-
-/** Runs in the page: one line per computed-style breach of rule 5 or 6 on a visible element. */
-function styleBreaches(): string[] {
-  const out = new Set<string>();
-  const sides = ['top', 'right', 'bottom', 'left'];
-  const corners = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
+/** Runs in the page: the style of every visible element and of its pseudo elements, each different one once. */
+function layersOf(): Layer[] {
+  const out = new Map<string, Layer>();
+  // oxlint-disable-next-line unicorn/consistent-function-scoping, unicorn/prefer-number-coercion -- the page gets this function alone; a CSS length has a unit
+  const px = (v: string): number => Number.parseFloat(v) || 0;
+  const letter = px(getComputedStyle(document.documentElement).fontSize);
   for (const e of document.body.querySelectorAll('*')) {
     const r = e.getBoundingClientRect();
-    const cs = getComputedStyle(e);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || r.width === 0 || r.height === 0) {
+    const own = getComputedStyle(e);
+    if (own.display === 'none' || own.visibility === 'hidden' || r.width === 0 || r.height === 0) {
       continue;
     }
     const cls = e.getAttribute('class') ?? '';
-    const name = `${e.tagName.toLowerCase()}${cls ? `.${cls.trim().split(/\s+/u).join('.')}` : ''}`.slice(0, 120);
-    const isChip = /\bchip\b/u.test(cls);
-    const isFrame = /\b(?:orn|ornament|k[1-7])\b/u.test(cls);
-    const isWash = /scrim|ramp/u.test(cls);
-    // rule 5: borders
-    const bordered = sides.some(
-      (s) =>
-        // oxlint-disable-next-line unicorn/prefer-number-coercion -- a CSS length has a unit: Number() gives NaN
-        Number.parseFloat(cs.getPropertyValue(`border-${s}-width`)) > 0 &&
-        cs.getPropertyValue(`border-${s}-style`) !== 'none',
-    );
-    // rule 5: radius
-    const radius = Math.max(
-      // oxlint-disable-next-line unicorn/prefer-number-coercion -- a CSS length has a unit: Number() gives NaN
-      ...corners.map((c) => Number.parseFloat(cs.getPropertyValue(`border-${c}-radius`)) || 0),
-    );
-    const filled =
-      cs.backgroundImage !== 'none' ||
-      (/rgba?\(\s*\d+,\s*\d+,\s*\d+,\s*(?:0?\.\d+|1)\)/u.test(cs.backgroundColor) &&
-        cs.backgroundColor !== 'rgba(0, 0, 0, 0)');
-    const rules: [broken: boolean, rule: string][] = [
-      [!isFrame && bordered, 'rule 5 border'],
-      [isChip && radius > 4.01, 'rule 5 radius over 4px on a chip'],
-      [!isChip && radius > 0 && filled, 'rule 5 radius on a filled box'],
-      // rule 6: glass, shadows, glow, gradients
-      [cs.backdropFilter !== 'none', 'rule 6 backdrop-filter'],
-      [cs.boxShadow !== 'none', 'rule 6 box-shadow'],
-      [cs.textShadow !== 'none', 'rule 6 text-shadow'],
-      [!isWash && cs.backgroundImage.includes('gradient('), 'rule 6 gradient'],
-    ];
-    for (const [, rule] of rules.filter(([broken]) => broken)) {
-      out.add(`${rule}: ${name}`);
+    for (const part of ['', '::before', '::after']) {
+      const cs = part === '' ? own : getComputedStyle(e, part);
+      if (part !== '' && (cs.content === 'none' || cs.content === 'normal')) {
+        continue;
+      }
+      const size = part === '' ? Math.max(r.width, r.height) : Math.max(px(cs.width), px(cs.height));
+      const frames = ['top', 'right', 'bottom', 'left'].map((s) =>
+        cs.getPropertyValue(`border-${s}-style`) === 'none' ? 0 : px(cs.getPropertyValue(`border-${s}-width`)),
+      );
+      const corners = ['top-left', 'top-right', 'bottom-right', 'bottom-left'].map((c) =>
+        px(cs.getPropertyValue(`border-${c}-radius`)),
+      );
+      const layer: Layer = {
+        name: [e.tagName.toLowerCase(), ...cls.split(/\s+/u).filter(Boolean)].join('.').slice(0, 120) + part,
+        cls,
+        border: Math.max(...frames),
+        radius: Math.max(...corners),
+        colour: cs.backgroundColor,
+        dot: size <= 1.2 * letter,
+        whole: r.width >= window.innerWidth - 1 && r.height >= window.innerHeight - 1,
+        glass: cs.backdropFilter,
+        boxShadow: cs.boxShadow,
+        textShadow: cs.textShadow,
+        image: cs.backgroundImage,
+      };
+      out.set(JSON.stringify(layer), layer);
     }
   }
-  return [...out];
+  return [...out.values()];
 }
 
-/** Starts a campaign game and gets past the welcome card to the bare HUD. */
-async function intoGame(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /^New game/u }).click();
-  await page.waitForSelector('.pl-menu.newgame .pl-row.hero');
-  await page.click('.pl-menu.newgame .pl-row.hero');
-  await page.waitForSelector('header.hud', { timeout: harness.BOOT_MS });
-  await page.waitForTimeout(1500);
-  const skip = page.locator('button', { hasText: /^Skip$/u });
-  if (await skip.count()) {
-    await skip.first().click();
-  }
-  await page
-    .waitForFunction(() => !document.querySelector('.held'), null, {
-      timeout: harness.STEP_MS,
-    })
-    .catch(() => {
-      /* no-op */
-    });
-}
-
-/** Opens the Paused menu from the HUD (Esc). */
-async function openPaused(page: Page): Promise<void> {
-  await page.keyboard.press('Escape');
-  await page.waitForSelector('.pl-menu.paused');
-}
-
-/** Adds the breaches of the screen the page shows to the report. */
-async function check(page: Page, report: Record<string, string[]>, screen: string): Promise<void> {
-  const breaches = await page.evaluate(styleBreaches);
-  if (breaches.length > 0) {
-    report[screen] = breaches;
-  }
-}
-
-/** Opens New game from the first Paused utility list that has it. */
-async function openNewGame(page: Page, lists: RegExp[]): Promise<void> {
-  const [list, ...rest] = lists;
-  if (!list) {
-    return;
-  }
-  const row = page.locator('.pl-menu.paused .pl-branch', { hasText: list }).first();
-  if ((await row.count()) > 0) {
-    await row.click();
-    const ng = page.locator('.pl-menu.paused .pl-sub-item', { hasText: /^New game/u }).first();
-    if ((await ng.count()) > 0) {
-      await ng.click();
-      return;
+/** The parts of a CSS list: "a(1, 2), b" gives "a(1, 2)" and "b". */
+function partsOf(css: string): string[] {
+  const parts = [''];
+  let depth = 0;
+  for (const c of css) {
+    depth += Number(c === '(') - Number(c === ')');
+    if (c === ',' && depth === 0) {
+      parts.push('');
+    } else {
+      parts[parts.length - 1] += c;
     }
-    await page.keyboard.press('Escape');
   }
-  await openNewGame(page, rest);
+  return parts.map((p) => p.trim());
 }
 
-/** A booted main menu on a window of this size; `errors` collects the page errors. */
-async function openAt(w: number, h: number, errors: string[]) {
-  assert.exists(browser);
-  assert.exists(dev);
-  return harness.openBooted(browser, dev, { w, h, errors });
+/** The channels of a computed colour, "rgb(1, 2, 3)" or "rgba(1, 2, 3, 0.5)". */
+const channels = (colour: string): number[] => (colour.match(/[\d.]+/gu) ?? []).map(Number);
+/** The skin's cyan (`--k-cyan`) at any strength, or nothing at all. */
+const isLight = (colour: string): boolean => {
+  const [r, g, b, a = 1] = channels(colour);
+  return a === 0 || (r === 59 && g === 227 && b === 255);
+};
+/** Dark, and with no tint to speak of. */
+const isShade = (colour: string): boolean => {
+  const rgb = channels(colour).slice(0, 3);
+  return Math.max(...rgb) <= 40 && Math.max(...rgb) - Math.min(...rgb) <= 8;
+};
+
+/** Whether each change of colour in a gradient is a sharp edge: the next stop is at the same place as the one before, or behind it. */
+function drawsShape(stops: { colour: string; at: number }[]): boolean {
+  return stops.every((stop, i) => {
+    const before = stops[i - 1];
+    return before === undefined || before.colour === stop.colour || stop.at <= before.at;
+  });
 }
 
-describe.skipIf(!harness.GATE)('in-game menus and HUD: no rule 5 or 6 breaks (ticket #72)', () => {
-  beforeAll(async () => {
-    dev = await harness.startServer();
-  }, 120_000);
-  beforeEach(async () => {
-    process.stderr.write(`  running: ${expect.getState().currentTestName}\n`);
-    browser = await harness.launchChrome();
-  }, 60_000);
-  afterEach(async () => {
-    await browser?.close().catch(() => {
-      /* no-op */
-    });
-    browser = null;
-  }, 60_000);
-  afterAll(() => {
-    harness.killTree(dev?.child);
-    dev = null;
+/** Whether one background layer shades its box: a soft gradient that is no cyan wash, and no neutral scrim of the whole window. */
+function shades(image: string, whole: boolean): boolean {
+  const inside = /gradient\((?<args>.*)\)$/u.exec(image)?.groups?.['args'];
+  if (inside === undefined) {
+    return false;
+  }
+  const stops = partsOf(inside).flatMap((part) => {
+    // (a place in %, or none, is no sharp edge: it cannot be compared with one in px)
+    const stop = /^(?<colour>rgba?\([^)]*\))\s*(?:(?<at>-?[\d.]+)px)?/u.exec(part)?.groups;
+    return stop?.['colour'] === undefined ? [] : [{ colour: stop['colour'], at: Number(stop['at'] ?? Number.NaN) }];
+  });
+  const wash = stops.every((s) => isLight(s.colour));
+  const scrim = whole && stops.every((s) => isShade(s.colour));
+  return !drawsShape(stops) && !wash && !scrim;
+}
+
+/** Whether a shadow falls on what is behind: not a glow inside the box, and not the cyan light of a lit mark. */
+const falls = (shadow: string): boolean =>
+  !shadow.includes('inset') && !isLight(/rgba?\([^)]*\)/u.exec(shadow)?.[0] ?? 'rgb(0, 0, 0)');
+
+/** The breaches of the skin on one layer. */
+function breaches(l: Layer): string[] {
+  const classes = l.cls.split(/\s+/u);
+  const chip = classes.includes('chip');
+  const key = classes.includes('k-kbd');
+  const filled = l.image !== 'none' || !/^(?:rgba\(.*, 0\)|color\(.* \/ 0\))$/u.test(l.colour);
+  const round = chip ? l.radius > 4.01 : l.radius > 0 && filled && !l.dot;
+  const rules: [broken: boolean, rule: string][] = [
+    [l.border > (key ? 2.6 : 1.5), `a frame of ${l.border} px`],
+    [round, `a radius of ${l.radius} px on ${l.colour}`],
+    [l.glass !== 'none', `glass ${l.glass}`],
+    [l.textShadow !== 'none', `a text shadow ${l.textShadow}`],
+    [l.boxShadow !== 'none' && partsOf(l.boxShadow).some((shadow) => falls(shadow)), `a drop shadow ${l.boxShadow}`],
+    [partsOf(l.image).some((image) => shades(image, l.whole)), `a gradient ${l.image}`],
+  ];
+  return rules.filter(([broken]) => broken).map(([, rule]) => `${l.name}: ${rule}`);
+}
+
+describe('the rules of the skin (ticket #72)', () => {
+  const plain: Layer = {
+    name: 'div',
+    cls: '',
+    border: 0,
+    radius: 0,
+    colour: 'rgb(8, 10, 15)',
+    dot: false,
+    whole: false,
+    glass: 'none',
+    boxShadow: 'none',
+    textShadow: 'none',
+    image: 'none',
+  };
+  const count = (style: Partial<Layer>): number => breaches({ ...plain, ...style }).length;
+
+  it.each([
+    ['a flat box', {}],
+    ['a frame line', { border: 1 }],
+    ['a cut corner', { image: 'linear-gradient(315deg, rgba(130, 150, 195, 0.38) 6.9px, rgba(0, 0, 0, 0) 0px), none' }],
+    [
+      'a hatch',
+      {
+        image:
+          'repeating-linear-gradient(135deg, rgb(9, 9, 9) 0px, rgb(9, 9, 9) 2px, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0) 8px)',
+      },
+    ],
+    ['the wash of a lit row', { image: 'linear-gradient(90deg, rgba(59, 227, 255, 0.15), rgba(59, 227, 255, 0) 78%)' }],
+    [
+      'the scrim of a screen',
+      { whole: true, image: 'linear-gradient(90deg, rgba(3, 5, 9, 0.92) 0px, rgba(3, 5, 9, 0.6) 100%)' },
+    ],
+    ['a glow in a lit frame', { boxShadow: 'rgba(59, 227, 255, 0.07) 0px 0px 34px 0px inset' }],
+    ['the light of a lit mark', { boxShadow: 'rgba(59, 227, 255, 0.55) 0px 0px 13px 0px' }],
+  ])('%s is the skin', (_, style) => {
+    expect(count(style)).toBe(0);
   });
 
-  it.each(FIVE)(
-    '$w x $h: HUD, Paused, Settings, Controls and New game in game have no rule 5 or 6 breaks',
+  it.each([
+    ['a thick frame', { border: 2 }],
+    ['a round box', { radius: 3 }],
+    ['a round chip', { cls: 'chip', radius: 8 }],
+    ['glass', { glass: 'blur(18px)' }],
+    ['a text shadow', { textShadow: 'rgb(0, 0, 0) 0px 2px 8px' }],
+    [
+      'a drop shadow',
+      { boxShadow: 'rgba(59, 227, 255, 0.07) 0px 0px 9px 0px inset, rgba(0, 0, 0, 0.5) 0px 8px 24px 0px' },
+    ],
+    ['a shaded box', { image: 'none, linear-gradient(rgb(20, 24, 40), rgb(8, 10, 15))' }],
+    [
+      'a scrim on a part of the screen',
+      { image: 'linear-gradient(90deg, rgba(3, 5, 9, 0.92) 0px, rgba(3, 5, 9, 0.6) 100%)' },
+    ],
+  ])('%s is a breach', (_, style) => {
+    expect(count(style)).toBe(1);
+  });
+});
+
+describe.skipIf(!harness.GATE)('in-game menus and HUD: the skin has no breaks (ticket #72)', () => {
+  const stage = harness.useStage();
+  const { page, errors } = harness.sharedPage(async () => stage.openGame({ w: 1920, h: 1080 }));
+
+  it.each(harness.FIVE)(
+    '$w x $h: HUD, Paused, Settings, Controls and New game in game have no breaks of the skin',
     async (vp) => {
-      const errors: string[] = [];
-      const { page, ctxClose } = await openAt(vp.w, vp.h, errors);
+      const p = page();
       const report: Record<string, string[]> = {};
-      try {
-        await intoGame(page);
-        await page.waitForTimeout(400);
-        await check(page, report, 'HUD');
-
-        await openPaused(page);
-        await check(page, report, 'Paused');
-
-        // Settings, opened from the Paused row, then Escape back to Paused
-        await page
-          .locator('.pl-menu.paused .pl-row', { hasText: /^Settings/u })
-          .first()
-          .click();
-        await page.waitForTimeout(400);
-        await check(page, report, 'Settings (in game)');
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('.pl-menu.paused');
-
-        // Controls, opened from the Paused row, then Escape
-        await page
-          .locator('.pl-menu.paused .pl-row', { hasText: /^Controls/u })
-          .first()
-          .click();
-        await page.waitForSelector('[aria-label="Controls"]');
-        await page.waitForTimeout(400);
-        await check(page, report, 'Controls');
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('[aria-label="Controls"]', { state: 'detached' }).catch(() => {
-          /* no-op */
-        });
-
-        // New game, opened from the Files list of the Paused screen, then Escape
-        await openNewGame(page, [/^Files/u]);
-        await page.waitForSelector('.pl-menu.newgame', { timeout: harness.STEP_MS });
-        await page.waitForTimeout(400);
-        await check(page, report, 'New game (in game)');
-      } finally {
-        await ctxClose().catch(() => {
-          /* no-op */
-        });
-      }
-      expect(errors, 'page errors').toStrictEqual([]);
-      expect(report, 'rule 5 or 6 breaks, by screen').toStrictEqual({});
+      const check = async (screen: string): Promise<void> => {
+        const layers = await p.evaluate(layersOf);
+        report[screen] = layers.flatMap((l) => breaches(l));
+      };
+      await harness.resize(p, vp);
+      await check('HUD');
+      await openPaused(p);
+      await check('Paused');
+      await p.locator('.pl-menu.paused .pl-row', { hasText: /^Settings/u }).hover();
+      await harness.settled(p);
+      await check('Paused, a row under the pointer');
+      await p.locator('.pl-menu.paused .pl-row', { hasText: /^Help/u }).click();
+      await p.locator('.pl-menu.paused .pl-sub-item').first().hover();
+      await harness.settled(p);
+      await check('Paused, a list open');
+      await p.locator('.pl-menu.paused .pl-row', { hasText: /^Help/u }).click();
+      await eachPausedScreen(p, check);
+      await resume(p);
+      expect(errors(), 'page errors').toStrictEqual([]);
+      expect(report, 'breaks of the skin, by screen').toStrictEqual({
+        HUD: [],
+        Paused: [],
+        'Paused, a row under the pointer': [],
+        'Paused, a list open': [],
+        'Settings (in game)': [],
+        Controls: [],
+        'New game (in game)': [],
+      });
     },
-    TEST_MS,
+    harness.OPEN_MS,
   );
 });

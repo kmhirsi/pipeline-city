@@ -1,14 +1,14 @@
 // Level-up popup in the browser (ticket #77, ADR 0004): a plate in the middle of the screen over a dim scene (a neutral shade, no blur over
 // the 3D view), that says the game is paused, and no overlap, clipped control or page scroll at five viewport sizes.
 // The popup is opened the way the game opens it: the `levelUp` signal of the UI state (the dev server serves the same module).
-// Gated: it runs only with T44_BROWSER=1 (like layout.browser.test.ts), because it starts a dev server and Chrome.
+// One game takes the popup at each size, and Continue closes it.
+// Gated: it runs only with T44_BROWSER=1 (like layout.browser.test.ts), because it needs a dev server and Chrome.
 // Not covered here: the screenshots that were looked at (dev and prod build). That is a visual check, not a test.
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { Browser, Page } from 'playwright-core';
+import { describe, expect, it } from 'vitest';
+import type { Page } from 'playwright-core';
 import * as harness from '@/app/layout.harness';
 import * as rects from '@/app/layoutRects';
 
-const { BOOT_MS, GATE, STEP_MS, killTree, launchChrome, openBooted, startServer } = harness;
 const { containedIn, outsideViewport, overlaps, pageOverflows } = rects;
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
@@ -19,18 +19,7 @@ function must<T>(value: T): NonNullable<T> {
   return value;
 }
 
-/** The part of Node's `process` this test writes its progress to (no @types/node in this project). */
-declare const process: { stderr: { write: (line: string) => boolean } };
-const TEST_MS = 60_000 + BOOT_MS + 6 * STEP_MS;
-const SETTLE_MS = 2500; // the popup's entrance (its card and its unlock chips) is over before it is measured
-const VIEWPORTS = [
-  { w: 1920, h: 1080, name: 'desktop' },
-  { w: 390, h: 844, name: 'phone' },
-  { w: 360, h: 800, name: 'phone-small' },
-  { w: 412, h: 915, name: 'phone-large' },
-  { w: 844, h: 390, name: 'landscape' },
-];
-type Viewport = (typeof VIEWPORTS)[number];
+type Viewport = (typeof harness.FIVE)[number];
 const LABEL = 'Level 5: Storefront';
 // Two unlocks with no part art (so no image has to load): the popup shows them as chips.
 const OPEN_POPUP = `import('/src/core/ui/state.ts').then((st) => { st.levelUp.value = {
@@ -38,9 +27,6 @@ const OPEN_POPUP = `import('/src/core/ui/state.ts').then((st) => { st.levelUp.va
     { id: 'probe-gpu', name: 'Graphics card', kind: 'gpu', planned: false, icon: 'card' },
     { id: 'probe-net', name: 'Network link', kind: 'net', planned: false, icon: 'net' },
   ] }; })`;
-
-let dev: harness.Dev | null = null;
-let browser: Browser | null = null;
 
 /** What the page shows of the popup: its tab, the scrim behind it, the controls on it, and the clipped boxes. */
 interface Inspect {
@@ -127,43 +113,26 @@ function inspect(label: string): Inspect | null {
   };
 }
 
-/** For best-effort steps (waiting for the welcome card to close, closing the browser): a failure there is not a finding. */
-function ignoreFailure(): void {
-  // nothing to do: the checks that follow see whatever is on the screen
-}
+const popupOf = (page: Page) => page.locator(`[role="dialog"][aria-modal="true"][aria-label="${LABEL}"]`);
 
-/** Starts a campaign game and gets past the welcome card to the bare HUD (the popup belongs to the game, not the menu). */
-async function intoGame(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /^New game/u }).click();
-  await page.waitForSelector('.pl-menu.newgame .pl-row.hero');
-  await page.click('.pl-menu.newgame .pl-row.hero');
-  await page.waitForSelector('header.hud', { timeout: BOOT_MS });
-  await page.waitForTimeout(1500);
-  const skip = page.locator('button', { hasText: /^Skip$/u });
-  if (await skip.count()) {
-    await skip.first().click();
-  }
-  await page.waitForFunction(() => !document.querySelector('.held'), null, { timeout: STEP_MS }).catch(ignoreFailure);
-}
-
-/** Opens the level-up popup the way the game does, waits for it to settle, and reads it. */
+/** Opens the level-up popup the way the game does, waits until its entrance is over (its card and its unlock chips), and reads it. */
 async function openPopup(page: Page): Promise<Inspect> {
-  await intoGame(page);
   await page.evaluate(OPEN_POPUP);
-  await page.waitForFunction(
-    (l) =>
-      [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].some(
-        (d) => d.getAttribute('aria-label') === l,
-      ),
-    LABEL,
-    { timeout: STEP_MS },
-  );
-  await page.waitForTimeout(SETTLE_MS);
+  await popupOf(page).waitFor();
+  await harness.settled(page);
   const s = await page.evaluate(inspect, LABEL);
   if (!s) {
     throw new Error(`the popup "${LABEL}" is not on the screen`);
   }
   return s;
+}
+
+/** Closes the popup with its Continue button. */
+async function pressContinue(page: Page): Promise<void> {
+  await popupOf(page)
+    .getByRole('button', { name: /^Continue$/u })
+    .click();
+  await popupOf(page).waitFor({ state: 'detached' });
 }
 
 /** ADR 0004: the popup is in the middle of the screen, says that the game is paused, and its main button has the focus. */
@@ -250,42 +219,18 @@ function problemsOf(s: Inspect, vp: Viewport, errors: string[]): string[] {
   ];
 }
 
-/** The first line of what a failed step threw. */
-const firstLine = (error: unknown): string =>
-  (error instanceof Error ? error.message : String(error)).split('\n')[0] ?? '';
+describe.skipIf(!harness.GATE)('level-up popup in the browser (ticket #77, ADR 0004)', () => {
+  const stage = harness.useStage();
+  const { page, errors } = harness.sharedPage(async () => stage.openGame({ w: 1920, h: 1080 }));
 
-describe.skipIf(!GATE)('level-up popup in the browser (ticket #77, ADR 0004)', () => {
-  beforeAll(async () => {
-    dev = await startServer();
-  }, 120_000);
-  beforeEach(async () => {
-    process.stderr.write(`  running: ${expect.getState().currentTestName}\n`);
-    browser = await launchChrome();
-  }, 60_000);
-  afterEach(async () => {
-    await browser?.close().catch(ignoreFailure);
-    browser = null;
-  }, 60_000);
-  afterAll(() => {
-    killTree(dev?.child);
-    dev = null;
-  });
-
-  it.each(VIEWPORTS)(
+  it.each(harness.FIVE)(
     '$w x $h ($name): in the middle over a dim scene, no overlap, no clipped control, no page scroll',
     async (vp) => {
-      const errors: string[] = [];
-      const problems: string[] = [];
-      const { page, ctxClose } = await openBooted(must(browser), must(dev), { w: vp.w, h: vp.h, errors });
-      try {
-        problems.push(...problemsOf(await openPopup(page), vp, errors));
-      } catch (error) {
-        problems.push(`${vp.name}: the run stopped: ${firstLine(error)}`);
-      } finally {
-        await ctxClose().catch(ignoreFailure);
-      }
+      await harness.resize(page(), vp);
+      const popup = await openPopup(page());
+      await pressContinue(page());
+      const problems = problemsOf(popup, vp, errors());
       expect(problems, `problems:\n${problems.join('\n')}`).toStrictEqual([]);
     },
-    TEST_MS,
   );
 });

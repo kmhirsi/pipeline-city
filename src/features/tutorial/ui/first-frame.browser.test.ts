@@ -1,16 +1,14 @@
 // The first frame in a real browser (ticket #44; SPEC §5.11, §6; ACCEPTANCE §1, §3 "11 First frame", §4).
-// Gated: it runs only with T44_BROWSER=1, because it starts a dev server and Chrome (about a minute, the e2e takes longer).
+// Gated: it runs only with T44_BROWSER=1, because it needs a dev server and Chrome (about a minute, the e2e takes longer).
 // (The last describe, "the playthrough report", is plain unit code: it always runs.)
 // Chrome: CHROME_PATH, else the installed Chrome. Assumed hooks in the DOM, from the spec and the e2e script:
 //   [data-step="welcome"] is the tutorial card (the instruction tab on desktop, the ramp block on phone); its buttons are
 //   "Next" on step 1; the lit trace is the svg polyline `.pointer .ptr-path`; the dock item is `.invbtn`; the HUD controls carry
 //   `[data-hud]`, `.invbtn` or are buttons outside the card.
-// Every server and every port is the test's own and is picked free at start (never a fixed one: another session may hold it).
 //
-// Isolation: the e2e test (2) runs in its own describe and starts its own server and Chrome, then waits until its port is free.
-// The other tests share one dev server, but each one gets its own Chrome (launched in beforeEach, closed in afterEach, also
-// after a failure or a timeout) and its own page load. So a failure in one test leaves nothing running that could slow or
-// break the next. Chrome draws on the real GPU (ANGLE/D3D11) as tools/shot.mjs does; SOFTWARE=1 falls back to SwiftShader.
+// The e2e test (2) runs in its own describe and starts its own server and Chrome on a free port, then waits until that port is free.
+// The other tests use the run's server and Chrome (app/layout.harness.ts). The desktop tests share one first frame and look at it in turn;
+// the ones after Next come last. The phone (4) and the click on Parts (8) have their own page.
 //
 // Progress: the whole run takes about four minutes (the playthrough alone three), and the runner's default reporter prints nothing
 // of a passing test before the end (`--reporter=verbose` prints each result as it comes). So the playthrough's step lines and the
@@ -38,10 +36,10 @@
 //   (Test numbers keep the numbering of the issue criteria; there is no test 1 and no test 6.)
 // The node modules have no typings in this tsconfig (no @types/node): they are loaded by name and checked at run time (the test
 // runs in Node), typed by the part of each that this test uses.
-import { assert, afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { chromium } from 'playwright-core';
+import { assert, describe, expect, it } from 'vitest';
 import type * as playwright from 'playwright-core';
-import { viteBin } from '@/app/layout.node';
+import * as harness from '@/app/layout.harness';
+import { answers, freePort, killTree, ROOT, sleep } from '@/app/layout.servers';
 import { comfortablyVisible } from '@/core/ui/place';
 import { STEPS } from './tutorial';
 
@@ -61,11 +59,10 @@ interface OutputStream {
 interface SpawnOptions {
   cwd: string;
   env?: Record<string, string | undefined>;
-  stdio: 'ignore' | ['ignore', 'pipe', 'pipe'];
+  stdio: ['ignore', 'pipe', 'pipe'];
 }
 interface ChildProcessModule {
   spawn: (command: string, args: string[], options: SpawnOptions) => ChildProcess;
-  spawnSync: (command: string, args: string[], options: { stdio: 'ignore' }) => unknown;
 }
 /** File bytes, read as a PNG header. */
 interface FileBytes {
@@ -76,25 +73,12 @@ interface FsModule {
   rmSync: (path: string, options: { recursive?: boolean; force: boolean }) => void;
   mkdirSync: (path: string, options: { recursive: boolean }) => unknown;
 }
-interface UrlModule {
-  fileURLToPath: (url: URL) => string;
-}
 interface PathModule {
   resolve: (...segments: string[]) => string;
-}
-interface NetServer {
-  once: (event: 'error', listener: (error: Error) => void) => unknown;
-  listen: (port: number, listener: () => void) => unknown;
-  address: () => { port: number };
-  close: (listener: () => void) => unknown;
-}
-interface NetModule {
-  createServer: () => NetServer;
 }
 interface NodeProcess {
   env: Record<string, string | undefined>;
   execPath: string;
-  platform: string;
   stderr: { write: (text: string) => boolean };
 }
 declare const process: NodeProcess;
@@ -102,45 +86,25 @@ declare const process: NodeProcess;
 /** Whether a loaded module exports every one of `names`. */
 const exportsAll = (mod: unknown, names: string[]): boolean =>
   typeof mod === 'object' && mod !== null && names.every((name) => name in mod);
-const isChildProcessModule = (mod: unknown): mod is ChildProcessModule => exportsAll(mod, ['spawn', 'spawnSync']);
+const isChildProcessModule = (mod: unknown): mod is ChildProcessModule => exportsAll(mod, ['spawn']);
 const isFsModule = (mod: unknown): mod is FsModule => exportsAll(mod, ['readFileSync', 'rmSync', 'mkdirSync']);
-const isUrlModule = (mod: unknown): mod is UrlModule => exportsAll(mod, ['fileURLToPath']);
 const isPathModule = (mod: unknown): mod is PathModule => exportsAll(mod, ['resolve']);
-const isNetModule = (mod: unknown): mod is NetModule => exportsAll(mod, ['createServer']);
 const CHILD_PROCESS_MODULE = 'node:child_process';
 const FS_MODULE = 'node:fs';
-const URL_MODULE = 'node:url';
 const PATH_MODULE = 'node:path';
-const NET_MODULE = 'node:net';
 const loadedChildProcess: unknown = await import(CHILD_PROCESS_MODULE);
 const loadedFs: unknown = await import(FS_MODULE);
-const loadedUrl: unknown = await import(URL_MODULE);
 const loadedPath: unknown = await import(PATH_MODULE);
-const loadedNet: unknown = await import(NET_MODULE);
 assert(isChildProcessModule(loadedChildProcess), 'node:child_process loads');
 assert(isFsModule(loadedFs), 'node:fs loads');
-assert(isUrlModule(loadedUrl), 'node:url loads');
 assert(isPathModule(loadedPath), 'node:path loads');
-assert(isNetModule(loadedNet), 'node:net loads');
 const childProcess: ChildProcessModule = loadedChildProcess;
 const fs: FsModule = loadedFs;
-const nodeUrl: UrlModule = loadedUrl;
 const nodePath: PathModule = loadedPath;
-const net: NetModule = loadedNet;
 
-/** Whether the environment variable is set to something (not missing, not empty). */
-const envSet = (name: string): boolean => (process.env[name] ?? '') !== '';
-const GATE = envSet('T44_BROWSER');
-const ROOT: string = nodeUrl.fileURLToPath(new URL('../../../../', import.meta.url));
 // This run's own shots dir, so test 5 never reads a stale capture from an earlier run (e2e/shots is gitignored).
 const SHOTS: string = nodePath.resolve(ROOT, 'e2e/shots/t44');
-// The card animates in over 0.35 s (SPEC §5.11 motion); measure only after it settles.
-const SETTLE_MS = 600;
-// Waits, all explicit. LOAD_MS: the dev server answers the page (it compiles modules on first use). BOOT_MS: from "Start" to the
-// welcome card (the game worker builds the world). STEP_MS: every other browser action. E2E_MS: the whole playthrough.
-const LOAD_MS = 60_000;
-const BOOT_MS = 60_000;
-const STEP_MS = 20_000;
+// The whole playthrough. (The waits of a page are in app/layout.harness.ts.)
 const E2E_MS = 900_000;
 
 // The playthrough's bounds. e2e/tutorial.e2e.mjs stops a run whose step does not move on, and names that step. Each round it reads the
@@ -159,73 +123,6 @@ const PLAY_ROUNDS = Math.ceil(PLAY_STEP_MS / 500);
 const PLAY_RUN_MS = E2E_MS - 60_000;
 const PLAY_QUIET_MS = PLAY_STEP_MS + 90_000;
 
-async function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const s = net.createServer();
-    s.once('error', reject);
-    s.listen(0, () => {
-      const p = s.address().port;
-      s.close(() => {
-        resolve(p);
-      });
-    });
-  });
-}
-async function sleep(ms: number): Promise<void> {
-  return new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-const answers = async (url: string): Promise<boolean> => {
-  try {
-    const response = await fetch(url);
-    return response.ok;
-  } catch {
-    return false;
-  }
-};
-
-/** The shared dev server: its child process, its page URL, and its exit code once it has ended. */
-interface DevServer {
-  child: ChildProcess;
-  url: string;
-  exited: () => number | null;
-}
-
-/** Waits until the dev server answers, polling every 300 ms: it fails when the server exits, or after 100 polls. */
-async function serverAnswers(server: DevServer, poll = 0): Promise<void> {
-  if (await answers(server.url)) {
-    return;
-  }
-  const code = server.exited();
-  if (code !== null) {
-    throw new Error(`the dev server exited with ${code}`);
-  }
-  if (poll > 100) {
-    killTree(server.child);
-    throw new Error('the dev server did not start');
-  }
-  await sleep(300);
-  await serverAnswers(server, poll + 1);
-}
-
-/** Start the dev server on a free port (`--strictPort`) and wait until it answers. Returns the child and the page URL. */
-async function startServer(): Promise<DevServer> {
-  const port = await freePort();
-  const url = `http://localhost:${port}/`;
-  const child = childProcess.spawn(process.execPath, [viteBin, '--port', String(port), '--strictPort'], {
-    cwd: ROOT,
-    stdio: 'ignore',
-  });
-  let code: number | null = null;
-  child.on('exit', (c: number | null) => {
-    code = c ?? -1;
-  });
-  const server = { child, url, exited: () => code };
-  await serverAnswers(server);
-  return server;
-}
-
 /** Waits while a server still answers on `url`, polling every 300 ms, for at most `polls` polls. */
 async function whileAnswering(url: string, polls: number): Promise<void> {
   if (polls <= 0 || !(await answers(url))) {
@@ -235,73 +132,21 @@ async function whileAnswering(url: string, polls: number): Promise<void> {
   await whileAnswering(url, polls - 1);
 }
 
-/** Stop a child and its children. On Windows `kill` stops only the child, and the dev server's helpers would stay. */
-function killTree(child: ChildProcess | undefined): void {
-  if (child?.pid === undefined || child.exitCode !== null) {
-    return;
-  }
-  if (process.platform === 'win32') {
-    childProcess.spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-  } else {
-    child.kill();
-  }
+/** A new campaign with the tutorial on, at the first frame (the welcome step, which is step 1), when its card has stopped. */
+async function firstFrame(stage: harness.Stage, w: number, h: number): Promise<harness.Opened> {
+  const opened = await stage.open({ w, h });
+  await harness.told(opened, async () => harness.startGame(opened.page));
+  await harness.settled(opened.page);
+  return opened;
 }
 
-const chromeAt = (path: string) => (path === '' ? { channel: 'chrome' } : { executablePath: path });
-async function launchChrome(): Promise<playwright.Browser> {
-  return chromium.launch({
-    headless: true,
-    ...chromeAt(process.env['CHROME_PATH'] ?? ''),
-    // The real GPU, headless too (as tools/shot.mjs and the e2e): software GL is several times slower at 1920 x 1080.
-    args: [
-      ...(envSet('SOFTWARE')
-        ? ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']
-        : ['--enable-gpu', '--use-angle=d3d11', '--enable-gpu-rasterization']),
-      '--ignore-gpu-blocklist',
-    ],
-  });
-}
-/** Chrome may be gone already (a crash): closing it then has nothing left to do. */
-const alreadyClosed = (): null => null;
-
-// The shared dev server and this test's own Chrome (set by the hooks of the "first frame" describe).
-let dev: DevServer | null = null;
-let browser: playwright.Browser | null = null;
-
-/** An error's message (a thrown value that is not an Error, as text). */
-const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-
-/**
- * A new campaign with the tutorial on, at the first frame (the welcome step, which is step 1), on a fresh page load in this
- * test's own Chrome. The menu path (NewGame.tsx): main menu "New game", then the New game screen (Campaign and the tutorial
- * "On" are the defaults), then "Start". A timeout names what the page did (errors, crash) instead of only the selector.
- */
-async function firstFrame(w: number, h: number): Promise<playwright.Page> {
-  assert.exists(dev);
-  if (dev.exited() !== null) {
-    throw new Error(`the dev server is gone (exit ${dev.exited()})`);
+/** Goes from the welcome to step 2 with its Next, unless a test before did. */
+async function toStepTwo(page: playwright.Page): Promise<void> {
+  const next = page.locator('[data-step="welcome"] .pactions button', { hasText: 'Next' });
+  if ((await next.count()) > 0) {
+    await next.click();
   }
-  assert.exists(browser);
-  const ctx = await browser.newContext({ viewport: { width: w, height: h } });
-  const page = await ctx.newPage();
-  const seen: string[] = [];
-  page.on('pageerror', (e) => seen.push(`pageerror: ${e.message.slice(0, 200)}`));
-  page.on('crash', () => seen.push('PAGE CRASHED'));
-  page.setDefaultTimeout(STEP_MS);
-  try {
-    await page.goto(dev.url, { timeout: LOAD_MS });
-    await page.waitForSelector('button.mm-btn:has-text("New game")', { timeout: LOAD_MS });
-    await page.click('button.mm-btn:has-text("New game")');
-    await page.waitForSelector('.pl-menu.newgame .pl-row.hero');
-    await page.click('.pl-menu.newgame .pl-row.hero');
-    await page.waitForSelector('[data-step="welcome"]', { timeout: BOOT_MS });
-  } catch (error) {
-    throw new Error(`${messageOf(error)}\nthe page said: ${seen.slice(-5).join(' | ') || 'nothing'}`, {
-      cause: error,
-    });
-  }
-  await page.waitForTimeout(SETTLE_MS);
-  return page;
+  await page.waitForSelector('[data-step="cpu"]');
 }
 
 /** A playthrough that has ended: its exit code, its output (the last 60 KB) and, when this test stopped it, why. */
@@ -691,7 +536,7 @@ const boundsStepsKnownWay = (script: string) =>
 
 // Criteria 2 and 1 (issue #44): the existing tutorial end-to-end playthrough still passes; every step still shows its card.
 // Its own describe: it needs nothing from the shared dev server below, because the script starts and stops its own server and Chrome.
-describe.skipIf(!GATE)('tutorial end-to-end (ticket #44)', () => {
+describe.skipIf(!harness.GATE)('tutorial end-to-end (ticket #44)', () => {
   it(
     '2. the tutorial end-to-end playthrough still passes',
     async () => {
@@ -712,53 +557,15 @@ describe.skipIf(!GATE)('tutorial end-to-end (ticket #44)', () => {
   );
 });
 
-describe.skipIf(!GATE)('first frame in the browser (ticket #44)', () => {
-  beforeAll(async () => {
-    dev = await startServer();
-  }, 120_000);
-  // Each test gets its own Chrome: nothing a test leaves open (a page, its game worker, its GL context) can slow the next one.
-  beforeEach(async () => {
-    process.stderr.write(`  running: ${expect.getState().currentTestName}\n`);
-    browser = await launchChrome();
-  }, 60_000);
-  afterEach(async () => {
-    await browser?.close().catch(alreadyClosed);
-    browser = null;
-  }, 60_000);
-  afterAll(() => {
-    killTree(dev?.child);
-    dev = null;
-  });
-
-  // Criterion 3 (issue #44): the staged HUD on step 1 is explained and does not hide controls without a reason.
-  // Assumed: the reason is the first step (SPEC §5.11); the explanation wording is not fixed by the spec, so the check looks
-  // for a note that says the rest comes later.
-  it('3. the staged HUD on step 1 is explained and only hides the controls the staging names', async () => {
-    const page = await firstFrame(1920, 1080);
-    const staged = await hudControls(page);
-    for (const kind of staged) {
-      expect(['money', 'menu', 'inventory'], `unstaged control on step 1: "${kind}"`).toContain(kind);
-    }
-    expect(staged, 'money shows').toContain('money');
-    expect(staged, 'menu shows').toContain('menu');
-    expect(
-      staged.filter((k) => k === 'inventory'),
-      'the dock is the one Inventory item',
-    ).toHaveLength(1);
-    const note = await textOf(page, '[data-step="welcome"]');
-    expect(note, 'the card explains the staged HUD').toMatch(/hidden|for now|later|until|more controls/iu);
-    await page.click('[data-step="welcome"] .pactions button:has-text("Next")');
-    await page.waitForSelector('[data-step="cpu"]');
-    const full = await hudControls(page);
-    expect(full.length, 'the full HUD returns on step 2').toBeGreaterThan(staged.length);
-  }, 180_000);
+describe.skipIf(!harness.GATE)('first frame in the browser (ticket #44)', () => {
+  const stage = harness.useStage();
 
   // Acceptance 4 (issue #44): the phone layout fits at 390 x 844.
   // SPEC §5.11 phone: the card is the ramp block, which spans the full width (the gradient touches both edges). The 16 px
   // gutters are the content inset (SPEC §4.13 "16 px gutters"; SPEC "Default content inset" 16 px phone). `.tut-in` is the padded
   // box, so its own edge is the ramp edge (x 0); the gutter is measured on the content inside it (its children: heading, text, Next).
   it('4. the phone layout fits at 390 x 844 (no horizontal scroll, card and Next inside the screen)', async () => {
-    const page = await firstFrame(390, 844);
+    const { page } = await firstFrame(stage, 390, 844);
     const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(scroll, 'horizontal page scroll').toBeLessThanOrEqual(390);
     const box = await page.locator('[data-step="welcome"]').boundingBox();
@@ -784,44 +591,9 @@ describe.skipIf(!GATE)('first frame in the browser (ticket #44)', () => {
     expect(next.y + next.height).toBeLessThanOrEqual(844);
   }, 180_000);
 
-  // Acceptance 5 (issue #44): screenshots from dev and the production build were looked at. A person looks at them; this
-  // test writes the dev first-frame capture at 1920 x 1080 to e2e/shots/t44/ (gitignored) and checks its size. The playthrough
-  // runs at 1600 x 900, so the 1920 x 1080 capture comes from this test's own page. The prod capture is a manual step
-  // (`npm run shot -- <out.png> --prod`).
-  it('5. the dev first frame is captured at 1920 x 1080', async () => {
-    const page = await firstFrame(1920, 1080);
-    fs.mkdirSync(SHOTS, { recursive: true });
-    const file = nodePath.resolve(SHOTS, 'first-frame-dev.png');
-    fs.rmSync(file, { force: true }); // never read a capture from another run
-    await page.screenshot({ path: file });
-    const png = fs.readFileSync(file);
-    expect(png.readUInt32BE(16), 'width').toBe(1920);
-    expect(png.readUInt32BE(20), 'height').toBe(1080);
-  }, 180_000);
-
-  // docs/UI.md "What pauses the game" (it replaces ACCEPTANCE §3, 11 "Desktop instruction tab 0, 720, 700 x 360"): the welcome holds the
-  // clock, so it stands in the middle of the screen, over a dim scene, and says that the game is paused and how to go on.
-  it('7. the welcome stands in the middle over the dim scene and says that the game is paused', async () => {
-    const page = await firstFrame(1920, 1080);
-    const box = await page.locator('[data-step="welcome"]').boundingBox();
-    assert.exists(box);
-    expect(Math.abs(box.x + box.width / 2 - 960), 'the card is centred').toBeLessThanOrEqual(2);
-    const dim = await page.locator('.held-dim').boundingBox();
-    expect(dim, 'the dim layer covers the window').toStrictEqual({
-      x: 0,
-      y: 0,
-      width: 1920,
-      height: 1080,
-    });
-    const tag = await textOf(page, '[data-step="welcome"] .held-tag');
-    expect(tag).toBe('Game paused until you press Next');
-    const focused = await page.locator('button:focus').textContent();
-    expect(focused, 'Enter and Space press the one button').toBe('Next');
-  }, 180_000);
-
   // The welcome asks for the Parts button, so the dim layer leaves it lit and in reach, and the lit trace leads to it.
   it('8. the lit trace runs from the welcome to the Parts button, which stays lit and takes the click', async () => {
-    const page = await firstFrame(1920, 1080);
+    const { page } = await firstFrame(stage, 1920, 1080);
     const trace = await litTrace(page);
     assert.exists(trace);
     expect(trace.shown, 'the lit trace is visible').toBe(true);
@@ -837,6 +609,45 @@ describe.skipIf(!GATE)('first frame in the browser (ticket #44)', () => {
     const layers = await page.locator('.held').count();
     expect(layers, 'the dim layer is gone').toBe(0);
   }, 180_000);
+});
+
+describe.skipIf(!harness.GATE)('the desktop first frame in the browser (ticket #44)', () => {
+  const stage = harness.useStage();
+  const desktop = harness.sharedPage(async () => firstFrame(stage, 1920, 1080));
+
+  // Acceptance 5 (issue #44): screenshots from dev and the production build were looked at. A person looks at them; this
+  // test writes the dev first-frame capture at 1920 x 1080 to e2e/shots/t44/ (gitignored) and checks its size. The playthrough
+  // runs at 1600 x 900, so the 1920 x 1080 capture comes from this page. The prod capture is a manual step
+  // (`npm run shot -- <out.png> --prod`).
+  it('5. the dev first frame is captured at 1920 x 1080', async () => {
+    fs.mkdirSync(SHOTS, { recursive: true });
+    const file = nodePath.resolve(SHOTS, 'first-frame-dev.png');
+    fs.rmSync(file, { force: true }); // never read a capture from another run
+    await desktop.page().screenshot({ path: file });
+    const png = fs.readFileSync(file);
+    expect(png.readUInt32BE(16), 'width').toBe(1920);
+    expect(png.readUInt32BE(20), 'height').toBe(1080);
+  });
+
+  // docs/UI.md "What pauses the game" (it replaces ACCEPTANCE §3, 11 "Desktop instruction tab 0, 720, 700 x 360"): the welcome holds the
+  // clock, so it stands in the middle of the screen, over a dim scene, and says that the game is paused and how to go on.
+  it('7. the welcome stands in the middle over the dim scene and says that the game is paused', async () => {
+    const page = desktop.page();
+    const box = await page.locator('[data-step="welcome"]').boundingBox();
+    assert.exists(box);
+    expect(Math.abs(box.x + box.width / 2 - 960), 'the card is centred').toBeLessThanOrEqual(2);
+    const dim = await page.locator('.held-dim').boundingBox();
+    expect(dim, 'the dim layer covers the window').toStrictEqual({
+      x: 0,
+      y: 0,
+      width: 1920,
+      height: 1080,
+    });
+    const tag = await textOf(page, '[data-step="welcome"] .held-tag');
+    expect(tag).toBe('Game paused until you press Next');
+    const focused = await page.locator('button:focus').textContent();
+    expect(focused, 'Enter and Space press the one button').toBe('Next');
+  });
 
   // ACCEPTANCE §3, 12 HUD: "InsetReporter gets the new tab boxes: the board overview frames inside the free area". The first frame is that
   // overview with the instruction tab (360 px tall) at the bottom, so the scene the player sees is what the HUD leaves free: the room with the
@@ -845,7 +656,7 @@ describe.skipIf(!GATE)('first frame in the browser (ticket #44)', () => {
   // shrinks to a close-up of the desk: the case then lies far outside the screen and the first frame shows no machine at all.
   // The camera lives in the board mount (`overview`, `inFree`: closures over the WebGL scene), so only a browser can check it.
   it("9. the first frame shows the machine's case whole and under no HUD box (desktop 1920 x 1080)", async () => {
-    const page = await firstFrame(1920, 1080);
+    const page = desktop.page();
     const still = await cameraStill(page);
     const scene = await sceneBoxes(page);
     const a = scene.caseBox;
@@ -855,7 +666,29 @@ describe.skipIf(!GATE)('first frame in the browser (ticket #44)', () => {
     assert.exists(a);
     const problems = caseProblems(scene, a, tol);
     expect(problems, `for ${seen}`).toStrictEqual([]);
-  }, 180_000);
+  });
+
+  // Criterion 3 (issue #44): the staged HUD on step 1 is explained and does not hide controls without a reason.
+  // Assumed: the reason is the first step (SPEC §5.11); the explanation wording is not fixed by the spec, so the check looks
+  // for a note that says the rest comes later.
+  it('3. the staged HUD on step 1 is explained and only hides the controls the staging names', async () => {
+    const page = desktop.page();
+    const staged = await hudControls(page);
+    for (const kind of staged) {
+      expect(['money', 'menu', 'inventory'], `unstaged control on step 1: "${kind}"`).toContain(kind);
+    }
+    expect(staged, 'money shows').toContain('money');
+    expect(staged, 'menu shows').toContain('menu');
+    expect(
+      staged.filter((k) => k === 'inventory'),
+      'the dock is the one Inventory item',
+    ).toHaveLength(1);
+    const note = await textOf(page, '[data-step="welcome"]');
+    expect(note, 'the card explains the staged HUD').toMatch(/hidden|for now|later|until|more controls/iu);
+    await toStepTwo(page);
+    const full = await hudControls(page);
+    expect(full.length, 'the full HUD returns on step 2').toBeGreaterThan(staged.length);
+  });
 
   // SPEC §5.11: "Steps with a different target draw the lit trace to that control". docs/UI.md "Tutorial": the camera glides to the step's first world
   // target unless it is comfortably in view, and the card offers "Show me" while it is not. After Next the first such target is the processor
@@ -864,9 +697,8 @@ describe.skipIf(!GATE)('first frame in the browser (ticket #44)', () => {
   // trace's end on it, and no "Show me" after the camera's own flight. A target whose rect only meets the free area (`anchor.visible`, what the
   // playthrough checks) can still have its centre under the top bar.
   it("10. after Next the camera leaves the step's scene target in the free scene area and the lit trace ends on it (desktop 1920 x 1080)", async () => {
-    const page = await firstFrame(1920, 1080);
-    await page.click('[data-step="welcome"] .pactions button:has-text("Next")');
-    await page.waitForSelector('[data-step="cpu"]');
+    const page = desktop.page();
+    await toStepTwo(page);
     const still = await cameraStill(page);
     const t = await stepTarget(page);
     assert.exists(t.inset['left']);
@@ -886,7 +718,7 @@ describe.skipIf(!GATE)('first frame in the browser (ticket #44)', () => {
     assert.exists(a);
     const problems = targetProblems(t, free, a);
     expect(problems, `for ${seen}`).toStrictEqual([]);
-  }, 180_000);
+  });
 });
 
 // What test 2 prints when the playthrough does not pass, and the bounds it runs in. Plain unit tests: they need no browser and always run.
