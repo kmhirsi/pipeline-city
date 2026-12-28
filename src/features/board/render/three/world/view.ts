@@ -6,6 +6,7 @@ import { fitRect, panBy } from '@/core/render/three/camera';
 import { keepInside, keepWhole } from '@/core/render/three/sight';
 import { seenAt } from '@/core/render/three/stand';
 import { BOARD_Z, CASE_D, CASE_Z, FLOOR_LANTERN, VIEW_TOP } from '@/features/room/render/three/roomplan';
+import { sideFrom } from '@/features/room/render/three/spots';
 import { CASE, CASE_IN, DIE, ROUTER_SPOT, TRAY } from '../../layout/layout';
 import { FLAT, LOOK_Z, ROOM_ANGLE, TARGET_Z0 } from './consts';
 import { aimBox, eyeBox } from './eyebox';
@@ -72,8 +73,11 @@ export const overview = (s: Scope): OrbitView => {
 };
 /** A view of the layout's points on the PC in focus, wherever it stands. */
 export const atPc = ({ held }: Scope, v: OrbitView): OrbitView => seenAt(v, spotOf(held));
-/** `inFree` for a rect of the PC in focus. */
-export const inPc = (s: Scope, r: Box, fit: Fit): OrbitView => atPc(s, inFree(s, r, fit));
+/** `inFree` for a rect of the PC in focus, seen from the side its place is open to. */
+export function inPc(s: Scope, r: Box, fit: Fit): OrbitView {
+  const yaw = fit.from.yaw + sideFrom(s.held.machine?.spot.id ?? 'desk');
+  return atPc(s, inFree(s, r, { ...fit, from: { ...fit.from, yaw } }));
+}
 /** The whole case of the PC in focus, as the room is seen: a little from above. */
 export const caseView = (s: Scope): OrbitView =>
   inPc(s, CASE, { z: CASE_Z + CASE_D / 2, from: ROOM_ANGLE, margin: 0.72 });

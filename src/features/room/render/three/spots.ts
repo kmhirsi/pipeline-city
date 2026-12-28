@@ -13,10 +13,11 @@ type Stand = standTypes.Stand;
 /** A stretch of wall that takes a shelf for PCs, or a full rack (`a`, `b`, `c`). */
 export type BayId = 'a' | 'b' | 'c' | 'd' | 'e' | 'w';
 
-/** A bay: the foot of its wall, and how many boards its shelf has. */
+/** A bay: the foot of its wall, and how many boards its shelf has. `from`: the eye comes to its PCs from this side (an angle), past what is before them. */
 export interface Bay {
   at: Stand;
   boards: 2 | 3;
+  from?: number;
 }
 
 const FLOOR = -FLOOR_Y;
@@ -28,8 +29,9 @@ export const BAYS: Readonly<Record<BayId, Bay>> = {
   b: back(-4000, 3),
   c: back(11_500, 3),
   // (under the air conditioner)
-  d: back(27_500, 2),
-  e: back(42_625, 2),
+  d: back(27_350, 2),
+  // (clear of the trunk on the east wall; that wall's own shelf is before it, on its east side)
+  e: { ...back(42_250, 2), from: 0.22 },
   w: { at: { x: WEST_X, y: FLOOR, z: 33_200, turn: Math.PI / 2 }, boards: 3 },
 };
 
@@ -67,6 +69,12 @@ const isBay = (s: string): s is BayId => s in BAYS;
 export function bayOf(place: PlaceId): InBay | null {
   const [bay = '', level] = place.split('-');
   return isBay(bay) ? { bay, board: level === undefined ? null : LEVELS.indexOf(level) } : null;
+}
+
+/** From which side the eye comes to a PC at `place`: an angle, 0 is straight on. */
+export function sideFrom(place: PlaceId): number {
+  const at = bayOf(place);
+  return at ? (BAYS[at.bay].from ?? 0) : 0;
 }
 
 /** What the eye keeps out of at the bays with a PC (`pcs`): each shelf, but not the one of the place `open`, whose PC the eye goes to. */

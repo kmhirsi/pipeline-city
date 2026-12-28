@@ -15,9 +15,9 @@ type Stand = standTypes.Stand;
 const OFF = 600,
   OVER = 300;
 
-/** Where a key lines up with the port of the PC in focus, or of the `other` one. */
-export function lineUp({ held }: Scope, other = false): Vector3 {
-  const { at, from } = portEnd((other ? held.other?.m.spot.at : null) ?? spotOf(held));
+/** Where a key lines up with the port of the PC in focus, or of the one that stands at `spot`. */
+export function lineUp({ held }: Scope, spot: Readonly<Stand> = spotOf(held)): Vector3 {
+  const { at, from } = portEnd(spot);
   return new Vector3(at.x + from.x, at.y, at.z + from.z);
 }
 

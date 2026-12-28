@@ -3,6 +3,7 @@
 // tutorial and the cards: an alias or a slot's device, a cable's plug and the socket that takes it, the part of the screen the HUD leaves free.
 import { Box3, Vector3 } from 'three';
 import { viewInset } from '@/app/hover';
+import { pcOf } from '@/app/pcId';
 import { snapshot } from '@/app/store';
 import { findById } from '@/core/render/three/pick';
 import { HOME } from '@/core/render/three/stand';
@@ -11,6 +12,7 @@ import { landingOf } from '@/features/room/render/three/room3d/heapkeys';
 import type { Anchor } from '../../board';
 import { boxAt, otherCaseBox, seatBox } from '../seatbox';
 import { ALIAS, MIN_TARGET_PX } from './consts';
+import { stillOf } from './pcs';
 import { rackBox } from './rackids';
 import { standsOf } from './rackstand';
 import { namedMachine, serverInView } from './serverview';
@@ -91,7 +93,7 @@ const focusedCaseBox = ({ held }: Core, id: string): Box3 | null =>
 /** The world boxes an id stands for: an object's; a cable's plug, then (loose) the socket that takes it; for `seat.<cable>` that socket alone. */
 export const boxesOf = (c: Core, id: string): Box3[] => {
   const whole =
-    otherCaseBox(id, c.held.other) ??
+    otherCaseBox(id, stillOf(c.held, pcOf(id))) ??
     focusedCaseBox(c, id) ??
     seatBox(id, namedMachine(c.held)) ??
     emptyShelf(id, c.held.room) ??

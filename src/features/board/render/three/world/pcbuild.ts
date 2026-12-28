@@ -18,9 +18,7 @@ type StillPc = pcsTypes.StillPc;
 /** Frees a PC that no longer stands. */
 export function freePc(c: Core, { m, chips }: StillPc): void {
   uncheap(c, m.root);
-  if (c.held.glow.parent === m.root) {
-    c.held.glow.removeFromParent(); // (it goes on in the next one)
-  }
+  c.held.glows.find((g) => g.parent === m.root)?.removeFromParent(); // (it goes on in the next one)
   c.stage.scene.remove(m.root);
   chips.dispose();
   m.dispose();

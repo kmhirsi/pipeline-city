@@ -39,7 +39,7 @@ const LANES = { pcmains: 380, lan: 860, video: 1280 } as const;
 /** How much of a loose cord lies there: the rest slips back into what holds it, so the plugs lie apart and none hangs over the edge. */
 const TAILS = {
   bench: { pcmains: 4300, lan: 3700, video: 2900 },
-  shelf: { pcmains: 5300, lan: 3900, video: 2700 },
+  shelf: { pcmains: 5300, lan: 3480, video: 2700 },
   under: { pcmains: 5600, lan: 5000, video: 4200 },
 } as const;
 

@@ -69,10 +69,12 @@ export function cordWay(place: PlaceId, id: CordId, ports: number): CordWay {
   return { at: end, dir: [0, 1, 0], way: [from, [x, TRUNK.y, IN], end] };
 }
 
-/** A box of a bay's own frame, in the room. */
-function boxIn(at: Stand, [x0, x1]: readonly [number, number], [y0, y1]: readonly [number, number]): Solid {
-  const a = outOf(at, [x0, y0, DUCT.z0]),
-    b = outOf(at, [x1, y1, DUCT.z1]);
+type Span = readonly [number, number];
+
+/** A box of a bay's own frame, in the room (`z`: as deep as the duct). */
+function boxIn(at: Stand, [[x0, x1], [y0, y1]]: readonly [Span, Span], [z0, z1]: Span = [DUCT.z0, DUCT.z1]): Solid {
+  const a = outOf(at, [x0, y0, z0]),
+    b = outOf(at, [x1, y1, z1]);
   return {
     min: [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2])],
     max: [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])],
@@ -87,8 +89,31 @@ const topOf = (bay: BayId, places: readonly PlaceId[]): number =>
 export function ducts(places: readonly PlaceId[]): Solid[] {
   const bays = new Set(places.flatMap((p) => bayOf(p)?.bay ?? [])),
     foot = TRUNK.y + TRUNK.half - 40 - BAYS.a.at.y;
-  return [...bays].map((bay) => boxIn(BAYS[bay].at, [DUCT.x0, DUCT.x1], [foot, topOf(bay, places) + DUCT.over]));
+  return [...bays].map((bay) =>
+    boxIn(BAYS[bay].at, [
+      [DUCT.x0, DUCT.x1],
+      [foot, topOf(bay, places) + DUCT.over],
+    ]),
+  );
 }
+
+/** The gland that each cord of these PCs comes out of its duct through: half its side, and how far it stands out. */
+const GLAND = { half: 135, out: 70 } as const;
+export const glands = (places: readonly PlaceId[]): Solid[] =>
+  places
+    .map((p) => bayOf(p))
+    .filter((on) => on !== null)
+    .flatMap(({ bay, board }) =>
+      Object.values(OUT).map(({ x, up }) => {
+        const y = (SHELF.tops[board ?? 0] ?? 0) + up,
+          { half, out } = GLAND,
+          face: [Span, Span] = [
+            [x - half, x + half],
+            [y - half, y + half],
+          ];
+        return boxIn(BAYS[bay].at, face, [DUCT.z1 - 20, DUCT.z1 + out]);
+      }),
+    );
 
 /** Where the trunk ends in a bay: at the far side of its duct, or past the plate of a half rack that stands at its foot (`halves`). */
 const PAST_PLATE = 6150;

@@ -10,6 +10,7 @@ import { followMachine, keepMachine, partsMove, stepParts } from './follow';
 import { firstPicture, gameReady, gameWaits } from './gamewait';
 import { freeReplaced, madeFor } from './oldroom';
 import { followBeside, pcAway } from './pcask';
+import { moveFocused } from './pcmove';
 import { spotOf } from './pcs';
 import { followFocus, pcAsks } from './pcswap';
 import { roomFor, tell } from './roomswap';
@@ -67,6 +68,7 @@ export function rebuild(c: Core, roomOnly = false, made: Made | null = null): vo
   if (shell) {
     shellArrives(c, shell);
   }
+  moveFocused(c);
   held.fresh = false;
   tell(c, s, room);
   followBeside(c);

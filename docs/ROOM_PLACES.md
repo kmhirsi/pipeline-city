@@ -14,7 +14,7 @@ The room is 541 × 374 × 250 cm. World units: 187 a cm; x to the east, z out of
 | `bench`            | 1 PC                                         | `PC2_SPOT`, as today                               |                                               |
 | `under`            | 1 half rack, or 1 Mini or Micro tower        | `RACK_SPOT`, under the desk's east end             | drawer unit, backpack                         |
 | bays `a`, `b`, `c` | 1 full rack, **or** a shelf for 3 PCs        | the back wall, middle at x −19,500, −4,000, 11,500 | `b`, `c`: the picture, the cabinet, its plant |
-| bays `d`, `e`      | a shelf for 2 PCs, under the air conditioner | the back wall, middle at x 27,500, 42,625          | `d`: the picture, the cabinet, its plant      |
+| bays `d`, `e`      | a shelf for 2 PCs, under the air conditioner | the back wall, middle at x 27,350, 42,250          | `d`: the picture, the cabinet, its plant      |
 | `w`                | a shelf for 3 PCs                            | the west wall, z 25,900 to 40,500                  | the fig                                       |
 
 - **The foot of each shelf** (`a-low` … `e-low`, `w-low`) takes a PC or a half rack. The half rack rolls out for its rear, as it does under the desk.
@@ -139,6 +139,13 @@ Found by a search for the names, not by a build. All paths from `src/`.
 
 **A PC has no turn today.** `placeOf` gives an offset only. The live layers, the hands and the overlays work in the machine's own space (`stage.place`, `stage.near`). They must take a turned machine. This is the largest risk in the 3D part, so it is a step of its own (step 3).
 
+**Built (step 3, 2026-12-28).** `spots.ts` has a row for each place, and each machine has a `Stand` (`core/render/three/stand.ts`): a point and a turn. [`interact.md`](render/interact.md), "The PCs in the room", and [`board.md`](render/board.md) have it as it is.
+
+- **One raceway over the skirting** carries the mains, the network and the video of all PCs at the walls. A duct goes up beside each shelf.
+- **Bay `e` stands 2 cm west** of the first plan, clear of the raceway on the east wall.
+- **At the router, one network lead** stands for all PCs after the first.
+- **A PC at the back wall takes the probe's light.** Its materials do not read the light grid yet.
+
 ## The light
 
 A bake for each layout is not possible: the places give thousands of layouts, and the atlas is full (15.99 of 16 MB). So the bake keeps only what never moves, and all that a place brings gets its light at run time.
@@ -200,7 +207,7 @@ Each step merges by itself, and the game plays as before after each one.
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | 1    | **The table and the save.** `places.ts`, `canStand`, `machine.place`, racks by id, power by the table. The game still fills only today's places. Old saves load. A row in `bench:fleet` for the fullest room. |         |
 | 2    | **The room without baked guests.** Built. The probe grid, the shade sheets, the panel's new place, the last full bake. No new place yet.                                                                      |         |
-| 3    | **A PC at any spot, with a turn.** `spots.ts`, turned machine space, the cords and the views of each place, the shelf's model.                                                                                | 1       |
+| 3    | **A PC at any spot, with a turn.** Built. `spots.ts`, turned machine space, the cords and the views of each place, the shelf's model.                                                                         | 1       |
 | 4    | **The far PC.** Its model, its state table, the budget's test. It takes over from the still second PC first.                                                                                                  |         |
 | 5    | **More racks of a kind.** Built. `held.racks` as a list, the ladder and the ducts for each bay, the rear view, the roll at each foot.                                                                         | 1       |
 | 6    | **The network for many.** PCs on a switch, switches in a row, the small switch.                                                                                                                               | 1       |

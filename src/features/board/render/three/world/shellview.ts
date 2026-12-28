@@ -87,10 +87,21 @@ function frameRoom(s: Scope): void {
   }
 }
 
+/** The PC in focus was carried to another place: a view of it goes with it, any other one stays. */
+function carryView(s: Scope): void {
+  const { cam, held } = s,
+    from = held.movedFrom;
+  held.movedFrom = null;
+  if (from && !cam.menu && atMachine(cam.goal, from)) {
+    flyTo(s, seenAt(seenFrom(cam.goal, from), spotOf(held)));
+  }
+}
+
 /** One frame of what the view follows: the PC in focus, and its case. */
 export function followCase(w: World): void {
   const { clock, held } = w,
     tierNow = `${LAYOUT_TIER}|${LAYOUT_CASE}`;
+  carryView(w);
   if (clock.wasFocus !== held.focus) {
     // (the other PC's tiers are no new case)
     clock.wasFocus = held.focus;
