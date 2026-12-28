@@ -135,7 +135,14 @@
 }
 
 .st-hud .st-boot:hover:not(:disabled) {
+  color: var(--k-cyan-ink);
   background: color-mix(in srgb, var(--k-cyan) 70%, #fff);
+}
+
+/* Something that the start needs is not in yet: the button does not call. */
+.st-hud .st-boot.early {
+  color: var(--k-ink);
+  background: var(--k-cell-2);
 }
 
 .st-hud .st-power {
