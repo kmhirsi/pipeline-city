@@ -2,7 +2,7 @@
 
 import type { specs } from './logicDeps';
 
-export const fmtMoney = (n: number): string => `$${Math.floor(n).toLocaleString('en-US')}`;
+export { usd as fmtMoney } from '../sim/usd';
 
 export function fmtNum(n: number, digits = 1): string {
   return Number.isFinite(n) ? n.toFixed(digits) : '-';

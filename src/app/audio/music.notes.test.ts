@@ -85,9 +85,14 @@ describe('music notes: the event map (director, fake backend)', () => {
     expect(ids.some((id) => id.startsWith(`${NOTE_PREFIX}glint_`))).toBe(true);
   });
 
-  it('payout plays a glint fan: 3 + min(3, floor(log10 amount)) notes ($120 gives 5)', () => {
-    const ids = notesIn(one('payout', 'key 3 paid: $120').ids());
-    expect(ids).toHaveLength(5);
+  it.each([
+    ['$4.35', 3],
+    ['$6', 4],
+    ['$22', 5],
+    ['$1,234', 6],
+  ])('payout plays a glint fan, longer for a bigger pay: %s gives %i notes', (pay, notes) => {
+    const ids = notesIn(one('payout', `key 3 paid: ${pay}`).ids());
+    expect(ids).toHaveLength(notes);
     expect(ids.every((id) => id.startsWith(`${NOTE_PREFIX}glint_`))).toBe(true);
   });
 

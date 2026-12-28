@@ -1,6 +1,7 @@
 // Game feature: client orders (docs/MID_GAME.md). A client wants many jobs of one kind in a time, or a few that run fast. The player takes one order at a
 // time or none. Its jobs come beside the ones of the other clients and pay as they do; the order adds a bonus when it is met. Every export is a `Game` method (see game.ts).
 
+import { usd } from '@/core/sim/usd';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import type { Result } from '@/worker/game/types';
@@ -50,7 +51,7 @@ export function stopOrder(this: Game): Result {
 }
 
 const END_WORDS: Record<EndedOrder['how'], (o: Order) => string> = {
-  met: (o) => `order met: $${o.bonus} bonus`,
+  met: (o) => `order met: ${usd(o.bonus)} bonus`,
   missed: (o) => `the time is over: ${o.done} of ${o.count}`,
   stopped: () => 'order stopped',
 };

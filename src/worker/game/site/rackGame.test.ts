@@ -57,7 +57,7 @@ const waitForLink = (g: Game): void => {
 };
 /** A player who bought the half rack, built its server and sends it the web clients. */
 const served = (): Game => {
-  const g = player(14, 120_000),
+  const g = player(14, 5900),
     before = g.inventory.length;
   expect(g.purchase('rack1').ok).toBe(true);
   expect(placeRack(g.biz, 'half', 'under').ok).toBe(true);
@@ -78,19 +78,19 @@ const racksIn = (s: Save): NonNullable<NonNullable<Save['site']>['racks']> => mu
 const gearIn = (s: Save): object[] => must(racksIn(s).half, 'the half rack');
 
 describe('the half rack in the shop', () => {
-  it('opens at level 14 for $120,000', () => {
+  it('opens at level 14 for $5,900', () => {
     expect(player(13, 1_000_000).purchase('rack1')).toMatchObject({
       ok: false,
       reason: 'needs Level 14 (Compute Floor)',
     });
-    expect(player(14, 119_999).purchase('rack1').ok).toBe(false);
-    const g = player(14, 120_000);
+    expect(player(14, 5899).purchase('rack1').ok).toBe(false);
+    const g = player(14, 5900);
     expect(g.purchase('rack1').ok).toBe(true);
     expect(g.money).toBe(0);
   });
 
   it('comes into Parts with a patch panel, a switch, a bare server that is off, and the kit on the shelf; the view stays', () => {
-    const g = player(14, 120_000),
+    const g = player(14, 5900),
       before = g.inventory.length;
     g.purchase('rack1');
     expect(g.snapshot().site?.racks).toStrictEqual([
@@ -105,7 +105,7 @@ describe('the half rack in the shop', () => {
           { id: 2, kind: 'switch', unit: 8, units: 1 },
           { id: 3, kind: 'server', unit: 1, units: 2, machine: 2, depth: 400 },
         ],
-        worth: 5120,
+        worth: 272,
       },
     ]);
     const server = serverOf(g);
@@ -183,13 +183,13 @@ describe('the gear in the racks', () => {
   it('is bought into a unit, moved, and sold for most of its price', () => {
     const g = player(18, 1_000_000);
     g.purchase('rack1');
-    g.money = 1000;
-    expect(reasonOf(g.rackAdd('battery', { rack: 'half' }))).toBe('needs $15000, have $1000');
+    g.money = 600;
+    expect(reasonOf(g.rackAdd('battery', { rack: 'half' }))).toBe('needs $650, have $600');
     expect(reasonOf(g.rackAdd('server', { rack: 'half' }))).toBe('a server comes from the shop');
     expect(g.rackAdd('blank', { rack: 'half', unit: 5 })).toStrictEqual({ ok: true, id: 4, unit: 5 });
-    expect(g.money).toBe(960);
+    expect(g.money).toBe(590);
     expect(g.rackMove(4, { rack: 'half', unit: 6 }).ok).toBe(true);
-    expect(g.rackRemove(4)).toStrictEqual({ ok: true, money: 32 });
+    expect(g.rackRemove(4)).toStrictEqual({ ok: true, money: 8 });
     expect(reasonOf(g.rackRemove(3))).toBe('a server stays in its rack: move it to another unit');
   });
 

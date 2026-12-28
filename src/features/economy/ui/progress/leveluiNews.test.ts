@@ -5,12 +5,12 @@ const texts = (level: number): string[] => newsOf(level).map((n) => n.text);
 
 describe('what a new level changes besides its parts', () => {
   it('says how much more each job pays than at the level before', () => {
-    expect(texts(3)).toStrictEqual(['Every job pays 11% more']);
+    expect(texts(3)).toStrictEqual(['Every job pays 3% more']);
   });
 
   it('names the new clients and what opens on the laptop', () => {
     expect(texts(4)).toStrictEqual([
-      'Every job pays 11% more',
+      'Every job pays 3% more',
       'New clients: Web',
       'Your laptop now keeps the accounts',
     ]);

@@ -3,6 +3,7 @@
 // `Game` method (see game.ts).
 
 import { cutDark, darkReason, hasPower } from '../../site/sim/machines';
+import { cents, meterKwh, usd } from './economy';
 import type { Game } from '@/worker/game/game';
 import type { BillSnap } from '@/worker/game/types';
 
@@ -17,9 +18,9 @@ export function unbilledWh(this: Game): number {
   return Math.max(0, machines.reduce((sum, g) => sum + g.wattTicks, site.climate.wattTicks) / 3600 - this.billedWh);
 }
 
-/** Whole dollars for some energy, rounded up so any use costs at least a dollar. */
+/** Dollars for some energy, rounded up to the cent. */
 function cost(g: Game, wh: number): number {
-  return wh > 1e-9 ? Math.ceil(wh * g.cfg.powerRatePerWh - 1e-9) : 0;
+  return wh > 1e-9 ? Math.ceil(100 * wh * g.cfg.powerRatePerWh - 1e-9) / 100 : 0;
 }
 
 /** One base tick of the bill: issue it when the period is up, pay what the money covers, cut the wall when the grace is over. */
@@ -40,15 +41,15 @@ export function billTick(this: Game): void {
     this.nextBillTick = this.baseTick + this.cfg.billPeriodTicks;
     if (amount > 0) {
       this.lastBill = { tick: this.baseTick, wh, amount };
-      this.unpaid += amount;
+      this.unpaid = cents(this.unpaid + amount);
       this.unpaidSince ??= this.baseTick;
-      this.note('bill', `power bill: $${amount} for ${wh.toFixed(1)} Wh`);
+      this.note('bill', `power bill: ${usd(amount)} for ${meterKwh(wh).toFixed(1)} kWh`);
     }
   }
   if (this.unpaid > 0 && this.money >= this.unpaid) {
     this.money -= this.unpaid;
-    this.billPaid += this.unpaid;
-    this.note('bill', `paid the power bill: $${this.unpaid}`);
+    this.billPaid = cents(this.billPaid + this.unpaid);
+    this.note('bill', `paid the power bill: ${usd(this.unpaid)}`);
     this.unpaid = 0;
     this.unpaidSince = null;
     if (this.powerCut) {
@@ -58,7 +59,7 @@ export function billTick(this: Game): void {
   }
   if (this.unpaid > 0 && !this.powerCut && this.baseTick >= (this.cutTick() ?? Infinity)) {
     this.powerCut = true;
-    this.note('fault', `the power company cut the wall: the $${this.unpaid} bill is unpaid`);
+    this.note('fault', `the power company cut the wall: the ${usd(this.unpaid)} bill is unpaid`);
     cutDark(this.biz.machines); // a hard power-off, like pulling the cord
   }
 }
@@ -71,7 +72,7 @@ export function cutTick(this: Game): number | null {
 /** Why this machine has no power (the power button's refusal), or null: the bill, or its breaker. A battery supply can carry a server through both. */
 export function cutReason(this: Game): string | null {
   return this.powerCut && !hasPower(this)
-    ? `the power company cut the wall: the $${this.unpaid} bill is unpaid (it is paid once you have the money)`
+    ? `the power company cut the wall: the ${usd(this.unpaid)} bill is unpaid (it is paid once you have the money)`
     : darkReason(this);
 }
 

@@ -30,7 +30,7 @@ describe('a second-hand part near its end', () => {
 
   it('then says how long it still works, and which part to buy', () => {
     leave(1200);
-    g.money = 6000;
+    g.money = 250;
     expect(usedAlerts(g.snapshot())).toMatchObject([
       { title: 'The used Tiny-5F2 wears out', text: 'It works for 20 more minutes, then at half speed.' },
     ]);
@@ -41,7 +41,7 @@ describe('a second-hand part near its end', () => {
 
   it('leads to the best part that he can buy now, or else to its kind: never to a locked one', () => {
     leave(1200);
-    expect(wayWith(4000)).not.toBe('cpu3u');
+    expect(wayWith(220)).not.toBe('cpu3u');
     expect(wayWith(1)).toBe('cpu');
   });
 

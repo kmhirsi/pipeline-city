@@ -72,19 +72,19 @@ Fans, supplies, drives and memory wear out, one part at a time, each with a sign
 
 Owner, 2026-12-27: a server has all the kinds of part that a PC has, in its own grade, and each kind has its tiers. The tiers open from level 14 to 18. Data: `serverSpecs.ts` and its neighbours in `board/sim` (`serverCoolSpecs.ts`, `serverMemSpecs.ts`, `serverDriveSpecs.ts`, `serverCardSpecs.ts`, `serverBoardSpecs.ts`). `serverTakes.ts` says which parts a server takes, and the shop's server side lists them.
 
-| Kind           | Level: part, price                                                                            | What the tier gives                                                                       |
-| -------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Processors     | 14: `cpus1`, $72,000. 15: `cpus2`, $108,000. 16: `cpus3`, $144,000                            | 4, 6 and 8 cores, two threads each: [`SOCKETS.md`](../src/features/cpu/SOCKETS.md)        |
-| Memory         | 15: `rams1` DDR4 256K, $17,000. 17: `rams2` DDR5 512K, $24,000. 18: `rams3` DDR5 1M, $50,000  | more bytes a stick, so fewer sticks and fewer watts                                       |
-| Heatsinks      | 14: `heats1`, $3,500. 15: `heats2` heat pipes, $9,000. 18: `heats3` vapour chamber, $14,000   | a cooler processor, so slower fans                                                        |
-| Fans           | 14: `fan80s`, $300. 15: `fan80h` high speed, $700. 17: `fan80c` two rotors, $1,300            | more air, so a lower speed for the same work                                              |
-| Supplies       | 14: `psus1` 500 W, $5,000. 15: `psus2` 1 kW, $11,000. 17: `psus3` 1 kW, $17,000               | room for cards; the third loses about half as much                                        |
-| Boards         | 14: `board4` DDR4, $24,000. 17: `board5` "Server G2" DDR5, $27,500                            | 11 W less for itself, the DDR5 sticks, more lanes, half the self test                     |
-| Network cards  | 16: `nics1` 10 Gb, $9,000. 17: `nics2` 25 Gb, $14,000. 18: `nics3` 100 Gb, $26,000            | two ports; cooled by the fan wall                                                         |
-| Drives         | 15: `hdds1` disk 384K, $3,500, and `ssds1` SATA 192K, $6,500. 16: `nvmes1` NVMe 256K, $15,000 | room, long life, speed; sets and wear: [`STORAGE.md`](../src/features/storage/STORAGE.md) |
-| Graphics cards | 16: `gpus1`, $42,000. 18: `gpus2` stacked memory, $44,000                                     | the work of the PC's best card for fewer watts                                            |
-| Neural cards   | 16: `npus1`, $20,000. 18: `npus2` stacked memory, $21,000                                     | the same grid at a higher clock and more memory                                           |
-| Secure module  | the PC's own                                                                                  |                                                                                           |
+| Kind           | Level: part, price                                                                      | What the tier gives                                                                       |
+| -------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Processors     | 14: `cpus1`, $3,600. 15: `cpus2`, $5,500. 16: `cpus3`, $7,500                           | 4, 6 and 8 cores, two threads each: [`SOCKETS.md`](../src/features/cpu/SOCKETS.md)        |
+| Memory         | 15: `rams1` DDR4 256K, $450. 17: `rams2` DDR5 512K, $1,100. 18: `rams3` DDR5 1M, $2,600 | more bytes a stick, so fewer sticks and fewer watts                                       |
+| Heatsinks      | 14: `heats1`, $90. 15: `heats2` heat pipes, $180. 18: `heats3` vapour chamber, $350     | a cooler processor, so slower fans                                                        |
+| Fans           | 14: `fan80s`, $25. 15: `fan80h` high speed, $45. 17: `fan80c` two rotors, $90           | more air, so a lower speed for the same work                                              |
+| Supplies       | 14: `psus1` 500 W, $250. 15: `psus2` 1 kW, $450. 17: `psus3` 1 kW, $700                 | room for cards; the third loses about half as much                                        |
+| Boards         | 14: `board4` DDR4, $650. 17: `board5` "Server G2" DDR5, $900                            | 11 W less for itself, the DDR5 sticks, more lanes, half the self test                     |
+| Network cards  | 16: `nics1` 10 Gb, $300. 17: `nics2` 25 Gb, $600. 18: `nics3` 100 Gb, $1,500            | two ports; cooled by the fan wall                                                         |
+| Drives         | 15: `hdds1` disk 384K, $350, and `ssds1` SATA 192K, $300. 16: `nvmes1` NVMe 256K, $900  | room, long life, speed; sets and wear: [`STORAGE.md`](../src/features/storage/STORAGE.md) |
+| Graphics cards | 16: `gpus1`, $7,000. 18: `gpus2` stacked memory, $8,000                                 | the work of the PC's best card for fewer watts                                            |
+| Neural cards   | 16: `npus1`, $2,500. 18: `npus2` stacked memory, $2,900                                 | the same grid at a higher clock and more memory                                           |
+| Secure module  | the PC's own                                                                            |                                                                                           |
 
 Rules of the ladder:
 
@@ -158,36 +158,36 @@ Jobs in a minute of play with a full queue, level 16, the best cards, OS 4 (300 
 
 ### What a step costs, and when it pays
 
-The rule: a step pays back in 15 to 60 minutes of play (240 ticks a minute at 1x), and the old part is sold for 80 %. `serverPrices.test.ts` holds it.
+The rule: a step pays back in 15 to 75 minutes of play (240 ticks a minute at 1x), and the old part is sold for 80 %. `serverPrices.test.ts` holds it. The prices are real ones ([`GAME.md`](../src/features/economy/GAME.md) "Pay and prices"). What a step brings was measured before them, and is divided by 34 here, as the pay was; the dollars in the text of the other sections are still the old ones.
 
-What brings money, measured with the steady rate: two strong PCs that share all their clients with three short servers with OS 3, level 16, 1,800 ticks, two seeds. The spread of the seeds is about a tenth of the income. With more servers each one brings less: in the played games a deep server with `cpus3` brings about $7,000 a minute at the end, and pays in 50 minutes.
+What brings money, measured with the steady rate: two strong PCs that share all their clients with three short servers with OS 3, level 16, 1,800 ticks, two seeds. The spread of the seeds is about a tenth of the income. With more servers each one brings less: in the played games a deep server with `cpus3` brings about $200 a minute at the end.
 
 | Step                                                   | It costs | It brings a minute | It pays in |
 | ------------------------------------------------------ | -------- | ------------------ | ---------- |
-| a short server with `cpus1`, two `ram3`, a drive, OS 3 | $184,150 | $11,060            | 17 min     |
-| `cpus2` for `cpus1`                                    | $50,400  | $3,190             | 16 min     |
-| `cpus3` for `cpus1`                                    | $86,400  | $4,820             | 18 min     |
-| `cpus3` for `cpus2`                                    | $57,600  | $1,630             | 35 min     |
-| a second `cpus1` and its heatsink                      | $75,500  | $4,290             | 18 min     |
-| a second `cpus3` and its heatsink                      | $147,500 | $3,670             | 40 min     |
+| a short server with `cpus1`, two `ram3`, a drive, OS 3 | $6,190   | $324               | 19 min     |
+| `cpus2` for `cpus1`                                    | $2,620   | $93                | 28 min     |
+| `cpus3` for `cpus1`                                    | $4,620   | $141               | 33 min     |
+| `cpus3` for `cpus2`                                    | $3,100   | $48                | 65 min     |
+| a second `cpus1` and its heatsink                      | $3,690   | $126               | 29 min     |
+| a second `cpus3` and its heatsink                      | $7,590   | $107               | 71 min     |
 
-The first server of all brings more ($12,400 a minute at level 14), and with the half rack it costs less than the next one: it is the reward for the time with two PCs, and it pays in 10 minutes.
+The first server of all brings more ($363 a minute at level 14), and with the half rack it costs less than the next one with its memory, drive and OS: it is the reward for the time with two PCs, and it pays in 16 minutes.
 
 - **One big processor or two small ones** cost the same and bring the same. The big one takes fewer watts (165 W against 190 W at full load) and leaves the second socket free for a second big one. The small ones can be bought one at a time.
 - **A second `cpus3` pays now.** It does half as much work again, and it counts for six PCs in place of four. Another server brings more for its price, until the units or the watts run out.
 - **Cards in a server are for a shop that sells Compute.** With the level's mix and no campaign, three deep servers with both cards earn as much as three short ones without cards. With a campaign and a high price for Compute they earn more ([`SITE.md`](../src/features/site/SITE.md) "The room is full").
-- **Give Compute to the servers alone once two of them have cards.** A strong PC needs 300 ticks for a job of 8 threads. In a group with it, those clients wait at the PC: at level 18 with eight deep servers $54,600 a minute and a reputation of 0.5 with the PCs in the Compute group, and $79,900 and 1.1 without them.
-- **A watt has a price only when the room is full.** The bill for power is under $1 a minute. When the circuits and the air can take no more, 200 W less make room for one more server, so a watt is worth about $25 a minute. Before that, `circuit20` and `aircon1` sell watts for less.
+- **Give Compute to the servers alone once two of them have cards.** A strong PC needs 300 ticks for a job of 8 threads. In a group with it, those clients wait at the PC: at level 18 with eight deep servers $1,600 a minute and a reputation of 0.5 with the PCs in the Compute group, and $2,340 and 1.1 without them.
+- **A watt has a price only when the room is full.** The bill for power is under $1 a minute. When the circuits and the air can take no more, 200 W less make room for one more server, so a watt is worth about $0.70 a minute. Before that, `circuit20` and `aircon1` sell watts for less.
 
 | Step that saves watts                          | It costs | It saves   | It pays in, in a full room |
 | ---------------------------------------------- | -------- | ---------- | -------------------------- |
-| `heats2` for `heats1`                          | $6,200   | 9 to 20 W  | 12 to 28 min               |
-| `heats3` for `heats2`                          | $6,800   | 6 to 16 W  | 17 to 45 min               |
-| five `fan80h` for `fan80s`                     | $2,300   | 5 W        | 18 min                     |
-| five `fan80c` for `fan80h`                     | $3,700   | 7 W        | 21 min                     |
-| two `psus3` for `psus2`                        | $16,400  | 13 to 16 W | 41 to 50 min               |
-| `board5` and one `rams2` for `board4`, `rams1` | $18,700  | 9 to 29 W  | 26 to 83 min               |
-| `gpus1`, not the PC's `gpu3`                   | $7,000   | 11 to 13 W | 22 to 25 min               |
+| `heats2` for `heats1`                          | $108     | 9 to 20 W  | 8 to 17 min                |
+| `heats3` for `heats2`                          | $206     | 6 to 16 W  | 18 to 49 min               |
+| five `fan80h` for `fan80s`                     | $125     | 5 W        | 36 min                     |
+| five `fan80c` for `fan80h`                     | $270     | 7 W        | 55 min                     |
+| two `psus3` for `psus2`                        | $680     | 13 to 16 W | 61 to 75 min               |
+| `board5` and one `rams2` for `board4`, `rams1` | $1,120   | 9 to 29 W  | 55 to 180 min              |
+| `gpus1`, not the PC's `gpu3`                   | $5,000   | 11 to 13 W | not for the watts alone    |
 
 `heats2` does more than that: with `cpus3` and one dead fan, `heats1` lets the processor slow down to 94 %, and `heats2` does not.
 
@@ -211,7 +211,7 @@ Code: `src/features/network/sim/cabling.ts` (who hangs where), `switches.ts` (th
 - **Switches in a row**: a switch that finds no jack at the router hangs on the nearest switch that is on the network. Then both share the uplink of that one, and a dark switch takes down what hangs on it.
 - A server hangs on the switch of its rack with two cables: one for its clients, one for its controller. The switch hangs on the router by its **uplink**. All the traffic of the servers goes through it.
 - **No switch in any rack**: each server needs a jack of the router, and one more for its controller. Each router has four jacks. Who comes too late has no cable, and the link says why. The clients' cables come first, then the controllers'. A rack without a switch uses the switch of the other rack.
-- **The uplink** is one copper cable of 1 Gbit/s. A **second cable** ($250) joins with the first one and takes one more jack of the router. **10 Gbit/s modules** ($4,000) move it to the fast cages. No uplink is faster than the router's port. A switch sells with its upgrades.
+- **The uplink** is one copper cable of 1 Gbit/s. A **second cable** ($25) joins with the first one and takes one more jack of the router. **10 Gbit/s modules** ($120) move it to the fast cages. No uplink is faster than the router's port. A switch sells with its upgrades.
 - A full uplink holds the transfers back, so clients wait. The Servers page, the link's name on the Network overlay and the line of the port say so.
 - The switch has one cord, in strip A. Dark, it takes the network of its rack down.
 
@@ -219,7 +219,7 @@ Code: `src/features/network/sim/cabling.ts` (who hangs where), `switches.ts` (th
 
 The router reads the port of a client and nothing else, so a type of client goes to one machine. The **load balancer** (`balancer.ts`) is a program that shares a type between several machines.
 
-- $6,000, once, from level 14. It runs on one machine that the player picks, beside the jobs: OS 3 or later, 96K of memory free beside the OS, and processor time for each open connection and each megabyte. A move or a removal starts the machine again.
+- $900, once, from level 14. It runs on one machine that the player picks, beside the jobs: OS 3 or later, 96K of memory free beside the OS, and processor time for each open connection and each megabyte. A move or a removal starts the machine again.
 - Every client of a shared type goes through its machine, in and out. Is that machine off the network, then no client of a shared type comes in.
 - **Fewest open**: the machine with the fewest open connections gets the next client. **In turn**: one after the other, a busy one too.
 - It asks each machine of its groups every 5 seconds. Two missed answers leave a machine out, two good ones take it back. It carries 64 connections at the most.
@@ -246,7 +246,7 @@ Measured at level 14, before the steady rate and with the prices of that time (t
 | 6 servers, second uplink cable or modules |         |            | 9,533            |
 | 6 servers with `cpus3`, 10 Gbit/s modules |         |            | 11,105           |
 
-- **It pays.** The dollars above are for 60 ticks, a quarter of a minute of play. The price of the servers over what they add, in minutes of play: 1 server ($120,000) 16, 3 (about $408,000) 21, 6 (about $840,000) 27.
+- **It pays.** The dollars above are for 60 ticks, a quarter of a minute of play, and in the old money. The price of the servers over what they add, in minutes of play: 1 server ($120,000) 16, 3 (about $408,000) 21, 6 (about $840,000) 27.
 - **Better processors pay**, which they did not when every server brought the same: "What a step costs, and when it pays".
 - **One for each core is too many.** Tried with three and six deep servers: $9,377 and $13,943, but clients were lost and the reputation fell to 0.5.
 - **The uplink:** one cable of 1 Gbit/s holds transfers back in 23 % of the ticks with six servers. The second cable takes that away, but no gain in income shows above the spread of the seeds. The modules were not better than the cable.
@@ -271,17 +271,17 @@ In the snapshot all of this is `Snapshot.rackNet` (`rackNetTypes.ts`): `router`,
 
 The prices follow "What a step costs, and when it pays"; a play-through can still change them. Data: `RACK_OFFERS` in `machineOffers.ts`, the gear in `GEAR` (`racks.ts`).
 
-| Offer     | Price    | Level | What comes                                                                                                                                                       |
-| --------- | -------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rack1`   | $120,000 | 14    | the half rack, a patch panel, a switch, one bare short server; on the shelf a processor, its heatsink, two supplies, five fans, two ECC sticks, a drive and OS 3 |
-| `server1` | $150,000 | 14    | one more short server for the half rack; on the shelf a processor, its heatsink, one supply and five fans                                                        |
-| `rack1b`  | $60,000  | 14    | one more half rack, empty, with a patch panel and a switch; in place of `rack1` once there is a half rack                                                        |
-| `rack2`   | $120,000 | 16    | the full rack with a patch panel and a switch                                                                                                                    |
-| `server2` | $200,000 | 16    | a deep server for the full rack, with the same parts as `server1`                                                                                                |
+| Offer     | Price  | Level | What comes                                                                                                                                                       |
+| --------- | ------ | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rack1`   | $5,900 | 14    | the half rack, a patch panel, a switch, one bare short server; on the shelf a processor, its heatsink, two supplies, five fans, two ECC sticks, a drive and OS 3 |
+| `server1` | $5,400 | 14    | one more short server for the half rack; on the shelf a processor, its heatsink, one supply and five fans                                                        |
+| `rack1b`  | $500   | 14    | one more half rack, empty, with a patch panel and a switch; in place of `rack1` once there is a half rack                                                        |
+| `rack2`   | $1,200 | 16    | the full rack with a patch panel and a switch                                                                                                                    |
+| `server2` | $7,000 | 16    | a deep server for the full rack, with the same parts as `server1`                                                                                                |
 
 - A rack comes into Parts and waits there for a place ([`ROOM_PLACES.md`](ROOM_PLACES.md)). The shop sells one while a place that takes it is free. The full rack needs no half rack first.
 - A server is off and bare when it comes, in the first free place from the foot. The view stays on the machine that the player looks at. Its name is "Server 1" and so on.
-- Gear (bought on the laptop's Servers page): patch panel $400, switch $6,000, battery supply $15,000, blanking panel $40. It sells for 80 %. A server is not sold: it moves, and only while it is off.
+- Gear (bought on the laptop's Servers page): patch panel $60, switch $280, battery supply $650, blanking panel $10. It sells for 80 %. A server is not sold: it moves, and only while it is off.
 - Parts: the prices are in "The ladder of server parts". What the processors are, two of them in one server and what they earn: `src/features/cpu/SOCKETS.md`.
 - Measured with `cpus1` on the first board: one processor takes 116 W idle and 217 W at full load (58 C), two take 151 W and 335 W (59 C). 45 W of that is the board's own (`ownW`), and it never rests. With four fans of five the processors stay under their limit (67 C); with two fans they run at 90 % (77 C).
 

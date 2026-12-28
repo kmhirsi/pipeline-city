@@ -31,9 +31,9 @@ describe('the build challenges', () => {
   });
 
   it('ask for the work and the saving together, up to the limit itself', () => {
-    expect(met(machine(2000, { price: 40_000 }))).toStrictEqual(['cheap']);
-    expect(met(machine(2000, { price: 40_001 }))).toStrictEqual([]);
-    expect(met(machine(1990, { price: 40_000 }))).toStrictEqual([]);
+    expect(met(machine(2000, { price: 1600 }))).toStrictEqual(['cheap']);
+    expect(met(machine(2000, { price: 1601 }))).toStrictEqual([]);
+    expect(met(machine(1990, { price: 1600 }))).toStrictEqual([]);
     expect(met(machine(3000, { fans: 2 }))).toStrictEqual(['quiet']);
     expect(met(machine(3000, { fans: 3 }))).toStrictEqual([]);
     expect(met(machine(3000, { loadW: 100 }))).toStrictEqual(['lean']);

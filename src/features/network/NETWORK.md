@@ -6,7 +6,7 @@ Status: **sim built** (see "Built" below; the web jobs' SLA, client slots and pa
 
 Owner decisions. They override the drafts below where they conflict.
 
-1. **The network unlocks at level 4**, right after the OS (level 3), not level 8. The onboard jack of the Basic board (level 2) goes live with `router1` and `isp1` at level 4. The network needs 64K of RAM, which is two `ram1` on the Basic board ($200, level 1) (**superseded: the stack needs no extra memory, see "No memory requirement" at the end**). The faster tiers are spread over levels 6 to 18 (see the tables). The price sum to level 4 is in [`PROGRESSION.md`](PROGRESSION.md) "Price check to level 4".
+1. **The network unlocks at level 4**, right after the OS (level 3), not level 8. The onboard jack of the Basic board (level 2) goes live with `router1` and `isp1` at level 4. The network needs 64K of RAM, which is two `ram1` on the Basic board ($60, level 1) (**superseded: the stack needs no extra memory, see "No memory requirement" at the end**). The faster tiers are spread over levels 6 to 18 (see the tables). The price sum to level 4 is in [`PROGRESSION.md`](PROGRESSION.md) "Price check to level 4".
 2. **Declining** a waiting job is allowed, at a small reputation cost (one third of an expiry). It applies to network offers and spooled jobs too. See [`PROGRESSION.md`](PROGRESSION.md) "Declining".
 3. **USB fallback:** after 300 ticks of a dead link, USB keys come back at one third of the normal rate until the link is up again. See "USB fallback".
 4. **Power loss:** everything in RAM is lost; jobs written to the drive survive. The OS spools each job to its drive when the transfer completes; partial downloads restart from zero at the next boot; a running job restarts from its beginning. See "Power loss" and "Spool". This applies to USB keys as well (a change to OS v1, `OS.md`, to be made when this is built).
@@ -17,7 +17,7 @@ Owner decisions. They override the drafts below where they conflict.
 Code: `src/features/network/sim/` (`specs.ts`: routers, ISP plans, job sizes, disk sink rates, `bandwidth()` and the `NET` constants; `source.ts`: `NetworkSource`, the offer list behind the `WorkSource` seam), NIC cards in `src/features/board/sim/storageNicSpecs.ts` (kind `nic`), the link and feed in `src/features/network/sim/network.ts`, tests in `src/features/network/sim/net.test.ts`, rig `netRig` in `testkit.ts`.
 
 **Parts.** `nic1..3` are PCIe device specs (1000 / 10000 / 40000 Mbit, power and thermal as the table; a hot card runs at half speed; load watts follow traffic). Routers `router1..4` and ISP plans `isp1..5` have the table's numbers. A **router is bought into the inventory and installed into the single external slot `router`** (a deviation from "purchase places it"; the tutorial step "place the router" needs it): `install(invId, "router")`, allowed **while the PC is on**; a better router replaces the old one (the old returns to the inventory); `uninstall("router")` takes it out at any time. The installed router is `Snapshot.net.router`; the drop target of an inventory router is its `freeSlots` (`["router"]`). An **ISP plan applies at purchase** (no inventory item, `purchase` returns `invId: ""`), a higher plan replaces it, `progress.ispBought`. Unlock levels come from `LEVELS` (router1 and isp1 at 4). Sandbox: every tier free (the `nic` kind joined the sandbox device list).
-**Memory.** (Superseded, see "No memory requirement".) The network wants 64K: a second stick of the best tier you run is now offered while a DIMM slot is free (`ram1` x2 = 64K on the Basic board, $200), as the design always assumed.
+**Memory.** (Superseded, see "No memory requirement".) The network wants 64K: a second stick of the best tier you run is now offered while a DIMM slot is free (`ram1` x2 = 64K on the Basic board, $60), as the design always assumed.
 
 **Cable.** `lan` is a fourth entry of `Snapshot.cables` and of `Cables` (`allCables` keeps it unplugged). `connectCable("lan", port?)`: `port` is `"board"` (default when the board has a jack) or a NIC device id; needs a router; allowed while powered; `disconnectCable("lan")` too; removing the router or the card unplugs it. `missingCables()` and the bot never plug it.
 
@@ -62,13 +62,13 @@ Speeds are in Mbit/s. Sizes of jobs are in "game MB" (fiction units, see "Job si
 
 | Id     | Name       | Speed | Price | Idle / load W | Thermal (throttle / unstable / damage C) | Unlock   |
 | ------ | ---------- | ----- | ----- | ------------- | ---------------------------------------- | -------- |
-| `nic1` | GbE card   | 1000  | $120  | 1.5 / 3.5     | 75 / 90 / 105                            | level 7  |
-| `nic2` | 10GbE card | 10000 | $500  | 5 / 11        | 65 / 80 / 95                             | level 11 |
-| `nic3` | 40GbE card | 40000 | $1800 | 9 / 22        | 60 / 75 / 90                             | level 17 |
+| `nic1` | GbE card   | 1000  | $35   | 1.5 / 3.5     | 75 / 90 / 105                            | level 7  |
+| `nic2` | 10GbE card | 10000 | $120  | 5 / 11        | 65 / 80 / 95                             | level 11 |
+| `nic3` | 40GbE card | 40000 | $380  | 9 / 22        | 60 / 75 / 90                             | level 17 |
 
 The card's load watts follow its traffic (utilisation of the link), so a busy 40G card is a real power and heat source and counts against the PSU rated load at install time like any part (`heatFactor` 1). Above its throttle temperature the card runs at half speed, above unstable it corrupts frames (each segment that crosses it is lost with the card's error odds, `errProb`: 1% plus 2% per degree, at most 50%, and the sender sends it again after its timeout), above damage it burns (like any device; replace it). Each chip has its own **input FIFO**, the packets that wait for a free ring slot: the onboard jack 2 segments, `nic1` 4, `nic2` 8, `nic3` 16 (`NIC_FIFO` in `network/sim/specs.ts`). A segment that finds it full is dropped, so a deeper FIFO rides out a longer spell of a busy kernel (`NETSTACK.md` 3.2). Fast cards want airflow, so cooler and case-fan choices matter again. A card needs a free `pcie` slot (Basic has 1, Mainstream 2, Enthusiast 4), so the network competes for slots with the future GPU, NPU and TPM: a deliberate choice.
 
-- On Basic and Mainstream the onboard jack is 100 Mbit, so `nic1` (level 7) is the cheap step from 100 to 1000 without the $9,000 Enthusiast board (level 9). Enthusiast already has 1 Gbit, and a card is for 10G and 40G.
+- On Basic and Mainstream the onboard jack is 100 Mbit, so `nic1` (level 7) is the cheap step from 100 to 1000 without the $380 Enthusiast board (level 9). Enthusiast already has 1 Gbit, and a card is for 10G and 40G.
 
 ### The cable (a drag)
 
@@ -80,12 +80,12 @@ An **ethernet cable** is a new cable `lan` in `Snapshot.cables` next to `atx`, `
 
 A separate external box placed beside the monitor, powered from the wall (no PSU budget, no heat, cannot burn). It is bought, not installed: `purchase("router1")` places it (replacing a lower one; the old one disappears). It is always on, so the link drops when the PC is off only because the PC is off.
 
-| Id        | Name              | Port speed | Simultaneous clients | Price  | Unlock   |
-| --------- | ----------------- | ---------- | -------------------- | ------ | -------- |
-| `router1` | Home router       | 100        | 2                    | $60    | level 4  |
-| `router2` | Gigabit router    | 1000       | 4                    | $4000  | level 7  |
-| `router3` | 10G switch-router | 10000      | 8                    | $7000  | level 11 |
-| `router4` | Edge router       | 40000      | 16                   | $18000 | level 17 |
+| Id        | Name              | Port speed | Simultaneous clients | Price | Unlock   |
+| --------- | ----------------- | ---------- | -------------------- | ----- | -------- |
+| `router1` | Home router       | 100        | 2                    | $60   | level 4  |
+| `router2` | Gigabit router    | 1000       | 4                    | $150  | level 7  |
+| `router3` | 10G switch-router | 10000      | 8                    | $280  | level 11 |
+| `router4` | Edge router       | 40000      | 16                   | $900  | level 17 |
 
 Each router loses a share of the segments that cross it (`RouterSpec.loss`, placeholders): `router1` 2%, `router2` 0.5%, `router3` and `router4` 0.1%.
 
@@ -93,13 +93,13 @@ Each router loses a share of the segments that cross it (`RouterSpec.loss`, plac
 
 Bought once, not an installed part and not a bill (owner): `purchase("isp1")` sets the plan; a higher plan replaces it (no refund, no downgrade offer). The router is pre-wired to the wall jack, so there is no second cable. (The 3D studio draws the wall's port as an RJ45 jack, or as a QSFP+ cage for `isp5`, which copper cannot carry; a lead between unlike ports gets an adapter: `docs/render/net.md` "QSFP+ ports".) The plan caps the download and upload bandwidth and how many clients can be served at once.
 
-| Id     | Name           | Download / upload (Mbit/s) | Clients at once | Price  | Unlock   |
-| ------ | -------------- | -------------------------- | --------------- | ------ | -------- |
-| `isp1` | Basic DSL      | 50 / 10                    | 2               | $150   | level 4  |
-| `isp2` | Cable          | 200 / 50                   | 4               | $3000  | level 5  |
-| `isp3` | Fibre          | 1000 / 300                 | 8               | $9000  | level 9  |
-| `isp4` | Business fibre | 5000 / 1500                | 16              | $20000 | level 14 |
-| `isp5` | Backbone       | 20000 / 10000              | 32              | $27000 | level 18 |
+| Id     | Name           | Download / upload (Mbit/s) | Clients at once | Price | Unlock   |
+| ------ | -------------- | -------------------------- | --------------- | ----- | -------- |
+| `isp1` | Basic DSL      | 50 / 10                    | 2               | $50   | level 4  |
+| `isp2` | Cable          | 200 / 50                   | 4               | $190  | level 5  |
+| `isp3` | Fibre          | 1000 / 300                 | 8               | $350  | level 9  |
+| `isp4` | Business fibre | 5000 / 1500                | 16              | $800  | level 14 |
+| `isp5` | Backbone       | 20000 / 10000              | 32              | $1500 | level 18 |
 
 The plan's line loses segments too (`IspSpec.loss`, placeholders): `isp1` 2%, `isp2` 0.5%, `isp3` to `isp5` 0.1%. The chance a segment is lost is the combination of the plan, the router, a card that has gone unstable from heat and the extra `ECONOMY.wireLoss` (0 by default): `1 - (1 - a)(1 - b)(1 - c)(1 - d)` (`NETSTACK.md` 3.5). `ECONOMY.lossTable = false` leaves only `wireLoss` (the tests that pin a transfer to the tick use it).
 
@@ -130,7 +130,7 @@ Only the NIC cards draw from the PSU and make heat (table above). The router and
 The network is run by the OS: `os1` has the network stack as an optional part of its kernel (data, `netStack: true` plus `netRamBytes`). Minimum:
 
 - an installed **OS of tier 1 or higher** (`os1`), booted;
-- installed RAM of at least **64K** (a `ram2`, or 2 x `ram1` on a Basic or better board, the cheapest at $200 and level 1; `os1` alone needs 32K): the buffers for the NIC rx/tx windows live in RAM;
+- installed RAM of at least **64K** (a `ram2`, or 2 x `ram1` on a Basic or better board, the cheapest at $60 and level 1; `os1` alone needs 32K): the buffers for the NIC rx/tx windows live in RAM;
 - the OS drive with at least one free spool slot (**4 KiB**, see "Spool") beyond the OS image, and a drive tier that gives a useful `diskSinkMbps`;
 - an uplink port (board jack of tier 1+, or a NIC card) with the cable plugged into the router, a router placed, an ISP plan bought.
 
@@ -424,7 +424,7 @@ Owner decisions 1 to 4 are at the top. Every other proposal is accepted as writt
 1. Prices, speeds and sizes: decided: default accepted (5 ISP tiers, 4 routers, 3 NIC cards), re-spaced to level 4 by decision 1.
 2. Disk sink: decided: default accepted (the OS drive caps the download with `diskSinkMbps`).
 3. CPU cost of the stack: decided: default accepted (only the spool and copy work is CPU; no per-Mbit tax on the running program).
-4. Minimum RAM 64K for the stack: decided: default accepted (two `ram1` on the Basic board, $200).
+4. Minimum RAM 64K for the stack: decided: default accepted (two `ram1` on the Basic board, $60).
 5. Hot-plug of the ethernet cable: decided: default accepted (the one exception to "cables only while off").
 6. USB fallback: decided by owner decision 3 (300 ticks, one third of the rate).
 7. Power-off cost: decided by owner decision 4 (spooled jobs survive; RAM-only work is lost).

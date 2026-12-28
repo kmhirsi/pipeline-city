@@ -1,4 +1,5 @@
 // The words and numbers of the Jobs window.
+import { cents } from '@/core/sim/usd';
 import { fmtMoney } from '@/core/ui/logic';
 import { dexEntry } from '../../sim/jobdex';
 import type { Phases } from '../../sim/joblog';
@@ -21,7 +22,7 @@ export const fmtLeft = (ticks: number): string =>
 /** Money in a few signs: `$392`, `$9.1K`, `$2.4M`, `-$12`. */
 export function fmtShort(n: number): string {
   const size = Math.abs(n),
-    sign = n <= -1 ? '-' : '';
+    sign = cents(n) < 0 ? '-' : '';
   if (size < 1000) {
     return `${sign}${fmtMoney(size)}`;
   }

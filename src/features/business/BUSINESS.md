@@ -112,7 +112,9 @@ One row a minute, for the last 60 minutes. **Profit** = income by type, less pow
 
 A job that the OS kills (`failed`) pays nothing. The Accounts screen says how many crash a minute, and the Market screen says it for each type.
 
-The internet plan costs $2, $5, $12, $30 or $80 a minute by its tier, from level 4.
+The internet plan costs $0.10, $0.25, $0.50, $1 or $2 a minute by its tier, from level 4. It and the campaigns take the money in whole dollars, as they add up.
+
+(The dollars in the tables below are from before the real prices: `GAME.md` "Pay and prices". The shares hold.)
 
 **Payback** of the last parts bought. The measure is simple and cheap:
 

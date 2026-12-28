@@ -2,7 +2,7 @@
 // reputation, the client base and the level. Every export is a `Game` method (see game.ts).
 
 import { deviceSpec, findDevices } from '../../board/sim';
-import { lateCfg, payout, pickTemplate, reputation as reputationOf, slaFactor } from './economy';
+import { cents, lateCfg, payout, pickTemplate, reputation as reputationOf, slaFactor } from './economy';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import { classBlocked, pickTask } from '../../jobs/sim/jobdex';
@@ -270,7 +270,7 @@ export function estimate(this: Game, k: Key): number {
   if (sla === null || !this.progress.poweredOn) {
     return full;
   }
-  return Math.round(
+  return cents(
     full *
       slaFactor({
         cfg: lateCfg(this),

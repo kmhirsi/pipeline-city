@@ -96,7 +96,7 @@ function powerNote(s: Snap): { text: string; level: string } | null {
   if (roomTrouble.value) {
     return { text: roomTrouble.value.word, level: roomTrouble.value.tone };
   }
-  return c && s.bill ? { text: `$${s.bill.accruedCost} bill`, level: c.level } : null;
+  return c && s.bill ? { text: `${fmtMoney(s.bill.accruedCost)} bill`, level: c.level } : null;
 }
 
 /** What the wall gives now. A click opens the Machine drawer on its Power tab, or the Room power window when that is where the trouble is. */

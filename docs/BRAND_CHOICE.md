@@ -72,13 +72,13 @@ One card introduces a maker when its first part comes on sale (`choice/newcomers
 
 ### Built
 
-| Part                  | Level |   Price | Against (level, price)             | What differs                                                                      | Why take it                                         |
-| --------------------- | ----: | ------: | ---------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------- |
-| KAME **Rock tower**   |     7 |  $2,600 | Liquid loop + radiator (6, $3,600) | 1.2 W/°C not 1.8; no pump, no 6 W, no radiator place; its air cools the regulator | about the same temperature with a 50 W processor    |
-| HANABI **Flare**      |    11 | $16,000 | Tiny-5F x2 SMT (11, $16,000)       | 1 core not 2, one job 1.8 times as quick, 95 W not 80 W                           | one job is done fast: rush orders                   |
-| suzume **Flock 4**    |    13 | $15,000 | Tiny-5F x2 (9, $13,000)            | 4 cores not 2, clock 2.2 not 3, 52 W not 70 W                                     | many small jobs; a weak regulator, supply or cooler |
-| KAME **Shell S 256K** |    15 |  $9,500 | Server SATA 192K (15, $6,500)      | 256K not 192K, `life`                                                             | drives wear out most often in a server              |
-| suzume **Wing 32**    |    15 | $30,000 | GPU 32 lanes (16, $35,000)         | clock 2 not 4, 75 W not 180 W, no power lead                                      | no lead left, or a full circuit                     |
+| Part                  | Level | Price | Against (level, price)           | What differs                                                                      | Why take it                                         |
+| --------------------- | ----: | ----: | -------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------- |
+| KAME **Rock tower**   |     7 |  $100 | Liquid loop + radiator (6, $200) | 1.2 W/°C not 1.8; no pump, no 6 W, no radiator place; its air cools the regulator | about the same temperature with a 50 W processor    |
+| HANABI **Flare**      |    11 |  $560 | Tiny-5F x2 SMT (11, $480)        | 1 core not 2, one job 1.8 times as quick, 95 W not 80 W                           | one job is done fast: rush orders                   |
+| suzume **Flock 4**    |    13 |  $450 | Tiny-5F x2 (9, $420)             | 4 cores not 2, clock 2.2 not 3, 52 W not 70 W                                     | many small jobs; a weak regulator, supply or cooler |
+| KAME **Shell S 256K** |    15 |  $420 | Server SATA 192K (15, $300)      | 256K not 192K, `life`                                                             | drives wear out most often in a server              |
+| suzume **Wing 32**    |    15 |  $900 | GPU 32 lanes (16, $2,000)        | clock 2 not 4, 75 W not 180 W, no power lead                                      | no lead left, or a full circuit                     |
 
 Flock 4 waits for level 13: it needs the third operating system, which gives work to more than two cores.
 
@@ -93,13 +93,15 @@ Whole game runs, 4 seeds, the same machine but for the processor. Income in $/mi
 |    11 | 704, 83 W    | 772, 94 W    | 661, 86 W  | 611, 102 W   | (560, 54 W)         | 731, 113 W |
 |    13 | 1,499, 106 W | 1,190, 110 W | 837, 122 W | -            | 1,471, 74 W (47 °C) | 939, 128 W |
 
-- **Flare** pays by its price. At level 11 it earns 4 % more than the dual core of $13,000 and 5 % less than the one with two threads each ($16,000). A higher clock earns less (4.4 GHz 719, 5 GHz 678 with errors), so it stays at 3.8. From level 13 more cores win: the player outgrows it.
+- **Flare** pays by its price. At level 11 it earns 4 % more than the dual core ($420) and 5 % less than the one with two threads each ($480). A higher clock earns less (4.4 GHz 719, 5 GHz 678 with errors), so it stays at 3.8. From level 13 more cores win: the player outgrows it.
 - **Flock 4** earns 2 % less than the dual core for 30 % fewer watts. On the Mainstream board (60 A) only it works well at level 13: 352 with no error, the dual core 66 with 73 errors.
 - **Wing 32**, full of graphics jobs: 1.4 jobs a minute at 204 W; 16 lanes 1.3 at 218 W; 32 lanes 2.1 at 253 W.
 - A second thread on each core earns nothing (−21 % at level 13, −11 % at 14, +10 % at 11): a finding for the balance.
 - Not measured: Rock tower and Shell S in a whole game.
 
 ### Designed, not built
+
+(The prices are from before the real prices: `GAME.md` "Pay and prices".)
 
 | Part                 | Level |    Price | Against (level, price)        | What differs                                                  | Why take it                                      |
 | -------------------- | ----: | -------: | ----------------------------- | ------------------------------------------------------------- | ------------------------------------------------ |
@@ -151,15 +153,15 @@ One switch shows the others. Its line says how many there are and why: "6 do no 
 
 ## 5. tsugi: second-hand parts
 
-A part that comes one or two levels early, for 40 to 45 % of the price, and that is worn out some levels later. The name is "to mend": a broken plate with a lit seam, verdigris green. The specs are in `board/sim/usedSpecs.ts` (each one is the new part with another price and a life), the wear in `usedParts.ts` and `game/usedCare.ts`.
+A part that comes one or two levels early, for 54 to 63 % of the price, and that is worn out some levels later. The name is "to mend": a broken plate with a lit seam, verdigris green. The specs are in `board/sim/usedSpecs.ts` (each one is the new part with another price and a life), the wear in `usedParts.ts` and `game/usedCare.ts`.
 
 **It starts at level 6.** At level 5 the Basic board cannot feed a better processor (measured: −1 $/min with 68 errors), and up to level 4 the tutorial stays as it is.
 
-| Part (second-hand) | Level |   Price | New (level, price) | Works for   | Income without |  With | Gain              |
-| ------------------ | ----: | ------: | ------------------ | ----------- | -------------: | ----: | ----------------- |
-| Tiny-5F2           |     6 |  $5,400 | 8, $12,000         | 120 minutes |            407 |   452 | +11 % (L7: +16 %) |
-| NVMe 128K          |     6 |  $1,900 | 7, $5,000          | 80 minutes  |            407 |   464 | +14 % (L7: +9 %)  |
-| GPU 16 lanes       |    12 | $12,000 | 14, $28,000        | 80 minutes  |            835 | 1,018 | +22 %             |
+| Part (second-hand) | Level | Price | New (level, price) | Works for   | Income without |  With | Gain              |
+| ------------------ | ----: | ----: | ------------------ | ----------- | -------------: | ----: | ----------------- |
+| Tiny-5F2           |     6 |  $240 | 8, $380            | 120 minutes |            407 |   452 | +11 % (L7: +16 %) |
+| NVMe 128K          |     6 |   $70 | 7, $130            | 80 minutes  |            407 |   464 | +14 % (L7: +9 %)  |
+| GPU 16 lanes       |    12 |  $600 | 14, $1,100         | 80 minutes  |            835 | 1,018 | +22 %             |
 
 Minutes are game minutes, as in all the rates of the game: 80 are 20 real minutes at 1x. The processor works longer, because in 80 minutes it does not earn its price.
 
@@ -186,10 +188,10 @@ Motherboards on which two big cards work. The name is a town square: a pale ston
 
 The rule holds on these boards only, because of the limit of 2 %. On all boards it changed a PC of today with two different cards (level 16, `gpu3` and `gpu2`): graphics jobs 2,595 to 4,079 $/min, the usual jobs 1,903 to 1,863.
 
-| Board     | Level |   Price | Against (level, price)                           | More                                                 | Less                             |
-| --------- | ----: | ------: | ------------------------------------------------ | ---------------------------------------------------- | -------------------------------- |
-| **Plaza** |    12 |  $7,500 | Enthusiast and a Full tower (9, $9,000 + $3,500) | two cards of 16 lanes share the jobs, in a Mid tower | regulator 80 A not 120, 4 sticks |
-| **Agora** |    16 | $14,000 | Enthusiast (9, $9,000)                           | two cards of 32 lanes share the jobs                 | price                            |
+| Board     | Level | Price | Against (level, price)                       | More                                                 | Less                             |
+| --------- | ----: | ----: | -------------------------------------------- | ---------------------------------------------------- | -------------------------------- |
+| **Plaza** |    12 |  $260 | Enthusiast and a Full tower (9, $380 + $220) | two cards of 16 lanes share the jobs, in a Mid tower | regulator 80 A not 120, 4 sticks |
+| **Agora** |    16 |  $480 | Enthusiast (9, $380)                         | two cards of 32 lanes share the jobs                 | price                            |
 
 ### What a second card earns
 

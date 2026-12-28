@@ -51,11 +51,11 @@ interface GearSpec {
 }
 
 export const GEAR: Readonly<Record<GearKind, GearSpec>> = {
-  patch: { name: 'patch panel', units: 1, price: 400, from: 'top' },
-  switch: { name: 'switch', units: 1, price: 6000, from: 'top' },
+  patch: { name: 'patch panel', units: 1, price: 60, from: 'top' },
+  switch: { name: 'switch', units: 1, price: 280, from: 'top' },
   server: { name: 'server', units: 2, price: 0, from: 'foot' },
-  battery: { name: 'battery supply', units: 2, price: 15_000, from: 'foot' },
-  blank: { name: 'blanking panel', units: 1, price: 40, from: 'top' },
+  battery: { name: 'battery supply', units: 2, price: 650, from: 'foot' },
+  blank: { name: 'blanking panel', units: 1, price: 10, from: 'top' },
 };
 
 export interface RackGear {

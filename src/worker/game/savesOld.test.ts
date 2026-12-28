@@ -71,8 +71,8 @@ describe.each(TEXTS)('a save of version $version', ({ version, text }) => {
       g = Game.fromSave(load(text));
     expect(raw['version']).toBe(version);
     expect([g.baseTick, g.completed]).toStrictEqual([raw['baseTick'], raw['completed']]);
-    // (the monitors that version 5 still had are paid back)
-    expect(g.money).toBeGreaterThanOrEqual(Number(raw['money']));
+    // (version 7 has real prices: what is over the money of a new game shrank with them, saveMoney.test.ts)
+    expect(g.money).toBeGreaterThanOrEqual(Math.min(600, Number(raw['money'])));
     plays(g, 1200);
     expect(g.completed).toBeGreaterThan(Number(raw['completed']));
     const now = written(g),

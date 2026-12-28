@@ -192,7 +192,7 @@ describe('the business in a game', () => {
       seed: 4,
       preassembled: true,
       startLevel: 5,
-      economy: { startMoney: 20, baseDemandPerTick: 0, startQueue: [] },
+      economy: { startMoney: 0.6, baseDemandPerTick: 0, startQueue: [] },
     });
     ticks(g, 60);
     expect(g.promote({ type: 'everyday', budget: 0, length: 2 }).ok).toBe(true);

@@ -102,7 +102,7 @@ describe('save/load v2', () => {
     run(g, 10);
     const save = g.toSave();
     expect(save.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(6);
+    expect(SAVE_VERSION).toBe(7);
     const text = JSON.stringify(save);
     expect(JSON.parse(text)).toStrictEqual(save);
     expect(text).not.toMatch(/"(?:regs|ram|pipeline|program|registers)"/iu);
@@ -401,7 +401,8 @@ describe('migration v1 -> v2', () => {
     expect([storageInstalled, osInstalled, firstOsJob]).toStrictEqual([false, false, false]);
     const legacy = Object.entries(s.progress).filter(([k]) => !AFTER_V1.has(k));
     expect(legacy.every(([, reached]) => Boolean(reached))).toBe(true);
-    expect(s.lastCompleted).toMatchObject({ id: 6, payout: 61 });
+    expect(s.lastCompleted).toMatchObject({ id: 6 });
+    expect(s.lastCompleted?.payout).toBeCloseTo(4.2, 1);
     expect(l.machine.prng.getState()).toBe(123_456_789);
     assert.exists(s.cpuClock);
     expect(s.cpuClock.value).toBe(2);

@@ -63,7 +63,7 @@ describe('the wear of a second-hand part', () => {
     const spare = g.inventorySnap().find((x) => x.spec === 'cpu3u');
     assert.exists(spare);
     expect(spare.used?.ticks).toBe(LIFE / 2);
-    expect(spare.sellPrice).toBe(5400 * 0.8 * 0.5);
+    expect(spare.sellPrice).toBe(240 * 0.8 * 0.5);
     const back = reload(g);
     expect(back.install(spare.id).ok).toBe(true);
     expect(usedSnap(cpu(back))?.ticks).toBe(LIFE / 2);

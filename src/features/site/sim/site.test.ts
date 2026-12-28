@@ -233,7 +233,7 @@ describe('the last goal', () => {
 describe('the shop', () => {
   it('sells one of each, and takes the offer away', () => {
     const { biz, pc } = pair();
-    biz.money = 45_000;
+    biz.money = 1950;
     const sold = (): string[] =>
       pc
         .extraOffers()
@@ -241,7 +241,7 @@ describe('the shop', () => {
         .map((o) => o.id);
     expect(sold()).toStrictEqual(['circuit20', 'aircon1', 'aircon2']);
     expect(pc.purchase('circuit20').ok).toBe(true);
-    expect([biz.money, biz.site.power.wallCircuit]).toStrictEqual([25_000, true]);
+    expect([biz.money, biz.site.power.wallCircuit]).toStrictEqual([1500, true]);
     expect(pc.purchase('circuit20').ok).toBe(false);
     pc.purchase('aircon1');
     expect([biz.money, sold()]).toStrictEqual([0, ['aircon2']]);
@@ -249,12 +249,12 @@ describe('the shop', () => {
 
   it('takes the old air conditioner back for a better one, which keeps the settings', () => {
     const { biz, pc } = pair();
-    biz.money = 165_000;
+    biz.money = 5000;
     pc.purchase('aircon1');
     setAirCon(biz, { targetC: 22, on: false });
     pc.purchase('aircon2');
-    expect(biz.money).toBe(20_000);
-    expect(notes(biz)).toContain('the shop took the old split air conditioner back for $20000');
+    expect(biz.money).toBe(1200);
+    expect(notes(biz)).toContain('the shop took the old split air conditioner back for $1200');
     expect(biz.site.climate.airCon).toMatchObject({ model: 'aircon2', on: false, targetC: 22, circuit: 'room' });
   });
 });

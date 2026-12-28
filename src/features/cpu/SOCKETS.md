@@ -4,11 +4,11 @@ Status: built, for the server of [`docs/SERVER_RACK.md`](../../../docs/SERVER_RA
 
 ## The processors (`src/features/board/sim/serverCpuSpecs.ts`)
 
-| Part    | Name    | Cores | Threads | Clock (base, top) | Shared cache | Idle, load  | Price    | Level |
-| ------- | ------- | ----- | ------- | ----------------- | ------------ | ----------- | -------- | ----- |
-| `cpus1` | Tiny-S4 | 4     | 8       | 2.5, 3            | 128 lines    | 20 W, 95 W  | $72,000  | 14    |
-| `cpus2` | Tiny-S6 | 6     | 12      | 2.5, 3            | 256 lines    | 26 W, 130 W | $108,000 | 15    |
-| `cpus3` | Tiny-S8 | 8     | 16      | 2.5, 3            | 256 lines    | 32 W, 165 W | $144,000 | 16    |
+| Part    | Name    | Cores | Threads | Clock (base, top) | Shared cache | Idle, load  | Price  | Level |
+| ------- | ------- | ----- | ------- | ----------------- | ------------ | ----------- | ------ | ----- |
+| `cpus1` | Tiny-S4 | 4     | 8       | 2.5, 3            | 128 lines    | 20 W, 95 W  | $3,600 | 14    |
+| `cpus2` | Tiny-S6 | 6     | 12      | 2.5, 3            | 256 lines    | 26 W, 130 W | $5,500 | 15    |
+| `cpus3` | Tiny-S8 | 8     | 16      | 2.5, 3            | 256 lines    | 32 W, 165 W | $7,500 | 16    |
 
 - **The same clock for all three.** Before, the larger ones were slower (2.4 and 2.2). Short jobs wait for the kernel, which runs on one core, so the dearest part lost to the cheapest one on them. Real processors of one family reach the same clock while few of their cores work.
 - A server also has a steady rate that grows with its cores ([`SERVER_RACK.md`](../../../docs/SERVER_RACK.md) "A server's steady rate").

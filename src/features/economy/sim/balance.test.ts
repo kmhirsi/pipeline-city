@@ -43,20 +43,20 @@ const PRICE_BANDS = [
   {
     what: 'a processor or a card',
     ids: items.filter((id) => BIG.has(kindOf(id))),
-    min: 4,
-    max: 16,
+    min: 3.5,
+    max: 30,
   },
   {
     what: 'cooling, a fan or a case',
     ids: items.filter((id) => COMFORT.has(kindOf(id))),
     min: 0,
-    max: 3,
+    max: 4,
   },
   {
     what: 'any other part',
     ids: items.filter((id) => !BIG.has(kindOf(id)) && !COMFORT.has(kindOf(id))),
-    min: 1.5,
-    max: 12,
+    min: 0.4,
+    max: 23,
   },
 ];
 /** The last level whose pay is above the one before it: the first server rack belongs here. */
@@ -104,11 +104,11 @@ describe('what a job pays', () => {
 });
 
 describe('what grows with the level', () => {
-  it('only the pay of a job, about a tenth a level, and it stops at the level of the rack', () => {
+  it('only the pay of a job, a few percent a level, and it stops at the level of the rack', () => {
     const steps = LEVELS.slice(1).map((l, i) => l.payMul / levelPayMul(i + 1));
     const rising = steps.slice(0, LAST_RAISE - 1);
-    expect(Math.min(...rising)).toBeGreaterThan(1.05);
-    expect(Math.max(...rising)).toBeLessThan(1.15);
+    expect(Math.min(...rising)).toBeGreaterThan(1.02);
+    expect(Math.max(...rising)).toBeLessThan(1.05);
     expect(new Set(steps.slice(LAST_RAISE - 1))).toStrictEqual(new Set([1]));
   });
 
@@ -128,7 +128,7 @@ describe('what a part costs, in minutes of income at its level', () => {
       expect(
         l.unlocks.reduce((s, id) => s + minutes(id), 0),
         `level ${l.level}`,
-      ).toBeGreaterThan(10);
+      ).toBeGreaterThan(8);
     }
   });
 });

@@ -171,7 +171,7 @@ describe('the memory clock and the snapshot', () => {
     expect(s0.board.ramVrm).toMatchObject({ phases: 2, ampsPerPhase: 6, sinkDeviceId: null });
     expect(s0.board.ramSink).toBeNull();
     const p = must(s0.purchases.find((x) => x.id === 'rsink0'));
-    expect(p).toMatchObject({ kind: 'ram-sink', price: 25 });
+    expect(p).toMatchObject({ kind: 'ram-sink', price: 12 });
     ok(g.install(buy(g, 'rsink0')));
     const s = g.snapshot();
     expect(s.board.ramSink).toMatchObject({ spec: 'rsink0', slot: 'ram-sink0', kind: 'ram-sink' });

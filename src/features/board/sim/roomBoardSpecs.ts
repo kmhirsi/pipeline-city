@@ -35,7 +35,7 @@ export const ROOM_BOARD_SPECS: readonly BoardTierSpec[] = [
     maker: 'hiroba',
     sharesCards: true,
     name: 'Plaza',
-    price: 7500,
+    price: 260,
     visual: 'board-plaza',
     pcieWidths: [16, 16, 4],
     slots: {
@@ -64,7 +64,7 @@ export const ROOM_BOARD_SPECS: readonly BoardTierSpec[] = [
     maker: 'hiroba',
     sharesCards: true,
     name: 'Agora',
-    price: 14_000,
+    price: 480,
     visual: 'board-agora',
     pcieWidths: [32, 32, 8, 4],
     slots: {

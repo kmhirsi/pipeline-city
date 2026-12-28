@@ -30,7 +30,7 @@ export function bonusOf(g: Game, o: standing.OrderTerms): number {
     late: false,
     levelPay: levelPayMul(g.level),
   });
-  return Math.round(pay * o.count * (o.limit === null ? ORDER.batch.bonus : ORDER.rush.bonus));
+  return Math.max(1, Math.round(pay * o.count * (o.limit === null ? ORDER.batch.bonus : ORDER.rush.bonus)));
 }
 
 /** Pays the bonus of an order that is met; its client speaks well of the player to others of his type. */

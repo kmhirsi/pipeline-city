@@ -33,13 +33,13 @@ const player = (level: number, money: number): Game => {
 };
 
 describe('the second PC in the shop', () => {
-  it('opens at level 10, for $50,000', () => {
+  it('opens at level 10, for $900', () => {
     expect(player(9, 1_000_000).purchase('pc2')).toStrictEqual({
       ok: false,
       reason: 'needs Level 10 (Tech Quarter)',
     });
-    expect(player(10, 49_999).purchase('pc2').ok).toBe(false);
-    const g = player(10, 50_000);
+    expect(player(10, 899).purchase('pc2').ok).toBe(false);
+    const g = player(10, 900);
     expect(g.purchase('pc2').ok).toBe(true);
     expect([g.money, g.biz.machines.length]).toStrictEqual([0, 2]);
   });

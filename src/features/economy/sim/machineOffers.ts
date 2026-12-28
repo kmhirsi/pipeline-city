@@ -23,7 +23,7 @@ export interface MachineOffer {
 export const SECOND_PC: MachineOffer = {
   id: 'pc2',
   name: 'New PC',
-  price: 50_000,
+  price: 900,
   board: 1,
   kit: ['cpu2', 'psu1', 'ram2', 'cooler1', 'fan120'],
   description:
@@ -57,8 +57,8 @@ export const RACK_OFFERS: readonly RackOffer[] = [
   {
     id: 'rack1',
     name: 'Half rack',
-    // Less than the next server alone (`server1`): it is what the player saves for with two PCs, and a high price made that time long.
-    price: 120_000,
+    // Less than its rack, its server and its parts alone: it is what the player saves for with two PCs, and a high price made that time long.
+    price: 5900,
     rack: 'half',
     first: true,
     brings: { rack: true, gear: ['patch', 'switch'], chassis: SHORT_CHASSIS },
@@ -69,7 +69,7 @@ export const RACK_OFFERS: readonly RackOffer[] = [
   {
     id: 'server1',
     name: 'Short server',
-    price: 150_000,
+    price: 5400,
     rack: 'half',
     brings: { chassis: SHORT_CHASSIS },
     kit: SERVER_KIT,
@@ -77,10 +77,10 @@ export const RACK_OFFERS: readonly RackOffer[] = [
       'One more server, for any of your racks, 400 mm deep, with a processor, a power supply and its fans. You add memory, a drive and an OS. It takes a network card, but no graphics card.',
   },
   {
-    // (the server of the first one costs more alone than that whole rack: there is one such offer only)
+    // (the first one costs less than this rack, its server and its parts bought alone: there is one such offer only)
     id: 'rack1b',
     name: 'Empty half rack',
-    price: 60_000,
+    price: 500,
     rack: 'half',
     first: false,
     brings: { rack: true, gear: ['patch', 'switch'] },
@@ -91,7 +91,7 @@ export const RACK_OFFERS: readonly RackOffer[] = [
   {
     id: 'rack2',
     name: 'Full rack',
-    price: 120_000,
+    price: 1200,
     rack: 'full',
     brings: { rack: true, gear: ['patch', 'switch'] },
     kit: [],
@@ -101,7 +101,7 @@ export const RACK_OFFERS: readonly RackOffer[] = [
   {
     id: 'server2',
     name: 'Deep server',
-    price: 200_000,
+    price: 7000,
     rack: 'full',
     brings: { chassis: DEEP_CHASSIS },
     kit: SERVER_KIT,

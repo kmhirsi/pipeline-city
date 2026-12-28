@@ -145,7 +145,7 @@ describe('the small switch in the shop', () => {
     expect(sells(g)).toBe(true);
     const { money } = g;
     expect(g.purchase('switch8').ok).toBe(true);
-    expect(money - g.money).toBe(6000);
+    expect(money - g.money).toBe(45);
     expect([...g.biz.site.small.at]).toStrictEqual(['w']);
     expect(sells(g)).toBe(false);
   });

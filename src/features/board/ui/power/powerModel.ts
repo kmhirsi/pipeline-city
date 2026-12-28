@@ -1,6 +1,7 @@
 // The Power tab in numbers: what uses the power of this machine, and the line that says if there is enough. Pure.
 import type { Snapshot } from '@/worker/game/game';
 import type { SnapSite } from '@/worker/game/typesSite';
+import { fmtMoney } from '@/core/ui/logic';
 import { fmtWatts } from '@/features/site/ui/roomWords';
 import { stateOf } from '@/features/site/ui/roomPowerModel';
 import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
@@ -26,7 +27,7 @@ function ofBill({ bill }: Pick<Snapshot, 'bill'>): PowerSay | null {
   return bill && bill.unpaid > 0
     ? {
         tone: 'warn',
-        head: `You could not pay the bill of $${bill.unpaid}.`,
+        head: `You could not pay the bill of ${fmtMoney(bill.unpaid)}.`,
         text: 'Earn the money soon, or the wall loses its power.',
         go: null,
       }

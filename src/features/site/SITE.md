@@ -175,7 +175,7 @@ The last goal of the first version (`sim/full.ts`): a mean of **3,000 W** from b
 - The Room power window says what is missing (`ui/GoalCard.tsx`, words in `ui/goalWords.ts`), from half of the goal on, or as soon as there is a rack. With the watts there and the profit not, the goal line says "Earn a steady profit".
 - When it is reached, the log says so once and the **ending** runs (`ui/finale/`): the panels go, and the camera pulls back from the desk to the corner by the door while the game runs (`world/finaleview.ts`, 9 s; a key or a press goes on). Then a card holds the clock and tells the player's story: time, first PC, clients, money, the busiest machine, the type of client that sent the most jobs. "Keep playing" goes back to the player's own view. It waits while a window that holds the clock is open.
 - The story is counted by the page (`ui/finale/story.ts`) from `MachineSummary.made`, and goes with each save as `story`. `story.ended` keeps the ending from coming twice. A game older than its story leaves out what it cannot know, and an ending that it had is over. "Your story" in the Room power window opens the card again.
-- More than one way to play gets there (played by a bot from level 12 with $13,500, minutes at 1x, seed 1 / seed 2):
+- More than one way to play gets there (played by a bot from level 12, minutes at 1x, seed 1 / seed 2; the dollars are from before the real prices):
 
 | Way to play                                            | Half rack | Level 18  | First sign of wear | Room full | $ a minute then | Machines |
 | ------------------------------------------------------ | --------- | --------- | ------------------ | --------- | --------------- | -------- |
@@ -189,16 +189,16 @@ Each way has its own trouble. **Web** is the first at each step, and needs the m
 
 `sim/siteOffers.ts`, kind `room`. One of each; an offer goes away once it is there. The wall has one place for a unit: a new one goes in place of the old one, which the shop takes back at 80 % of its price, and it keeps its target and its circuit. **Prices and levels are placeholders.**
 
-| Id          | Name                  | Price    | Level |
-| ----------- | --------------------- | -------- | ----- |
-| `circuit20` | Wall circuit          | $20,000  | 16    |
-| `aircon1`   | Split air conditioner | $25,000  | 16    |
-| `aircon2`   | Inverter air unit     | $140,000 | 17    |
-| `switch8`   | Small switch          | $6,000   | 13    |
+| Id          | Name                  | Price  | Level |
+| ----------- | --------------------- | ------ | ----- |
+| `circuit20` | Wall circuit          | $450   | 16    |
+| `aircon1`   | Split air conditioner | $1,500 | 16    |
+| `aircon2`   | Inverter air unit     | $3,500 | 17    |
+| `switch8`   | Small switch          | $45    | 13    |
 
-Why $6,000 at level 13: [`PROGRESSION.md`](../economy/PROGRESSION.md) "The small switch". The small switch is there once for each shelf, and for sale only while it is of use: the router is full, a shelf has none and none waits (`economy/sim/roomOffers.ts`). It hangs itself on the shelf with the most PCs.
+Why at level 13: [`PROGRESSION.md`](../economy/PROGRESSION.md) "The small switch". The small switch is there once for each shelf, and for sale only while it is of use: the router is full, a shelf has none and none waits (`economy/sim/roomOffers.ts`). It hangs itself on the shelf with the most PCs.
 
-Why $140,000: in a full room the inverter frees 200 to 300 W, which is one server. That is about $640 for each watt, between the better heat sinks (about $600) and the supplies and the board of level 17 (about $1,000).
+Why $3,500: that is what such a unit costs with its installation. In a full room it frees 200 to 300 W, which is one server, for about $14 a watt.
 
 ## The panel
 

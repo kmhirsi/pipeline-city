@@ -1,5 +1,6 @@
 // Campaigns: what they cost against the size of the shop, start and stop, and the money they take and bring.
 
+import { cents, usd } from '@/core/sim/usd';
 import { CLIENT_TYPES } from './clientTypes';
 import { CAMPAIGN, LEDGER, MINUTE } from './config';
 import type { Answer, BusinessState, Campaign, ClientType } from './types';
@@ -7,14 +8,17 @@ import type { Answer, BusinessState, Campaign, ClientType } from './types';
 /** The round amounts a budget can be, for each power of ten. */
 const ROUND = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
 
-/** The round amount nearest to `x` dollars, at least 1. */
+/** The smallest budget: ten cents a minute. */
+const LEAST = 0.1;
+
+/** The round amount nearest to `x` dollars, at least `LEAST`. */
 export function roundDollars(x: number): number {
-  if (x <= 1) {
-    return 1;
+  if (x <= LEAST) {
+    return LEAST;
   }
   const ten = 10 ** Math.floor(Math.log10(x));
   const [best = 1] = ROUND.toSorted((a, b) => Math.abs(a * ten - x) - Math.abs(b * ten - x));
-  return Math.max(1, Math.round(best * ten));
+  return Math.max(LEAST, cents(best * ten));
 }
 
 /** The budgets on offer now (dollars a minute), from what a normal shop of this size earns a minute. */
@@ -37,7 +41,7 @@ export function startCampaign(s: BusinessState, o: Order, now: { tick: number; n
   }
   const budget = budgetsOf(now.norm)[o.budget] ?? 1;
   if (now.money < budget) {
-    return { ok: false, reason: `needs $${budget} for the first minute, have $${now.money}` };
+    return { ok: false, reason: `needs ${usd(budget)} for the first minute, have ${usd(now.money)}` };
   }
   const running = s.campaigns.filter((c) => !c.over);
   const same = running.find((c) => c.type === o.type);

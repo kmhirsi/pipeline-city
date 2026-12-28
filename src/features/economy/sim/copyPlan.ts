@@ -1,6 +1,7 @@
 // What a copy of a machine takes and costs (GAME.md "A copy of a machine"): the new machine from the shop, then each part that neither comes with it nor lies in Parts.
 // Pure. The sim checks a copy with it and the page shows it, so the price on the screen is the price that is paid.
 
+import { usd } from '@/core/sim/usd';
 import { SERVER_BOARD, caseFor } from '../../board/sim/specs';
 import type { BuildLayout } from '../../board/sim/buildspecs';
 import type { PurchaseSnap } from '@/worker/game/types';
@@ -99,8 +100,6 @@ function backOf(brings: readonly string[], specs: readonly string[], free: boole
   return { specs: over, value: free ? 0 : over.reduce((sum, spec) => sum + sellValue(spec), 0) };
 }
 
-const dollars = (n: number): string => `$${n.toLocaleString('en-US')}`;
-
 /** Why the shop does not sell the bare machine now, or null. */
 function noMachine({ boardTier }: BuildLayout, offer: PurchaseSnap | undefined): string | null {
   if (offer === undefined) {
@@ -132,7 +131,7 @@ export function planCopy({ layout, purchases, parts, money }: Stock): CopyPlan {
     missing = all.find(({ line, sold }) => !sold && line.buy > 0)?.line,
     back = backOf(bare?.brings ?? [], specs, offer?.price === 0),
     total = (offer?.price ?? 0) + lines.reduce((sum, l) => sum + l.price, 0) - back.value,
-    poor = money < total ? `it costs ${dollars(total)}, and you have ${dollars(money)}` : null,
+    poor = money < total ? `it costs ${usd(total)}, and you have ${usd(money)}` : null,
     notSold = missing ? `the shop does not sell ${missing.name}` : null;
   return {
     offer: offer ?? null,

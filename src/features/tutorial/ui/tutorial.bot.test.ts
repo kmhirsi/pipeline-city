@@ -201,13 +201,13 @@ const ACTIONS: Record<tutorialTypes.StepId, (t: Turn) => void> = {
     installPart(t, ['storage']);
   },
   buyRam: (t) => {
-    buy(t, 'ram1', 100);
+    buy(t, 'ram1', 30);
   },
   fitRam: (t) => {
     installPart(t, ['ram']);
   },
   buyOs: (t) => {
-    buy(t, 'os1', 150);
+    buy(t, 'os1', 60);
   },
   os: (t) => {
     installPart(t, ['os']);
@@ -215,7 +215,7 @@ const ACTIONS: Record<tutorialTypes.StepId, (t: Turn) => void> = {
   osIngest: feedOs,
   reachLevel4: feedOs,
   buyIsp: (t) => {
-    buy(t, 'isp1', 150);
+    buy(t, 'isp1', 50);
   },
   buyRouter: (t) => {
     buy(t, 'router1', 60);
@@ -224,13 +224,13 @@ const ACTIONS: Record<tutorialTypes.StepId, (t: Turn) => void> = {
     installPart(t, ['router']);
   },
   buyCase: (t) => {
-    buy(t, 'case1', 70);
+    buy(t, 'case1', 60);
   },
   fitCase: (t) => {
     installPart(t, ['case']);
   },
   buyBoard: (t) => {
-    buy(t, 'board1', 150);
+    buy(t, 'board1', 120);
   },
   fitBoard: (t) => {
     installPart(t, ['board']);

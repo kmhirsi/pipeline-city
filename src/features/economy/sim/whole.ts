@@ -30,7 +30,7 @@ function framePrice({ id, kind }: racksTypes.Rack): number {
 }
 
 /** What a server counts for without its parts, by its chassis. PLACEHOLDER PRICES: low, as most of what a server costs is in its parts. */
-const CHASSIS_PRICE: Readonly<Partial<Record<number, number>>> = { [SHORT_CHASSIS]: 15_000, [DEEP_CHASSIS]: 40_000 };
+const CHASSIS_PRICE: Readonly<Partial<Record<number, number>>> = { [SHORT_CHASSIS]: 1200, [DEEP_CHASSIS]: 2800 };
 
 /** The parts that can go to Parts: a burnt one and one that wears out are scrap, as when the player takes them out. */
 const partsOf = ({ board, os }: Game): Part[] => [
