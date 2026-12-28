@@ -143,6 +143,14 @@ describe('the views of a rack', () => {
     },
   );
 
+  it('show the half rack from over the floor while the window of Parts is open', () => {
+    viewInset.value = { top: 0.15 * s.stage.H, right: 0, bottom: 0.45 * s.stage.H, left: 0 };
+    flyToRack(s, 'rack.half');
+    expect(eyeOf(s.cam.goal).y).toBeGreaterThanOrEqual(eyeRoom().y0);
+    expect(inside(s.cam.goal)).toBe(true);
+    expect(holds(s.cam.goal, 'rack.half')).toBe(true);
+  });
+
   it('show the full rack’s rear from behind the wall', () => {
     flyToRack(s, 'rack.full', true);
     expect(holds(s.cam.goal, 'rack.full')).toBe(true);

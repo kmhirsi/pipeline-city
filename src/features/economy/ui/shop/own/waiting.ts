@@ -3,10 +3,10 @@ import { computed, effect } from '@preact/signals';
 import { machinesView } from '@/app/machinesView';
 import { rackTitleOf } from '@/app/placeChoices';
 import type * as choices from '@/app/placeChoices';
-import { takeInHand } from '@/app/placeHand';
+import { putDown, takeInHand } from '@/app/placeHand';
 import { siteView } from '@/app/siteView';
 import { purchase } from '@/app/store';
-import { closeShop } from '@/core/ui/state';
+import { closeShop, inventoryOpen } from '@/core/ui/state';
 import type { SnapSite } from '@/worker/game/typesSite';
 
 export interface Waiting {
@@ -66,5 +66,13 @@ effect(() => {
     before = null;
     closeShop();
     takeInHand(came.thing);
+  }
+});
+
+// A rack that is put down stands on the floor, where the window of Parts hides most of it, and takes no part itself: the window closes. A PC takes its parts at once.
+effect(() => {
+  const put = putDown.value;
+  if (put !== null && put.place !== null && 'rack' in put.thing) {
+    inventoryOpen.value = false;
   }
 });
