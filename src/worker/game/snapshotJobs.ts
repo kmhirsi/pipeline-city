@@ -94,7 +94,10 @@ export function keySnap(this: Game, k: gameInternal.Key, jobs: gameInternal.Kern
     expiresTick: k.deadline,
     declinable:
       k !== this.plugged &&
-      (stage === 'tray' || stage === 'offer' || stage === 'spooled' || (this.spool.includes(k) && stage === 'queued')),
+      (stage === 'tray' ||
+        stage === 'offer' ||
+        (stage === 'spooled' && !this.restores.some((t) => t.key === k)) ||
+        (this.spool.includes(k) && stage === 'queued')),
     retired: k.retired,
     id: k.id,
     template: k.template,

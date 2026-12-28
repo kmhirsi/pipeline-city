@@ -184,4 +184,10 @@ export class Bus {
       d.write(o + k, (v >>> (8 * k)) & 0xff);
     }
   }
+
+  /** A word of RAM written by the game, not by the CPU: the memory protection of the program that runs is not asked, and does not blame it. */
+  poke32(addr: number, v: number): void {
+    this.ramView.setUint32(addr, v >>> 0, true);
+    this.dirty[addr >> 8] = 1;
+  }
 }

@@ -33,7 +33,7 @@ Code: `src/features/network/sim/` (`specs.ts`: routers, ISP plans, job sizes, di
 
 **Spool and power loss.** Spooled jobs are in `Game.spool` (seeds, in ingest order) and, while the kernel is up, in its table. On power-off, reboot or crash (`loseRam`): downloads and finished-unspooled downloads return to the offers with `attempts + 1`, uploads are dropped (the spooled job runs again), the NIC's FIFO is emptied, the kernel table and the rings are gone with RAM; after the next boot the feed **replays the spooled jobs through the NIC in order** (segments with the replay flag: nothing crosses the wire, the driver writes them to the spool again), so the queue is rebuilt. `os.spool = { slotBytes, slots, used, freeBytes, full }`; `OsJobSnap.persisted` is always true. A full spool leaves offers waiting (the link shows `saturated`, reason "the spool is full"). Removing the cable drops the transfers (RAM) and keeps the spool. Uninstalling the OS returns spooled jobs to the offers.
 
-**Declining.** `declineKey` / `declineJob` accept offers and spooled jobs that have not started (not downloading, running, result or uploading).
+**Declining.** `declineKey` / `declineJob` accept offers and spooled jobs that have not started (not downloading, running, result or uploading, and not read back from the drive after a boot).
 
 **Save.** Additive (still version 4, no bump): optional `net { ispTier, routerTier, lan, networkLinked, deadTicks, offers[], spool[] }` (job seeds), `cables.lan` and the five new progress flags default to false when missing, router items in `inventory` are valid ids. Transfers are never saved; downloads in flight come back as offers; the spool is saved as seeds and re-ingested after the first boot. The sandbox flag is unaffected.
 

@@ -178,7 +178,7 @@ const kpollAsm = (ctx: SourceCtx): string[] => {
     '  bne t1, zero, krun', // flash in progress
     '  call kflash',
     '  j kloop',
-    'kfree:',
+    'kfree:', // (a job that the game took back ends here too, `claimJob`)
     `  sw zero, ${KSLOT.STATE}(a0)`,
     '  j kloop',
     'knew:',

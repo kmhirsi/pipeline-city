@@ -43,7 +43,7 @@ Drain lets the player change a part or an OS with no lost job.
 
 1. Apps tab with the load balancer in it. Small: no new sim rule.
 2. First choice. Small.
-3. Job mover. Large. Risk: we did not check that the kernel can give up a queued job.
+3. Job mover. Large. The kernel can give up a queued job (`Game.giveUpJob`, [`OS.md`](OS.md) "Taking a job back").
 4. Drain. Medium after step 3.
 
 ## Open decisions (owner)

@@ -15,24 +15,6 @@ function declineNote(sandbox: boolean, retired: boolean): string {
   return '';
 }
 
-function takeSpooled(this: Game, keyId: number): Result {
-  if (this.uploads.some((t) => t.key.id === keyId)) {
-    return { ok: false, reason: 'uploading: the result is being sent' };
-  }
-  const job = this.kernelJobs().find((j) => j.key === keyId);
-  if (job?.state === JobState.Running) {
-    return { ok: false, reason: 'running: the job is being run' };
-  }
-  if (job?.state === JobState.Result || job?.state === JobState.Sending) {
-    return { ok: false, reason: 'result ready: it is being delivered' };
-  }
-  if (job) {
-    this.freeKernelSlot(keyId);
-  }
-  this.spool = this.spool.filter((k) => k.id !== keyId);
-  return { ok: true };
-}
-
 function takeDeclined(this: Game, keyId: number): Result<{ gone: Key | undefined; retired: boolean }> {
   if (this.plugged?.id === keyId) {
     return { ok: false, reason: 'plugged: the key is in the USB port, remove it first' };
@@ -45,10 +27,11 @@ function takeDeclined(this: Game, keyId: number): Result<{ gone: Key | undefined
     this.tray.waiting().find((k) => k.id === keyId) ?? this.offersQ.waiting().find((k) => k.id === keyId) ?? spooled;
   if (inOffers) {
     this.offersQ.take(keyId);
+    this.dropOrphans(keyId);
   } else if (this.downloads.some((t) => t.key.id === keyId) || this.rx.some((k) => k.id === keyId)) {
     return { ok: false, reason: 'downloading: the job is on the wire' };
   } else if (spooled) {
-    const taken = takeSpooled.call(this, keyId);
+    const taken = this.giveUpJob(keyId);
     if (!taken.ok) {
       return taken;
     }
