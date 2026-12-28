@@ -15,7 +15,10 @@ export interface Part {
   inMesh: Matrix4;
 }
 const partsBy = new WeakMap<threeTypes.Object3D, readonly Part[]>();
-/** The meshes a palette mesh was merged from; none for any other object (`tools/bake/scene.ts` exports them in its place). */
+/**
+ * The meshes a palette mesh was merged from; none for any other object (`tools/bake/scene.ts` exports them in its place). Only the dev server
+ * and the tests keep them, as the bake runs there: in the built game they held 80 MB of geometry that nothing draws (eleven machines).
+ */
 export const partsOf = (o: threeTypes.Object3D): readonly Part[] => partsBy.get(o) ?? [];
 
 /** A part about to merge. */
@@ -84,7 +87,9 @@ export function paletteMesh(
   out.frustumCulled = first.frustumCulled;
   Reflect.set(out, 'raycast', Reflect.get(first, 'raycast'));
   out.name = 'merged';
-  partsBy.set(out, parts);
+  if (import.meta.env.DEV) {
+    partsBy.set(out, parts);
+  }
   return out;
 }
 
