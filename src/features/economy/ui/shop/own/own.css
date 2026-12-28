@@ -86,8 +86,9 @@
   white-space: nowrap;
 }
 
-/* (the press that fits it is the next step: another copy is a quiet offer beside it) */
-.shop .rung button.primary + button.buy.more:not(:hover) {
+/* (the press that fits it is the next step: another copy is a quiet offer beside it, and so is one that the machine in view has no place for) */
+.shop .rung button.primary + button.buy.more:not(:hover),
+.shop .rung button.buy.more.extra:not(:hover) {
   background: var(--veil);
   color: var(--ink);
 }
