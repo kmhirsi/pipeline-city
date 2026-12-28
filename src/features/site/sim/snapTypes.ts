@@ -1,6 +1,7 @@
 // The room's power and its air as the page sees them: two parts of `SnapSite` (`worker/game/typesSite.ts`).
 
 import type { RackId } from '@/worker/game/site/racks';
+import type { GoalNeeds } from './full';
 import type { AirCon, CircuitId, Load, Outlet } from './types';
 
 export interface SnapLoad extends Load {
@@ -71,10 +72,10 @@ export interface SnapPower {
   /** The machines for sale that there is no power for: `copy` (one more like the one in view) or the offer's id. */
   short?: Record<string, PowerShort>;
   /**
-   * The last goal: what both circuits gave over the last minutes and what fills the room (W), how many of the last minutes in a row brought a profit and how many it
-   * takes, and the tick at which the room was full, or null. Absent while there is no rack and the goal is far.
+   * The last goal (`full.ts`): the part of the best flat that the room does now (the player sees it after the end only), what the goal still needs, how many of
+   * the last minutes in a row brought a profit and how many it takes, and the tick at which it was reached, or null. Absent while there is no rack and the goal is far.
    */
-  full?: { meanW: number; goalW: number; minutes: number; goalMinutes: number; at: number | null };
+  full?: { part: number; needs: GoalNeeds; minutes: number; goalMinutes: number; at: number | null };
   circuits: SnapCircuit[];
   batteries: SnapBattery[];
   strips: Partial<Record<RackId, { a: SnapStrip; b: SnapStrip }>>;

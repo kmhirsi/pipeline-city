@@ -7,6 +7,7 @@ import { fitServer } from '@/worker/game/server.testkit';
 import { rig } from '@/worker/game/testkit';
 import type { Row } from '../../business/sim/types';
 import { ECONOMY } from '../../economy/sim/economy';
+import { GOAL_PART } from './full';
 import { fedSlots } from './machines';
 import { setAirCon, setBreaker, setFeed } from './siteCommands';
 import { roomSnap } from './siteSnap';
@@ -196,28 +197,50 @@ const minutes = (n: number, income: number): Row[] =>
     failed: [],
   }));
 
+/** So many ticks in which the machines deliver this part of what the best flat does. */
+function work(biz: Business, part: number, ticks: number): void {
+  for (let t = 0; t < ticks; t++) {
+    biz.site.power.delivered += part;
+    tickSite(biz);
+  }
+}
+const goalOf = (biz: Business): unknown => roomSnap(biz).power.full;
+
 describe('the last goal', () => {
-  it('comes from minutes of load on both circuits, not from a peak, and only once', () => {
+  it('comes from minutes of good work, not from a peak, and only once', () => {
     const { biz } = pair(true);
     biz.trade.s.rows.push(...minutes(5, 100));
-    const said = (): number => notes(biz).filter((t) => t.startsWith('the room is full')).length;
-    run(biz, [1600, 1800], 60);
-    expect(biz.site.power.fullAt).toBeNull();
-    run(biz, [1600, 1800], 1800);
+    const said = (): number => notes(biz).filter((t) => t.startsWith('the last goal')).length;
+    work(biz, GOAL_PART * 2, 500);
+    expect(goalOf(biz)).toMatchObject({ needs: 'hold', at: null });
+    // (a short dip does not start the time again)
+    work(biz, GOAL_PART * 0.9, 100);
+    expect(goalOf(biz)).toMatchObject({ needs: 'hold', at: null });
+    work(biz, GOAL_PART * 2, 600);
     expect(biz.site.power.fullAt).not.toBeNull();
-    expect(roomSnap(biz).power.full?.meanW).toBeGreaterThan(3000);
-    run(biz, [0, 0], 3000);
-    run(biz, [1600, 1800], 3000);
+    work(biz, 0, 3000);
+    expect(biz.site.power.part).toBeLessThan(0.01);
+    work(biz, GOAL_PART * 2, 3000);
     expect(said()).toBe(1);
   });
 
-  it('waits for a steady income: heaters that earn nothing do not fill the room', () => {
+  it('starts the time again when the room gets worse, and watts alone bring nothing', () => {
+    const { biz } = pair(true);
+    biz.trade.s.rows.push(...minutes(5, 100));
+    work(biz, GOAL_PART * 2, 600);
+    work(biz, 0, 600);
+    expect(biz.site.power.held).toBe(0);
+    run(biz, [1600, 1800], 2400);
+    expect(goalOf(biz)).toMatchObject({ needs: 'more', at: null });
+  });
+
+  it('waits for a steady income', () => {
     const { biz } = pair(true);
     biz.trade.s.rows.push(...minutes(9, 100), ...minutes(1, 0), ...minutes(3, 100));
-    run(biz, [1600, 1800], 2400);
-    expect(roomSnap(biz).power.full).toMatchObject({ minutes: 3, goalMinutes: 5, at: null });
+    work(biz, GOAL_PART * 2, 2400);
+    expect(goalOf(biz)).toMatchObject({ needs: 'profit', minutes: 3, goalMinutes: 5, at: null });
     biz.trade.s.rows.push(...minutes(2, 100));
-    run(biz, [1600, 1800], 1);
+    work(biz, GOAL_PART * 2, 1);
     expect(biz.site.power.fullAt).not.toBeNull();
   });
 
@@ -225,7 +248,7 @@ describe('the last goal', () => {
     const { biz } = pair(true);
     biz.trade.s.rows.push(...minutes(5, 100));
     Object.assign(biz, { sandbox: true });
-    run(biz, [1600, 1800], 2400);
+    work(biz, GOAL_PART * 2, 2400);
     expect(biz.site.power.fullAt).toBeNull();
   });
 });

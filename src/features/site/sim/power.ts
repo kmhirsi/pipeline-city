@@ -7,6 +7,7 @@ import type * as rackTypes from '@/worker/game/site/racks';
 import { gives, newBattery } from './battery';
 import { COOL_HEAT, newBreaker, stepBreaker, WARM_HEAT } from './breaker';
 import { CIRCUITS, ratedW } from './circuits';
+import { flatTicks } from './output';
 import type * as site from './types';
 
 /** An empty list for each circuit, and for the battery supply of each rack. */
@@ -34,8 +35,11 @@ export class SitePower {
   readonly waiting = new Set<number>();
   /** The circuits whose wire is warm now. */
   readonly warm = new Set<site.CircuitId>();
-  /** What both circuits gave over the last minutes (W), and the tick at which that filled the room, or null (`full.ts`). */
-  meanW = 0;
+  /** The last goal (`full.ts`): what the machines delivered since the last tick (`flatTicks`), and the part of the best flat that this is over the last minutes. */
+  delivered = 0;
+  part = 0;
+  /** For how many ticks the room has been good enough, and the tick at which it reached the goal, or null. */
+  held = 0;
   fullAt: number | null = null;
 
   /** `pcAt`: the place of a PC, null in Parts, undefined for a machine that is no PC. `wallCut`: the power company has cut the wall. */
@@ -46,6 +50,11 @@ export class SitePower {
       wallCut: () => boolean;
     },
   ) {}
+
+  /** A client has paid for this job: it counts for the last goal. */
+  count(job: Parameters<typeof flatTicks>[0]): void {
+    this.delivered += flatTicks(job);
+  }
 
   /** Where a machine gets its power. A server that is in no rack is on the room circuit, as at the desk. */
   placeOf(machine: number): site.Place {

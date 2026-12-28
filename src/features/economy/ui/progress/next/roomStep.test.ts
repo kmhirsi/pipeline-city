@@ -16,7 +16,7 @@ const offer = (id: string, o: Partial<Offer> = {}): Offer => ({
   affordable: true,
   ...o,
 });
-const FULL = { meanW: 1800, goalW: 3000, minutes: 0, goalMinutes: 5, at: null };
+const FULL = { part: 0.1, needs: 'more' as const, minutes: 0, goalMinutes: 5, at: null };
 /** The top level, with this in the shop and this room. */
 const top = (purchases: Offer[], power: Partial<Room['power']> = {}, climate: Partial<Room['climate']> = {}) => {
   const s = snap({ purchases }),
@@ -41,7 +41,7 @@ describe('the way to the full room', () => {
       wall = offer('circuit20');
     expect(roomStep(top([server, rack, wall]), on)).toMatchObject({
       need: 'Get the wall circuit',
-      why: 'to fill the room',
+      why: 'your room can do more',
       go: { to: 'shop', part: 'circuit20' },
     });
     expect(roomStep(top([server, rack]), on)?.need).toBe('Get one more server');
@@ -72,13 +72,18 @@ describe('the way to the full room', () => {
     });
     const done = top([SERVER, air], { full: { ...FULL, at: 900 } }, hot);
     expect(roomStep(done, on)?.id).toBe('room:cool');
-    expect(isRoomFull(done)).toBe(true);
   });
 
-  it('is nothing before the top level, after the goal, and while only a steady profit is missing', () => {
+  it('leaves room for a faster processor until the flat has no more to give', () => {
+    expect(isRoomFull(top([], { full: { ...FULL, part: 0.3, at: 900 } }))).toBe(false);
+    expect(isRoomFull(top([], { full: { ...FULL, part: 1, at: 900 } }))).toBe(true);
+  });
+
+  it('is nothing before the top level, after the goal, and while the room is good enough', () => {
     const s = top([SERVER]);
     expect(roomStep({ ...s, level: snap().level }, on)).toBeNull();
     expect(roomStep(top([SERVER], { full: { ...FULL, at: 900 } }), on)).toBeNull();
-    expect(roomStep(top([SERVER], { full: { ...FULL, meanW: 3100 } }), on)).toBeNull();
+    expect(roomStep(top([SERVER], { full: { ...FULL, needs: 'hold' } }), on)).toBeNull();
+    expect(roomStep(top([SERVER], { full: { ...FULL, needs: 'profit' } }), on)).toBeNull();
   });
 });

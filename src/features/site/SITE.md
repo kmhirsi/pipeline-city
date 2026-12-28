@@ -166,16 +166,37 @@ At nine the room circuit reaches its line for all day, and more servers earn les
 
 **The half rack stage is loose, and it stays so.** Two strong PCs and one server take 1,313 W of the 1,840 W at their full load. The idea was that the room circuit also feeds 400 W of the rest of the flat (the fridge, the freezer, the hall). It is not built: a fridge, a freezer and a light take about 100 W together as a mean, so 400 W is not honest, and with 400 W three short servers still take only 1,330 W of the 1,840 W. In this stage the player fights for money and clients, and the power comes with the full rack.
 
-## The room is full
+## The last goal
 
-The last goal of the first version (`sim/full.ts`): a mean of **3,000 W** from both circuits together (`FULL_W`), over about 10 minutes of the laptop's clock. The wires can carry 3,680 W all day, but no player gets there: the two cords of a server share its load, so the room circuit is full first, and the peaks need their part.
+The room does **25 %** of what a flat full of the best machines could do (`GOAL_PART` in `sim/full.ts`). It holds that for 10 minutes of the laptop's clock, with a profit. The goal was a load of 3,000 W before 2026-12-28.
 
-- The goal line in the top bar says it: "Save for the half rack" from level 14, "Save for the full rack" at the top level, then "Fill the room: 1,860 W of 3,000 W" (`rackGoal` in `leveluiGoal.ts`).
-- No count of machines is asked: any mix of PCs and racks gets there (13 to 19 machines in simulated games; PCs alone stop at about 2,400 W: `src/features/economy/PROGRESSION.md` "From a new game to a full room"). It also needs a steady income: each of the last 5 minutes of the accounts brought a profit (`STEADY_MINUTES`). A sandbox has no such goal.
-- The Room power window says what is missing (`ui/GoalCard.tsx`, words in `ui/goalWords.ts`), from half of the goal on, or as soon as there is a rack. With the watts there and the profit not, the goal line says "Earn a steady profit".
-- When it is reached, the log says so once and the **ending** runs (`ui/finale/`): the panels go, and the camera pulls back from the desk to the corner by the door while the game runs (`world/finaleview.ts`, 9 s; a key or a press goes on). Then a card holds the clock and tells the player's story: time, first PC, clients, money, the busiest machine, the type of client that sent the most jobs. "Keep playing" goes back to the player's own view. It waits while a window that holds the clock is open.
+**What counts** (`sim/output.ts`): each delivered job, with its time in the pay table (`JOB_TICKS`). That is its pay at a normal price. An ad, the price level, a bonus, the reputation and the player's level change nothing. A job that crashes counts 0, and so does a contract that holds data.
+
+**The 100 %** is a fixed number, for each class of job:
+
+- The wires give 3,680 W all day. The best air conditioner takes its part of that (`FLAT_KW`, about 3.36 kW stay).
+- The best server for each class gets so much paid work done for each kW (`BEST_WORK`). `sim/output.long.test.ts` plays three of the classes and holds the table to the engine within 20 %.
+- A whole flat keeps 0.66 of that pace (`TOGETHER`): the first PC and the desk take power too, and the servers share the lines and the clients. Eleven of the best servers with clients without end reach 67 % (the level's mix), 63 % (web) and 59 % (Compute) of the pace without this factor.
+
+**Every way to play is level**, because each job is measured against the best machine for its own class. Without that, a watt of Compute brings about 2.3 times the pay of a watt of web jobs.
+
+**Why 25 %.** Three simulated players, three seeds each. The minute at 1x, and the machines:
+
+| The goal | Web                    | Compute                | Mixed                  |
+| -------- | ---------------------- | ---------------------- | ---------------------- |
+| 20 %     | 161/9, 124/7, 134/8    | 163/10, 179/10, 184/9  | 178/8, 199/9, 184/8    |
+| **25 %** | 162/9, 132/8, 145/10   | 167/11, 183/11, 188/10 | 186/9, 201/10, 193/10  |
+| 50 %     | 175/14, 147/15, 157/16 | never                  | 217/16, 222/16, 211/14 |
+| 3,000 W  | 182, 150, 164          | 177, 194, 201          | 210, 219, 210          |
+
+At 25 % the goal comes soon after the income jumps, and before the last minutes of copies. A player who goes on gets to 44 to 89 % with a load of 3,000 W.
+
+- The part is a mean that follows the jobs over about 10 minutes (`TAU`). While it runs, a dip to 0.9 of the goal does not start the time again (`KEEP`). The time also needs a profit in each of the last 5 minutes of the accounts (`STEADY_MINUTES`). A sandbox has no such goal.
+- **The player sees no number before the end** (the owner's wish). The goal line in the top bar says "Save for the half rack" from level 14, "Save for the full rack" at the top level, then "Get the most out of this room" (`rackGoal` in `leveluiGoal.ts`). While the time runs it says "Your room is running at its best. Keep it up." If only the profit is missing, it says "Earn a steady profit".
+- The Room power window says what to do (`ui/GoalCard.tsx`, words in `ui/goalWords.ts`), from half of the goal on, or as soon as there is a rack. After the end it shows the part in percent, with a bar to 100 %, for who wants more.
+- When it is reached, the log says so once and the **ending** runs (`ui/finale/`): the panels go, and the camera pulls back from the desk to the corner by the door while the game runs (`world/finaleview.ts`, 9 s; a key or a press goes on). Then a card holds the clock and tells the player's story: time, first PC, clients, money, the busiest machine, the type of client that sent the most jobs. It also says "You got 26 % out of this flat". "Keep playing" goes back to the player's own view. It waits while a window that holds the clock is open.
 - The story is counted by the page (`ui/finale/story.ts`) from `MachineSummary.made`, and goes with each save as `story`. `story.ended` keeps the ending from coming twice. A game older than its story leaves out what it cannot know, and an ending that it had is over. "Your story" in the Room power window opens the card again.
-- More than one way to play gets there (played by a bot from level 12, minutes at 1x, seed 1 / seed 2; the dollars are from before the real prices):
+- More than one way to play gets there (played by a bot from level 12, minutes at 1x, seed 1 / seed 2; the dollars are from before the real prices, and "Room full" is the old goal of 3,000 W):
 
 | Way to play                                            | Half rack | Level 18  | First sign of wear | Room full | $ a minute then | Machines |
 | ------------------------------------------------------ | --------- | --------- | ------------------ | --------- | --------------- | -------- |
@@ -227,4 +248,4 @@ Why $3,500: that is what such a unit costs with its installation. In a full room
 
 ## The save
 
-The optional block `site`, no version bump. `worker/game/site/siteSave.ts` joins `racks` with this folder's two (`sim/roomSave.ts`). `power`: `wall` (the circuit is there), `off` (the breakers that are off), `waiting` (servers that start again with the power), `feeds` (an outlet for each supply that the player moved), `batteries` (by the id of the gear: `charge`, `health`, `circuit`), `full` (the tick that filled the room), and until then `mean` (the mean of the load, while the page shows it: with a rack, or from half of the goal on). `climate`: `airC`, `wh` (what the air conditioner took), `airCon`. `small` (`site/smallSwitch.ts`): `at`, the shelves that have a small switch, and `spare`, how many wait for a shelf. Each only when it differs from a new room. A wire is cold after a load.
+The optional block `site`, no version bump. `worker/game/site/siteSave.ts` joins `racks` with this folder's two (`sim/roomSave.ts`). `power`: `wall` (the circuit is there), `off` (the breakers that are off), `waiting` (servers that start again with the power), `feeds` (an outlet for each supply that the player moved), `batteries` (by the id of the gear: `charge`, `health`, `circuit`), `full` (the tick that reached the last goal), `part` (what the room does of the best flat, with a rack or from half of the goal on) and `held` (for how many ticks that has been enough). A save from the goal of 3,000 W has `mean` in place of the last two: the load ignores it, and `full` stays. `climate`: `airC`, `wh` (what the air conditioner took), `airCon`. `small` (`site/smallSwitch.ts`): `at`, the shelves that have a small switch, and `spare`, how many wait for a shelf. Each only when it differs from a new room. A wire is cold after a load.

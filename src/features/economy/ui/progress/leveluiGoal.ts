@@ -48,8 +48,6 @@ const NAMED = 2;
 /** The letters that the bar has for them; two names that are longer leave room for the first alone. */
 const NAMES_FIT = 38;
 
-const fmtWatts = (w: number): string => `${Math.floor(w).toLocaleString('en-US')} W`;
-
 const rank = (u: Unlock): number => {
   const i = KIND_ORDER.indexOf(u.kind);
   return i === -1 ? KIND_ORDER.length : i;
@@ -93,8 +91,8 @@ export const pcGoal = (
   machines.filter((m) => m.kind === 'pc').length > 1 ? null : saveFor(s, SECOND_PC.id, 'one more PC');
 
 /**
- * The first rack from the level that opens it, whichever the player takes; at the top level the full rack, and then the last goal: machines that take all that the
- * flat can give (`site/sim/full.ts`).
+ * The first rack from the level that opens it, whichever the player takes; at the top level the full rack, and then the last goal: a room that does a good part of
+ * what the flat can do (`site/sim/full.ts`). The line has no number of it.
  */
 export function rackGoal(s: Pick<Snapshot, 'purchases' | 'money' | 'level' | 'site'>): LevelGoal | null {
   const { racks, power } = s.site,
@@ -104,17 +102,16 @@ export function rackGoal(s: Pick<Snapshot, 'purchases' | 'money' | 'level' | 'si
     return first;
   }
   if (full.at !== null) {
-    return { need: 'The room is full', gain: 'free play goes on' };
+    return { need: 'The last goal is reached', gain: 'free play goes on' };
   }
-  if (full.meanW >= full.goalW) {
+  if (full.needs === 'hold') {
+    return { need: 'Your room is running at its best. Keep it up.', gain: '' };
+  }
+  if (full.needs === 'profit') {
     return { need: 'Earn a steady profit', gain: `${full.minutes} of ${full.goalMinutes} minutes` };
   }
-  return (
-    (racks.some((r) => r.kind === 'full') ? null : saveFor(s, 'rack2', 'a full rack')) ?? {
-      need: 'Fill the room',
-      gain: `${fmtWatts(full.meanW)} of ${fmtWatts(full.goalW)} on average`,
-    }
-  );
+  const rack = racks.some((r) => r.kind === 'full') ? null : saveFor(s, 'rack2', 'a full rack');
+  return rack ?? { need: 'Get the most out of this room', gain: '' };
 }
 
 /** The next goal of a campaign. `points` is the whole client base the bar shows, so that the two numbers agree. */

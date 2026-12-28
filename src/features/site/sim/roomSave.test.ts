@@ -38,30 +38,38 @@ describe('the room in a save', () => {
     expect(back.power.battery('half')).toMatchObject({ charge: 0.25, health: 0.9, circuit: 'room' });
   });
 
-  it('keeps the way to the full room once it is in sight, and not after', () => {
+  it('keeps the way to the last goal once it is in sight, and what the room does after it', () => {
     const site = room();
-    site.power.meanW = 900;
+    site.power.part = 0.05;
     expect(savedSite(site)).toStrictEqual({});
-    site.power.meanW = 2650.4;
+    Object.assign(site.power, { part: 1 / 3, held: 90 });
     const { site: saved } = savedSite(site);
-    expect(saved?.power).toStrictEqual({ mean: 2650 });
+    expect(saved?.power).toStrictEqual({ part: 0.3333, held: 90 });
     checkSite({ site: saved });
     const back = room();
     restoreSite(back, saved);
-    expect(back.power.meanW).toBe(2650);
-    site.power.fullAt = 70;
-    expect(savedSite(site).site?.power).toStrictEqual({ full: 70 });
+    expect(back.power).toMatchObject({ part: 0.3333, held: 90, fullAt: null });
+    Object.assign(site.power, { fullAt: 70, held: 0 });
+    expect(savedSite(site).site?.power).toStrictEqual({ full: 70, part: 0.3333 });
   });
 
-  it('keeps the mean of any height once a rack stands, as the page shows it', () => {
+  it('keeps a part of any size once a rack stands', () => {
     const site = room();
     site.racks.place('half');
-    site.power.meanW = 902;
+    site.power.part = 0.03;
     const { site: saved } = savedSite(site);
     checkSite({ site: saved });
     const back = room();
     restoreSite(back, saved);
-    expect(back.power.meanW).toBe(902);
+    expect(back.power.part).toBe(0.03);
+  });
+
+  it('takes a save from when the goal was 3,000 W: a reached goal stays reached, and its mean goes', () => {
+    const old = { power: { full: 70, mean: 2650 } },
+      back = room();
+    checkSite({ site: old });
+    restoreSite(back, old);
+    expect(back.power).toMatchObject({ fullAt: 70, part: 0, held: 0 });
   });
 
   it('names the air conditioner only when it is not the split unit, as the old saves had it', () => {
@@ -83,7 +91,8 @@ describe('the room in a save', () => {
       { power: { waiting: ['x'] } },
       { power: { batteries: { 1: { charge: 2, health: 1 } } } },
       { power: { batteries: { 1: { charge: 1, health: 1, circuit: 'battery' } } } },
-      { power: { mean: 'much' } },
+      { power: { part: 'much' } },
+      { power: { held: -1 } },
       { climate: { airC: 500 } },
       { climate: { airC: 25, airCon: { on: true, targetC: 2, circuit: 'room' } } },
       { climate: { airC: 25, airCon: { on: true, targetC: 20, circuit: 'room', model: 'aircon9' } } },

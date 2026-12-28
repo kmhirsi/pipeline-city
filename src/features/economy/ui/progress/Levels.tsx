@@ -51,7 +51,7 @@ export function LevelBar({ s }: { s: Snapshot }): JSX.Element {
       data-cue="ui_click"
       data-cue-next="ui_transition_in"
       title={m.tooltip}
-      aria-label={`Level ${m.level}, ${m.name}. Client base ${m.label}. ${m.goal ? `${m.goal.need}: ${m.goal.gain}. ` : ''}Open the levels`}
+      aria-label={`Level ${m.level}, ${m.name}. Client base ${m.label}. ${m.goal ? `${[m.goal.need, m.goal.gain].filter(Boolean).join(': ')}. ` : ''}Open the levels`}
       onClick={() => {
         openMilestones();
       }}

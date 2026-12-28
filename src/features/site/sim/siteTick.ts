@@ -6,7 +6,7 @@ import type * as racksTypes from '@/worker/game/site/racks';
 import { stepBattery } from './battery';
 import { CIRCUITS, continuousW, nameOfOutlet, ratedW } from './circuits';
 import { stepClimate } from './climate';
-import { FULL_W, stepFull } from './full';
+import { stepFull } from './full';
 import { deskLoads, switchLoad } from './gear';
 import { consumerOf, cutDark, inParts, wakeWaiting } from './machines';
 import { noLoads, plug, plugMachine, stepWall, sumW } from './power';
@@ -103,10 +103,9 @@ export function tickSite(biz: Business): void {
   const wallW = CIRCUITS.reduce((sum, c) => sum + sumW(loads[c.id].filter((l) => l.kind !== 'air')), 0);
   const storeW = here.reduce((sum, rack) => sum + (power.battery(rack)?.storeW ?? 0), 0);
   wallTick(biz, loads);
-  const watts = wallW + (climate.airCon?.drawW ?? 0);
   // (a sandbox has no goal: its money and its level are given)
-  if (!biz.sandbox && stepFull(power, { watts, rows: biz.trade.s.rows, tick: biz.baseTick })) {
-    biz.first.note('power', `the room is full: ${watt(FULL_W)}, and the flat has no more to give`);
+  if (stepFull(power, { goal: !biz.sandbox, rows: biz.trade.s.rows, tick: biz.baseTick })) {
+    biz.first.note('power', 'the last goal is reached: your room runs at its best');
   }
   cutDark(machines);
   wakeWaiting(machines);

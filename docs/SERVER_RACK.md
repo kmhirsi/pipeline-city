@@ -175,7 +175,7 @@ The first server of all brings more ($363 a minute at level 14), and with the ha
 
 - **One big processor or two small ones** cost the same and bring the same. The big one takes fewer watts (165 W against 190 W at full load) and leaves the second socket free for a second big one. The small ones can be bought one at a time.
 - **A second `cpus3` pays now.** It does half as much work again, and it counts for six PCs in place of four. Another server brings more for its price, until the units or the watts run out.
-- **Cards in a server are for a shop that sells Compute.** With the level's mix and no campaign, three deep servers with both cards earn as much as three short ones without cards. With a campaign and a high price for Compute they earn more ([`SITE.md`](../src/features/site/SITE.md) "The room is full").
+- **Cards in a server are for a shop that sells Compute.** With the level's mix and no campaign, three deep servers with both cards earn as much as three short ones without cards. With a campaign and a high price for Compute they earn more ([`SITE.md`](../src/features/site/SITE.md) "The last goal").
 - **Give Compute to the servers alone once two of them have cards.** A strong PC needs 300 ticks for a job of 8 threads. In a group with it, those clients wait at the PC: at level 18 with eight deep servers $1,600 a minute and a reputation of 0.5 with the PCs in the Compute group, and $2,340 and 1.1 without them.
 - **A watt has a price only when the room is full.** The bill for power is under $1 a minute. When the circuits and the air can take no more, 200 W less make room for one more server, so a watt is worth about $0.70 a minute. Before that, `circuit20` and `aircon1` sell watts for less.
 

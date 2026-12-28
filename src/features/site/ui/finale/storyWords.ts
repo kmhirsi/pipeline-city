@@ -6,6 +6,7 @@ import type { ClientType } from '@/features/business/sim/types';
 import { JOB_DEX } from '@/features/jobs/sim/jobdex';
 import type { Snapshot } from '@/worker/game/game';
 import type { MachineSummary } from '@/worker/protocol';
+import { percentOf } from '../goalWords';
 import type { Story } from './story';
 
 /** A line of the story: what it is, the number, and what it means. */
@@ -129,11 +130,16 @@ export function factsOf(
   ];
 }
 
-/** "2 PCs and 9 servers stand in your room. They took 3,000 W, day and night: all that the flat can give." It stays true when the player changes the room after. */
-export function builtWords(machines: readonly Pick<Machine, 'kind'>[], goalW: number): string {
+/** "You got 52 % out of this flat", or null when that is not known: a game that reached the goal before the game counted it, and has just loaded. */
+export const gotWords = (part: number): string | null =>
+  percentOf(part) > 0 ? `You got ${percentOf(part)} % out of this flat` : null;
+
+/** "2 PCs and 9 servers stand in your room. You got 52 % out of this flat." Both are of the moment at which the card opens. */
+export function builtWords(machines: readonly Pick<Machine, 'kind'>[], part: number): string {
   const pcs = machines.filter((m) => m.kind === 'pc').length,
     servers = machines.length - pcs,
     who = [pcs > 0 ? count(pcs, 'PC') : '', servers > 0 ? count(servers, 'server') : ''].filter(Boolean).join(' and '),
-    stand = machines.length === 1 ? 'stands' : 'stand';
-  return `${who} ${stand} in your room. Together they took ${goalW.toLocaleString('en-US')} W, day and night: all that the flat can give.`;
+    stand = machines.length === 1 ? 'stands' : 'stand',
+    got = gotWords(part);
+  return `${who} ${stand} in your room.${got === null ? '' : ` ${got}.`}`;
 }

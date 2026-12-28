@@ -18,7 +18,7 @@ import { builtWords, factsOf, spent, workOf } from './storyWords';
 
 const siteFull = (at: number | null): SnapSite => {
   const room = roomAccount();
-  return { ...room, power: { ...room.power, full: { meanW: 3010, goalW: 3000, minutes: 5, goalMinutes: 5, at } } };
+  return { ...room, power: { ...room.power, full: { part: 0.26, needs: 'more', minutes: 5, goalMinutes: 5, at } } };
 };
 const show = (at: number | null, baseTick = 5000): void => {
   snapshot.value = { ...snap({ baseTick }), site: siteFull(at) };
@@ -144,9 +144,9 @@ describe('the story', () => {
   });
 
   it('counts what the player has built, and the time', () => {
-    expect(builtWords(machines, 3000)).toBe(
-      '1 PC and 1 server stand in your room. Together they took 3,000 W, day and night: all that the flat can give.',
-    );
+    expect(builtWords(machines, 0.529)).toBe('1 PC and 1 server stand in your room. You got 52 % out of this flat.');
+    // (a game from before the count has no number yet)
+    expect(builtWords(machines, 0)).toBe('1 PC and 1 server stand in your room.');
     expect(spent(20)).toBe('1 min');
     expect(workOf([])).toStrictEqual([]);
   });

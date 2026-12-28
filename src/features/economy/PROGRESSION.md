@@ -444,6 +444,8 @@ Client-base thresholds for the early levels were lowered so the network is reach
 
 ## From a new game to a full room (2026-12-28)
 
+**The last goal is a part of the best room now** ([`SITE.md`](../site/SITE.md) "The last goal"), not 3,000 W. The minutes at 1x to the end, and the machines, seeds 1 / 2 / 3: web 162, 132, 145 (9, 8, 10), compute 167, 183, 188 (11, 11, 10), mixed 186, 201, 193 (9, 10, 10). That is 10 to 24 minutes before 3,000 W. In the rest of this section "a full room" is 3,000 W.
+
 **With the real prices** (GAME.md "Real dollars"), the same bots, seeds 1 / 2 / 3. The minutes at 1x to a full room: web 174 / 153 / 165, compute 190 / 202 / 201, mixed 200 / 204 / 217. Just before the change: web 171 / 160 / 157, compute 172 / 170 / 176, mixed 188 / 179 / 191. The careless player reaches level 18 at 225 to 243 minutes, and has no full room at 330. A player who sells his OS and has no money still earns it back with USB keys, in about 2 minutes. All the dollars in the rest of this section are from before the real prices.
 
 Simulated players, minutes at 1x, two seeds each. They buy as soon as they can, so a person needs more time. The first three buy the processor that the shop names next; the careless one does not. Level, income in $1,000 a minute (the mean), machines.

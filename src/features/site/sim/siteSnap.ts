@@ -32,8 +32,8 @@ function circuitSnap(biz: Business, c: (typeof CIRCUITS)[number]): snap.SnapCirc
 
 /** How far the room is from the last goal. */
 const fullSnap = ({ site: { power }, trade }: Business): NonNullable<snap.SnapPower['full']> => ({
-  meanW: power.meanW,
-  goalW: goal.FULL_W,
+  part: power.part,
+  needs: goal.goalNeeds(power),
   minutes: goal.steadyMinutes(trade.s.rows),
   goalMinutes: goal.STEADY_MINUTES,
   at: power.fullAt,
@@ -45,7 +45,7 @@ export function roomSnap(biz: Business): { power: snap.SnapPower; climate: snap.
   return {
     power: {
       cut: biz.room.powerCut,
-      ...(goal.isInSight(power.meanW, here.length) || power.fullAt !== null ? { full: fullSnap(biz) } : {}),
+      ...(goal.isInSight(power.part, here.length) || power.fullAt !== null ? { full: fullSnap(biz) } : {}),
       circuits: CIRCUITS.map((c) => circuitSnap(biz, c)),
       batteries: here.flatMap((rack) => batterySnap(biz, rack)),
       strips: Object.fromEntries(here.map((r) => [r, { a: stripSnap(biz, r, 0), b: stripSnap(biz, r, 1) }])),

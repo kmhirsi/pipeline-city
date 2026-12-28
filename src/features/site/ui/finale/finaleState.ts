@@ -1,4 +1,4 @@
-// The ending of the game's first version (SITE.md "The room is full"): when the room fills (`site/sim/full.ts`), the camera pulls back over it while the game runs, then
+// The ending of the game's first version (SITE.md "The last goal"): when the last goal is reached (`site/sim/full.ts`), the camera pulls back over it while the game runs, then
 // the card with the player's story holds the clock until the player goes on. It comes once in a game: the story keeps that in the save. The Room power window opens the
 // card again.
 

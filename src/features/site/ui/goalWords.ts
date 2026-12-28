@@ -1,7 +1,11 @@
-// What is missing until the room is full, in words (`GoalCard.tsx`). Pure.
+// The last goal in words (`GoalCard.tsx`). Before the end the player reads what to do, and no number of how far it is. Pure.
 
 import type { SnapPower } from '../sim/snapTypes';
 import { fmtWatts } from './roomWords';
+
+type Full = NonNullable<SnapPower['full']>;
+
+const BEST = 'Your room is running at its best.';
 
 const free = (power: SnapPower): string =>
   power.circuits
@@ -9,16 +13,27 @@ const free = (power: SnapPower): string =>
     .map((c) => `${fmtWatts(Math.max(0, c.continuousW - c.watts))} on the ${c.name.toLowerCase()}`)
     .join(' and ');
 
-/** The next thing to do for a full room: a circuit, more machines, or a steady income. */
-export function goalState(power: SnapPower, full: NonNullable<SnapPower['full']>): string {
+/** What the room does of all that the flat could do, in whole percent: 100 at the most. */
+export const percentOf = (part: number): number => Math.min(100, Math.floor(part * 100));
+
+/** After the end: the room against the best one, for who wants more. */
+const challenge = (part: number): string =>
+  percentOf(part) === 100
+    ? 'Nobody can get more out of this flat than you do now.'
+    : 'A flat full of the best machines, all at work, is 100 %. How far can you go?';
+
+/** The next thing to do for the last goal: a circuit, a room that does more, some minutes more, or a steady income. */
+export function goalState(power: SnapPower, full: Full): string {
   if (full.at !== null) {
-    return 'Your machines took all the power of the flat. The game goes on.';
+    return challenge(full.part);
   }
-  if (power.circuits.some((c) => !c.owned)) {
-    return 'One circuit cannot give this much. The wall circuit in the shop is the next step.';
+  if (full.needs === 'hold') {
+    return `${BEST} Keep it up.`;
   }
-  if (full.meanW < full.goalW) {
-    return `This is the mean of about 10 minutes. Add machines or give them more work: ${free(power)} is still free.`;
+  if (full.needs === 'profit') {
+    return `${BEST} Now each of the last ${full.goalMinutes} minutes must bring a profit: ${full.minutes} did so far.`;
   }
-  return `The power is there. Now each of the last ${full.goalMinutes} minutes must bring a profit: ${full.minutes} did so far.`;
+  return power.circuits.some((c) => !c.owned)
+    ? 'One circuit is not enough for this. The wall circuit in the shop is the next step.'
+    : `Add machines, fit better parts, and send them more clients. Power that is still free: ${free(power)}.`;
 }

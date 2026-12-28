@@ -34,7 +34,7 @@ function goalAt(next: number | null, purchases: Snapshot['purchases'], full = {}
   const s = snap({ level: { ...snap().level, level: 16, next }, purchases, money: 20_000 });
   const power = {
     ...s.site.power,
-    full: { meanW: 1860.7, goalW: 3000, minutes: 0, goalMinutes: 5, at: null, ...full },
+    full: { part: 0.17, needs: 'more' as const, minutes: 0, goalMinutes: 5, at: null, ...full },
   };
   const at = { ...s, site: { ...s.site, power } };
   return next === null ? levelBar(at).goal : projectOf(at, [machineAccount(), machineAccount({ id: 2 })]);
@@ -89,17 +89,20 @@ describe('the next goal', () => {
     expect(levelBar(snap({ level, purchases: [offer], money: 9 })).goal?.need).toMatch(/clients to Level 11$/u);
   });
 
-  it('is a rack while there is none; at the last level a full rack, then a room that takes all the power', () => {
+  it('is a rack while there is none; at the last level a full rack, then a room at its best', () => {
     const half = { need: 'Save for a half rack', gain: '$20,000 of $120,000' };
     expect(goalAt(1700, [rackOffer('rack1')])).toMatchObject(half);
     expect(goalAt(1700, [rackOffer('rack2')])).toBeNull();
     expect(goalAt(null, [rackOffer('rack2')])?.need).toBe('Save for a full rack');
-    expect(goalAt(null, [])).toStrictEqual({ need: 'Fill the room', gain: '1,860 W of 3,000 W on average' });
-    expect(goalAt(null, [], { meanW: 3010, minutes: 2 })).toStrictEqual({
+    // (no number: how far the room is shows after the end)
+    expect(goalAt(null, [])).toStrictEqual({ need: 'Get the most out of this room', gain: '' });
+    const best = { need: 'Your room is running at its best. Keep it up.', gain: '' };
+    expect(goalAt(null, [rackOffer('rack2')], { needs: 'hold' })).toStrictEqual(best);
+    expect(goalAt(null, [], { needs: 'profit', minutes: 2 })).toStrictEqual({
       need: 'Earn a steady profit',
       gain: '2 of 5 minutes',
     });
-    expect(goalAt(null, [], { at: 9 })?.need).toBe('The room is full');
+    expect(goalAt(null, [], { at: 9 })?.need).toBe('The last goal is reached');
   });
 
   it('a level that unlocks nothing promises its pay, or nothing', () => {

@@ -49,7 +49,7 @@ export const LOG_RULES = [
   },
   {
     kind: 'power',
-    match: 'is warm|battery supply|room is full',
+    match: 'is warm|battery supply|last goal',
     cue: 'ui_notify',
   },
   {

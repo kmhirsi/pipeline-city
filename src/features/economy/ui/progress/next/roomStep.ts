@@ -1,5 +1,4 @@
-// The next step of a player on the way to the last goal, the full room (features/site/SITE.md "The room is full"): what brings more watts, and cooler air when the
-// room is hot. Pure: no DOM, no signals.
+// The next step of a player on the way to the last goal (features/site/SITE.md "The last goal"): what lets the room do more, and cooler air when the room is hot. Pure: no DOM, no signals.
 
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import { HOT_ROOM_C } from '@/features/site/sim/climate';
@@ -33,10 +32,9 @@ const forSale = ({ purchases }: Snapshot, ids: readonly string[]): Snapshot['pur
     (id) => purchases.find((p) => p.id === id && p.locked === undefined && (p.blocked ?? '') === '') ?? [],
   )[0];
 
-/** What makes the room take more: the machines that are off, then a circuit, a server or a rack to buy, then cards. */
+/** What makes the room do more: the machines that are off, then a circuit, a server or a rack to buy, then cards. */
 function moreWatts(s: Snapshot, machines: readonly MachineSummary[]): Step {
-  // (how many watts of how many is in the level bar, right above the line)
-  const why = 'to fill the room',
+  const why = 'your room can do more',
     short = s.site.power.short?.[SERVER],
     off = machines.filter((m) => !m.powered),
     [first] = off,
@@ -69,9 +67,9 @@ export function roomStep(s: Snapshot, machines: readonly MachineSummary[]): Step
   if (s.level.next !== null || !full) {
     return null;
   }
-  const more = full.at === null && full.meanW < full.goalW;
+  const more = full.at === null && full.needs === 'more';
   return cool(s) ?? (more ? moreWatts(s, machines) : null);
 }
 
-/** The room is the limit once it is full: a faster processor is no step any more. */
-export const isRoomFull = (s: Snapshot): boolean => (s.site.power.full?.at ?? null) !== null;
+/** The room does all that it can: a faster processor is no step any more. */
+export const isRoomFull = (s: Snapshot): boolean => (s.site.power.full?.part ?? 0) >= 1;

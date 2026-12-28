@@ -201,7 +201,7 @@ describe('the cards that come on their day', () => {
     expect(open).toMatchObject({ step: { id: 'rackAir' }, act: 'air' });
   });
 
-  it('the last goal comes at the top level with the full rack, and goes once the room is full', () => {
+  it('the last goal comes at the top level with the full rack, and goes once it is reached', () => {
     const { s, room } = served({}),
       racks: Snapshot['site']['racks'] = [
         ...s.site.racks,
@@ -213,13 +213,13 @@ describe('the cards that come on their day', () => {
         site: {
           ...s.site,
           racks,
-          power: { ...s.site.power, full: { meanW: 1200, goalW: 3000, minutes: 5, goalMinutes: 5, at } },
+          power: { ...s.site.power, full: { part: 0.1, needs: 'more', minutes: 5, goalMinutes: 5, at } },
         },
       }),
       st = { ...INITIAL_TUTORIAL, acks: ['rackSwitch', 'rackShare'] },
       up = guides.rackGuide(top(null), room, st);
     expect(up?.step.id).toBe('rackFill');
-    expect(up?.step.goal?.(s)).toBe('1,200 W of 3,000 W on average in the last 10 minutes.');
+    expect(up?.step.goal).toBeUndefined(); // (no number: how far it is shows after the end)
     expect(guides.rackGuide(top(9), room, st)).toBeNull();
   });
 });
