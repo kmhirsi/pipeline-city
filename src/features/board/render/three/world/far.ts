@@ -3,6 +3,7 @@
 // fades over a quarter of a second, below the size where it shows; nearer, and for the PC in focus, the full machine draws as ever.
 import { Box3 } from 'three';
 import type * as threeTypes from 'three';
+import { machinesView } from '@/app/machinesView';
 import { screenPx } from '@/core/render/three/artlod';
 import { boxOut } from '@/core/render/three/standview';
 import { farKey } from '../far/key';
@@ -12,15 +13,17 @@ import type * as modelTypes from '../far/model';
 import { readRow } from '../far/row';
 import { FarStore } from '../far/store';
 import { freeTaking, takeFrom } from '../far/take';
-import type { Machine3D } from '../machine3d';
+import { isHusk } from '../far/husk';
+import type * as huskTypes from '../far/husk';
 import { cheap, uncheap } from './build';
 import type { Held } from './held';
-import { buildsAside } from './pcs';
+import { buildsAside, isFull } from './pcs';
 import type * as pcsTypes from './pcs';
 import { atTiers } from './tiers';
 import type { Core } from './world';
 
 type StillPc = pcsTypes.StillPc;
+type Standing = huskTypes.Standing;
 
 /** A PC that draws as a far one, or is on its way to it or back. */
 interface Seat {
@@ -35,11 +38,11 @@ interface Seat {
 /** The far PCs of the room. */
 export interface Far {
   store: FarStore | null;
-  seats: Map<Machine3D, Seat>;
+  seats: Map<Standing, Seat>;
   /** The machine that the model on its way is made of. */
-  source: Machine3D | null;
+  source: Standing | null;
   /** How long each still PC has had these parts (s), and its key with the snapshot it is of. */
-  rests: Map<Machine3D, { key: string; s: StillPc['s']; time: number }>;
+  rests: Map<Standing, { key: string; s: StillPc['s']; time: number }>;
 }
 
 export const newFar = (): Far => ({ store: null, seats: new Map(), source: null, rests: new Map() });
@@ -59,10 +62,13 @@ const SIDE = 1024,
   FEW = 2,
   TALL = 1300;
 
+/** About the texels a unit of a model on pictures of 1024. */
+const SOON_SCALE = 0.025;
+
 const BOX = new Box3();
 
 /** The pixels of the screen for a unit at the case's nearest point. */
-function pixelsAt({ stage }: Core, m: Machine3D): number {
+function pixelsAt({ stage }: Core, m: Standing): number {
   const { camera, H, renderer } = stage;
   boxOut(m.spot.at, BOX.copy(m.caseBox));
   return screenPx(BOX.distanceToPoint(camera.position), camera.fov, H) * renderer.getPixelRatio();
@@ -70,8 +76,11 @@ function pixelsAt({ stage }: Core, m: Machine3D): number {
 
 const isTall = ({ stage }: Core): boolean => stage.H * stage.renderer.getPixelRatio() > TALL;
 
-/** The side of the pictures for this room. */
-const sideOf = ({ held }: Core): number => (held.others.length <= FEW ? 2 * SIDE : SIDE);
+/** The side of the pictures for this room: by the PCs that the game has in it, as not all may stand yet. */
+function sideOf({ held }: Core): number {
+  const pcs = machinesView.peek().machines.filter((m) => m.kind === 'pc' && m.place !== null);
+  return Math.max(held.others.length, pcs.length - 1) <= FEW ? 2 * SIDE : SIDE;
+}
 
 /** How many times the pixels of a small screen a PC may have as a far one. */
 const nearBy = (c: Core, side: number): number => (isTall(c) ? side / SIDE : 1);
@@ -91,7 +100,7 @@ function restOf(held: Held, { m, s }: StillPc, dt: number): { key: string; time:
 }
 
 /** Starts the model of a PC. The machine is read in this one task; the rest comes a little a frame. */
-function begin(c: Core, store: FarStore, { pc, key }: { pc: StillPc; key: string }): void {
+function begin(c: Core, store: FarStore, { pc, key }: { pc: pcsTypes.FullPc; key: string }): void {
   const { stage, held } = c,
     taking = atTiers(pc.at, () => takeFrom(pc.m, pc.s));
   held.far.source = pc.m;
@@ -110,7 +119,7 @@ function begin(c: Core, store: FarStore, { pc, key }: { pc: StillPc; key: string
 }
 
 /** The PC takes its place in the model. */
-function sit(c: Core, m: Machine3D, { key, model }: { key: string; model: modelTypes.FarModel }): Seat {
+function sit(c: Core, m: Standing, { key, model }: { key: string; model: modelTypes.FarModel }): Seat {
   if (!model.root.parent) {
     c.stage.scene.add(model.root);
   }
@@ -120,7 +129,7 @@ function sit(c: Core, m: Machine3D, { key, model }: { key: string; model: modelT
 }
 
 /** The machine draws, or its far model alone does. */
-function whole(m: Machine3D, seat: Seat, on: boolean): void {
+function whole(m: Standing, seat: Seat, on: boolean): void {
   if (seat.whole !== on) {
     seat.whole = on;
     m.root.visible = !on;
@@ -129,7 +138,7 @@ function whole(m: Machine3D, seat: Seat, on: boolean): void {
 }
 
 /** The PC is no far one from now on, at once. */
-export function leaveFar(held: Held, m: Machine3D): void {
+export function leaveFar(held: Held, m: Standing): void {
   const { far } = held,
     seat = far.seats.get(m);
   far.rests.delete(m);
@@ -144,16 +153,65 @@ export function leaveFar(held: Held, m: Machine3D): void {
   }
 }
 
-/** Every PC draws as its machine, and no model is left (the graphics' memory is gone, or its settings changed). */
+/** The place of `from` in its model is `to`'s from now on: the same PC, with a machine or without one. */
+export function takeSeat(held: Held, from: Standing, to: Standing): void {
+  const { seats, rests } = held.far,
+    seat = seats.get(from),
+    rest = rests.get(from);
+  if (seat) {
+    seats.delete(from);
+    seats.set(to, seat);
+    to.root.visible = !seat.whole;
+  }
+  if (rest) {
+    rests.delete(from);
+    rests.set(to, rest);
+  }
+}
+
+/** `m` was carried to another place: its far model goes there, until one is made with the cords of that place. */
+export function carrySeat({ far }: Held, m: Standing): void {
+  const seat = far.seats.get(m);
+  far.rests.delete(m);
+  seat?.model.move(seat.slot, m.root.matrixWorld, seat.whole);
+}
+
+/** The pixels a unit under which a PC draws as the far one of this model. */
+const limitOf = (c: Core, { scale, side }: modelTypes.FarModel): number =>
+  ((PIXELS * scale * SIDE) / side) * nearBy(c, side);
+
+/** How a PC draws from afar now: alone (`whole`), with its parts as they are (`fits`), and how near the eye is (1: the machine takes over). */
+export function farNow(c: Core, { m }: StillPc): { whole: boolean; fits: boolean; near: number } | null {
+  const { seats, rests } = c.held.far,
+    seat = seats.get(m);
+  return seat
+    ? {
+        whole: seat.whole,
+        fits: seat.key === rests.get(m)?.key,
+        near: pixelsAt(c, m) / (limitOf(c, seat.model) * BACK),
+      }
+    : null;
+}
+
+/** Will a far model stand for this PC soon, from where the eye is? */
+export function willBeFar(c: Core, { m, s }: StillPc): boolean {
+  const { store } = c.held.far,
+    key = farKey(m, s),
+    failed = store?.has(key) === true && !store.busy && store.get(key) === null;
+  return !failed && c.held.lamps !== m && pixelsAt(c, m) < PIXELS * SOON_SCALE;
+}
+
+/** Every PC draws as its machine, and no model is left (the graphics' memory is gone, or its settings changed). One with no machine does not stand: it is built again (`pcask.ts`). */
 export function dropFar(held: Held): void {
   for (const m of held.far.seats.keys()) {
     leaveFar(held, m);
   }
+  held.others = held.others.filter((pc) => isFull(pc));
   held.far.store?.clear();
 }
 
 /** One frame of a seat on its way: to the far model (`to` 1), or back to the machine (0). */
-function fade(held: Held, m: Machine3D, { seat, to, dt }: { seat: Seat; to: number; dt: number }): void {
+function fade(held: Held, m: Standing, { seat, to, dt }: { seat: Seat; to: number; dt: number }): void {
   const { row, model, slot } = seat;
   row.shown = to === 1 ? Math.min(1, row.shown + dt / FADE_S) : Math.max(0, row.shown - dt / FADE_S);
   if (row.shown === 0 && to === 0) {
@@ -165,12 +223,8 @@ function fade(held: Held, m: Machine3D, { seat, to, dt }: { seat: Seat; to: numb
   model.set(slot, row);
 }
 
-/** The pixels a unit under which a PC draws as the far one of this model. */
-const limitOf = (c: Core, { scale, side }: modelTypes.FarModel): number =>
-  ((PIXELS * scale * SIDE) / side) * nearBy(c, side);
-
 /** Is this the time to make a model: nothing else is made, and the machine draws all that it will from afar? */
-const isCalm = ({ held, stage }: Core, { m }: StillPc): boolean =>
+const isCalm = ({ held, stage }: Core, { m }: pcsTypes.FullPc): boolean =>
   stage.bakes.size === 0 && m.art.dressed && !buildsAside(held) && m.partLod?.settled !== false;
 
 /** One frame of a PC that stands still: is it a far one? */
@@ -184,12 +238,14 @@ function follow(c: Core, store: FarStore, { pc, dt }: { pc: StillPc; dt: number 
     // (the machine with the room's pair of lights shows: with them out of the scene every lit program would link again)
     free = held.lamps !== m && held.warmed,
     seat = held.far.seats.get(m);
-  if (seat) {
+  if (seat && isHusk(m)) {
+    fade(held, m, { seat, to: 1, dt });
+  } else if (seat) {
     fade(held, m, { seat, to: free && seat.key === key && px < limit * BACK ? 1 : 0, dt });
   } else if (free && time > REST_S) {
     if (model && px < limit) {
       fade(held, m, { seat: sit(c, m, { key, model }), to: 1, dt });
-    } else if (!store.has(key) && !store.busy && px < SOON * nearBy(c, sideOf(c)) && isCalm(c, pc)) {
+    } else if (!store.has(key) && !store.busy && px < SOON * nearBy(c, sideOf(c)) && isFull(pc) && isCalm(c, pc)) {
       begin(c, store, { pc, key });
     }
   }
@@ -225,7 +281,7 @@ export function farStep(c: Core, dt: number): void {
 }
 
 /** Does this machine draw (no far model stands for it)? */
-export const drawsItself = ({ far }: Held, m: Machine3D): boolean => far.seats.get(m)?.whole !== true;
+export const drawsItself = ({ far }: Held, m: Standing): boolean => far.seats.get(m)?.whole !== true;
 
 /** What of the far PCs the room's probe leaves out. */
 export const farRoots = ({ far }: Held): threeTypes.Object3D[] => [
@@ -233,7 +289,7 @@ export const farRoots = ({ far }: Held): threeTypes.Object3D[] => [
 ];
 
 /** What the outline draws round for the case of `m`. */
-export function caseRootsOf(held: Held, m: Machine3D): readonly threeTypes.Object3D[] {
+export function caseRootsOf(held: Held, m: Standing): readonly threeTypes.Object3D[] {
   const seat = held.far.seats.get(m);
   return seat?.whole === true ? [seat.model.mark(seat.slot)] : m.caseRoots;
 }

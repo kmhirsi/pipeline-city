@@ -49,7 +49,7 @@ function last(c: Core, m: Machine3D, s: pcsTypes.StillPc['s']): Machine3D {
 }
 
 /** The machine in focus stands still from now on: what `held.other` keeps of it. */
-export function park(c: Core): pcsTypes.StillPc | null {
+export function park(c: Core): pcsTypes.FullPc | null {
   const { held, live } = c,
     { machine, snap: s, at } = held;
   if (!machine || !s || !at) {
@@ -63,5 +63,5 @@ export function park(c: Core): pcsTypes.StillPc | null {
   m.holdDetail([]);
   m.quiet = true;
   live.chips.rest();
-  return { id: held.focus, m, s, key: machineKey(s), at, chips: live.chips };
+  return { id: held.focus, m, s, key: machineKey(s), at, chips: live.chips, leftAt: performance.now() };
 }

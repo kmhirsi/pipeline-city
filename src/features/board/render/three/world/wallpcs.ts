@@ -7,6 +7,7 @@ import { SIDES, lightPcs, packLight } from '@/core/render/three/pclight';
 import type * as pclightTypes from '@/core/render/three/pclight';
 import { boxOut } from '@/core/render/three/standview';
 import { addLamps } from '@/features/room/render/three/backwall/lampsum';
+import type { Standing } from '../far/husk';
 import type { Machine3D } from '../machine3d';
 import type { Held } from './held';
 import { machinesOf } from './pcs';
@@ -27,10 +28,12 @@ const OFF = 1500,
 const MID = new Vector3(),
   HALF = new Vector3(),
   AT = new Vector3(),
-  C = new Color();
+  C = new Color(),
+  BOX = new Box3(),
+  SUM = new Uint32Array(SIDES);
 
 /** Does the light of this PC come from the grid? */
-const atWall = ({ spot }: Pick<Machine3D, 'spot'>): boolean => spot.id !== 'desk' && spot.id !== 'bench';
+const atWall = ({ spot }: Pick<Standing, 'spot'>): boolean => spot.id !== 'desk' && spot.id !== 'bench';
 
 /** The light that comes to a case with the box `box` in the room: the packed colours of its sides, each at the foot and at the top. */
 function lightOn(grid: gridTypes.LightGrid, box: Box3, out: Uint32Array): Uint32Array {
@@ -52,10 +55,19 @@ function lightOn(grid: gridTypes.LightGrid, box: Box3, out: Uint32Array): Uint32
 /** The light of each PC, kept from one frame to the next. */
 const lit = new WeakMap<Machine3D, pclightTypes.LitPc & { light: Uint32Array<ArrayBuffer> }>();
 
+/** The light of a far PC goes with its copy of the model. */
+function farLight({ far }: Held, grid: gridTypes.LightGrid | null): void {
+  for (const [m, { model, slot }] of far.seats) {
+    const at = grid && atWall(m) ? boxOut(m.spot.at, BOX.copy(m.caseBox)) : null;
+    model.setLight(slot, grid && at ? lightOn(grid, at, SUM) : null);
+  }
+}
+
 /** One frame: the PCs at the walls that draw in full take the light of their place. */
 export function wallPcsStep(held: Held): void {
   const grid = roomGrid(),
     pcs = grid ? machinesOf(held).filter((m) => atWall(m) && m.root.visible) : [];
+  farLight(held, grid);
   lightPcs(
     pcs.map((m) => {
       const x = lit.get(m) ?? { box: new Box3(), light: new Uint32Array(SIDES) };

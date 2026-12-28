@@ -3,11 +3,11 @@
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 import { contact } from '@/app/audio/contacts';
+import { toward } from './powerlights';
 
-/** How long the cap goes in, how long it comes back, and how long a light takes from dark to full (s). */
+/** How long the cap goes in, and how long it comes back (s). */
 const DOWN_S = 0.06,
-  BACK_S = 0.12,
-  LIGHT_S = 0.2;
+  BACK_S = 0.12;
 /** A light's full glow. */
 export const LED_FULL = 1.5;
 
@@ -28,12 +28,6 @@ export function capDepth(t: number): number {
   const u = Math.min(1, (t - DOWN_S) / BACK_S);
   return 1 - u * u * (3 - 2 * u);
 }
-
-/** `v` a step of `dt` seconds nearer to its goal. */
-const toward = (v: number, goal: number, dt: number): number => {
-  const step = dt / LIGHT_S;
-  return v + Math.max(-step, Math.min(step, goal - v));
-};
 
 export class PowerButton {
   /** The part that moves: the kinds put their cap in it. */

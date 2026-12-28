@@ -10,7 +10,15 @@ attribute vec4 aHub;
 attribute vec4 aState;
 attribute vec4 aStrip;
 attribute float aFans;
+attribute uvec4 aLightX;
+attribute uvec4 aLightY;
+attribute uvec4 aLightZ;
 attribute vec2 aUv;
+uniform vec2 uFarTall;
+flat varying uvec4 vLightX;
+flat varying uvec4 vLightY;
+flat varying uvec4 vLightZ;
+varying float vFarHigh;
 varying vec2 vFarUv;
 flat varying vec3 vFarR;
 flat varying vec3 vFarU;
@@ -46,6 +54,10 @@ vFarB = normalize( farM * farB );
 vFarN = farM * normal;
 vFarLight = aKind.y < 0.5 ? vec3( aState.x ) : aKind.y < 1.5 ? aStrip.rgb : vec3( aKind.y < 2.5 ? aState.z : aKind.y < 3.5 ? aState.w : aFans );
 vFarIs = vec3( aKind.z, aState.x, aStrip.a );
+vLightX = aLightX;
+vLightY = aLightY;
+vLightZ = aLightZ;
+vFarHigh = clamp( ( position.y - uFarTall.x ) / ( uFarTall.y - uFarTall.x ), 0.0, 1.0 );
 `;
 
 const FRAG_PARS = /* glsl */ `
@@ -59,6 +71,13 @@ flat varying vec3 vFarB;
 flat varying vec3 vFarLight;
 flat varying vec3 vFarIs;
 varying vec3 vFarN;
+flat varying uvec4 vLightX;
+flat varying uvec4 vLightY;
+flat varying uvec4 vLightZ;
+varying float vFarHigh;
+// the room's light on a PC at a wall (pclight.ts) comes with the copy; none: the PC is on the desk or the bench
+#define PC_HERE ( vLightX != uvec4( 0u ) || vLightY != uvec4( 0u ) || vLightZ != uvec4( 0u ) ? 0 : - 1 )
+#define PC_LIT pcCube( vLightX, vLightY, vLightZ, vFarHigh, ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz )
 // a swatch is one colour, the mean of its picture (the third level: 4 x 4 texels)
 vec4 farAt( sampler2D t, bool swatch ) { return swatch ? textureLod( t, vFarUv, 2.0 ) : texture2D( t, vFarUv ); }
 // a 4 x 4 grid of thresholds: as the PC comes in, more and more of its pixels show
@@ -110,11 +129,15 @@ function put(s: string, parts: Readonly<Record<string, string>>): string {
   return out;
 }
 
-/** The body's material on the three pictures of its atlas. */
-export function bodyLook([tone, face, light]: readonly threeTypes.Texture[]): MeshStandardMaterial {
+/** The body's material on the three pictures of its atlas. `tall`: the case's foot and its top. */
+export function bodyLook(
+  [tone, face, light]: readonly threeTypes.Texture[],
+  tall: readonly [number, number],
+): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ roughness: 1, metalness: 1, alphaTest: 0.5, alphaToCoverage: true });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uTone: { value: tone }, uFace: { value: face }, uLight: { value: light } });
+    sh.uniforms['uFarTall'] = { value: tall };
     sh.vertexShader = put(sh.vertexShader, {
       common: `#include <common>\n${VERT_PARS}`,
       beginnormal_vertex: FRAME,

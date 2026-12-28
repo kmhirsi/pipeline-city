@@ -6,7 +6,7 @@ import type * as standTypes from '@/core/render/three/stand';
 import { CASE } from '@/features/board/render/layout/layout';
 import { portEnd } from '@/features/room/render/three/room3d/portkey';
 import { CASE_FRONT } from '@/features/room/render/three/roomplan';
-import { machinesOf, spotOf } from './pcs';
+import { spotOf, spotsOf } from './pcs';
 import type { Scope } from './world';
 
 type Stand = standTypes.Stand;
@@ -61,11 +61,11 @@ function share(s: Scope, at: { nx: number; ny: number }, from: Vector3): number 
 
 /** The front of the case that the point `p` is before (a depth of the frame), which the key stays in front of; nothing there: none. */
 function frontAt({ held }: Scope, frame: Readonly<Stand>, p: Vector3): number {
-  const over = machinesOf(held).filter(({ spot: { id, at } }) => {
+  const over = spotsOf(held).filter(({ id, at }) => {
     const [x] = into(at, listed(p));
     return at.turn === frame.turn && x > CASE.x - OFF && (id === 'desk' || x < CASE.x + CASE.w + OFF);
   });
-  return Math.max(-Infinity, ...over.map(({ spot: { at } }) => into(frame, outOf(at, [0, 0, CASE_FRONT]))[2]));
+  return Math.max(-Infinity, ...over.map(({ at }) => into(frame, outOf(at, [0, 0, CASE_FRONT]))[2]));
 }
 
 /** The place of a key held at `at`, taken from `from`; `desk`: the height of the desk's top. */

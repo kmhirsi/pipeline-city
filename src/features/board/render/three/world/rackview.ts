@@ -106,12 +106,6 @@ function holding({ stage: { W, H } }: Scope, box: Box3, { yaw, pitch, fov, margi
   );
 }
 
-/** How far of the way from what it looks at to the eye is still in the room on one axis, 0 to 1. */
-function inside(at: number, eye: number, [low, high]: readonly [number, number]): number {
-  const end = Math.min(high, Math.max(low, eye));
-  return end === eye || Math.abs(eye - at) < 1 ? 1 : Math.max(0.05, (end - at) / (eye - at));
-}
-
 /** How a view is fitted: `open`: the back wall gives way; `place`: the rack in it, which its eye may come over. */
 interface Fit {
   look: Look;
@@ -121,6 +115,12 @@ interface Fit {
 /** Is this point of the floor in the box, seen from over it? */
 const within = ({ x, z }: freelookTypes.P3, r: cameraTypes.Room): boolean =>
   x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
+/** How far of the way from what it looks at to the eye is still in the room on one axis, 0 to 1. */
+function inside(at: number, eye: number, [low, high]: readonly [number, number]): number {
+  const end = Math.min(high, Math.max(low, eye));
+  return end === eye || Math.abs(eye - at) < 1 ? 1 : Math.max(0.05, (end - at) / (eye - at));
+}
+
 /** The same with its eye in the room: where a wall or another rack would stop it, a wider lens brings it in. On a narrow screen (a phone held upright) that is not enough:
  * the eye stops at the wall, and the sides of the box are out of the picture. */
 export function fitted(s: Scope, box: Box3, { look, open, place }: Fit): OrbitView {

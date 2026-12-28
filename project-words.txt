@@ -1776,3 +1776,5 @@ heckbert
 xyzw
 beginnormal
 defaultnormal
+glowgain
+powerlights

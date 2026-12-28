@@ -4,8 +4,10 @@
 import { machinesView } from '@/app/machinesView';
 import * as simLink from '@/app/simLink';
 import type { FromSim } from '@/worker/protocol';
+import { isHusk } from '../far/husk';
 import { machineKey } from '../machine3d';
 import { atDetail } from './build';
+import { crowded } from './husks';
 import { linesFollow } from './lines';
 import { dropComing, freePc, startPc } from './pcbuild';
 import { stillOf } from './pcs';
@@ -32,14 +34,19 @@ function freshen(c: Core, pc: StillPc | null, s: StillPc['s']): void {
   if (!pc) {
     return;
   }
+  if (isHusk(pc.m)) {
+    pc.s = s; // (its machine is built again when its parts are others: `husks.ts`)
+    return;
+  }
   if (machineKey(s) !== pc.key || !room) {
     c.held.coming = { id: pc.id, state: 'asked', pc: null, programs: [] };
     startPc(c, pc.id, s);
     return;
   }
   pc.s = s;
+  const { m } = pc;
   atTiers(pc.at, () => {
-    pc.m.syncCables(s, room.geo);
+    m.syncCables(s, room.geo);
   });
   c.held.cheaps.get(pc.m.root)?.sync();
   c.stage.demand.ask();
@@ -116,7 +123,7 @@ function askNext(c: Core, ids: readonly number[]): void {
   }
   // (one that could not be built waits until all the others stand)
   const id = ids.find((x) => !stillOf(held, x) && held.coming?.id !== x);
-  if (id !== undefined) {
+  if (id !== undefined && !crowded(c)) {
     dropComing(c);
     held.coming = { id, state: 'asked', pc: null, programs: [] };
     ask(c, id);

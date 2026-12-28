@@ -25,7 +25,10 @@ describe('the rack costs nothing until it stands', () => {
       'rackmodels.ts',
       'server.ts',
       'site.ts',
+      'store.ts',
     ]);
+    // (the far PCs' store runs a job a little a frame, as the rack does: `budget.ts` has no model in it)
+    expect(users(/^import \{ runFor \} from '\.\.\/rack\/budget'/mu)).toStrictEqual(['store.ts']);
     // (the game's list needs a chassis' measures: `plan.ts` is numbers)
     expect(users(/^import \{ CHASSIS \} from '\.\.\/rack\/plan'/mu)).toStrictEqual(['server.ts', 'site.ts']);
     expect(users(/^import (?!type|\{ CHASSIS \} from).*from '\.\.\/rack\//mu)).not.toContain('site.ts');

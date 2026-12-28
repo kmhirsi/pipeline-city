@@ -7,13 +7,13 @@ import { ownerOf } from '@/core/render/three/pick';
 import { outlinedNow } from '../partmotion';
 import { objOf, real } from './anchors';
 import { caseRootsOf } from './far';
-import type { Machine3D } from '../machine3d';
+import type { Standing } from '../far/husk';
 import { stillOf } from './pcs';
 import { namedMachine } from './serverview';
 import type { World } from './world';
 
 /** The machine of the PC `id`, when it is one to go to: a PC beside, and while a server is in view the PC in focus. */
-function caseOfPc({ held }: World, id: number | null): Machine3D | null {
+function caseOfPc({ held }: World, id: number | null): Standing | null {
   if (id === held.focus && !namedMachine(held)) {
     return held.machine;
   }
