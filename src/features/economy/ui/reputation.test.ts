@@ -42,7 +42,9 @@ describe('the reputation read-out', () => {
   });
 
   it('names the cable that holds back the files, and the part that helps', () => {
-    expect(titleAt(15, 'PC 1')).toContain('through the cable of PC 1. A faster network card there helps.');
+    expect(titleAt(15, 'PC 1')).toContain(
+      'through the cable of PC 1. It needs a faster network card, with the cable in it.',
+    );
   });
 
   it('never guesses: with no reason it only says that it is low', () => {
