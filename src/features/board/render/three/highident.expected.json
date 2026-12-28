@@ -636,6 +636,27 @@
     "instances": 0,
     "sum": "93e6e4a9"
   },
+  "room/conduit a set": {
+    "meshes": 2,
+    "draws": 0,
+    "verts": 2988,
+    "instances": 0,
+    "sum": "bdcc90b7"
+  },
+  "room/conduit b set": {
+    "meshes": 2,
+    "draws": 0,
+    "verts": 3888,
+    "instances": 0,
+    "sum": "f9777fe4"
+  },
+  "room/conduit c set": {
+    "meshes": 2,
+    "draws": 0,
+    "verts": 5688,
+    "instances": 0,
+    "sum": "c312a1dd"
+  },
   "room/cut set": {
     "meshes": 1,
     "draws": 0,
@@ -734,6 +755,48 @@
     "instances": 16,
     "sum": "512cd238"
   },
+  "room/half a set": {
+    "meshes": 4,
+    "draws": 0,
+    "verts": 8440,
+    "instances": 0,
+    "sum": "ba8aa40d"
+  },
+  "room/half b set": {
+    "meshes": 4,
+    "draws": 0,
+    "verts": 8440,
+    "instances": 0,
+    "sum": "3f702cc6"
+  },
+  "room/half c set": {
+    "meshes": 4,
+    "draws": 0,
+    "verts": 8440,
+    "instances": 0,
+    "sum": "76cbd169"
+  },
+  "room/half d set": {
+    "meshes": 4,
+    "draws": 0,
+    "verts": 8440,
+    "instances": 0,
+    "sum": "d2959d97"
+  },
+  "room/half e set": {
+    "meshes": 4,
+    "draws": 0,
+    "verts": 8440,
+    "instances": 0,
+    "sum": "80cf4221"
+  },
+  "room/half w set": {
+    "meshes": 4,
+    "draws": 0,
+    "verts": 8440,
+    "instances": 0,
+    "sum": "30a55ac0"
+  },
   "room/keyboard": {
     "meshes": 5,
     "draws": 5,
@@ -747,6 +810,34 @@
     "verts": 4324,
     "instances": 0,
     "sum": "40ec287d"
+  },
+  "room/ladder a set": {
+    "meshes": 1,
+    "draws": 0,
+    "verts": 1548,
+    "instances": 0,
+    "sum": "d6402833"
+  },
+  "room/ladder b set": {
+    "meshes": 1,
+    "draws": 0,
+    "verts": 948,
+    "instances": 0,
+    "sum": "66c80676"
+  },
+  "room/ladder c set": {
+    "meshes": 1,
+    "draws": 0,
+    "verts": 1020,
+    "instances": 0,
+    "sum": "22839ac3"
+  },
+  "room/ladder set": {
+    "meshes": 1,
+    "draws": 0,
+    "verts": 2892,
+    "instances": 0,
+    "sum": "832f4fb5"
   },
   "room/lamp": {
     "meshes": 2,
@@ -818,6 +909,27 @@
     "instances": 0,
     "sum": "b1ca0070"
   },
+  "room/plate a set": {
+    "meshes": 4,
+    "draws": 0,
+    "verts": 7616,
+    "instances": 0,
+    "sum": "993c2bc7"
+  },
+  "room/plate b set": {
+    "meshes": 4,
+    "draws": 0,
+    "verts": 7616,
+    "instances": 0,
+    "sum": "f18c8d1d"
+  },
+  "room/plate c set": {
+    "meshes": 4,
+    "draws": 0,
+    "verts": 7616,
+    "instances": 0,
+    "sum": "91455cf1"
+  },
   "room/print": {
     "meshes": 2,
     "draws": 2,
@@ -825,26 +937,33 @@
     "instances": 0,
     "sum": "3750cccd"
   },
+  "room/rack a set": {
+    "meshes": 3,
+    "draws": 0,
+    "verts": 2174,
+    "instances": 0,
+    "sum": "5f07f3f9"
+  },
+  "room/rack b set": {
+    "meshes": 3,
+    "draws": 0,
+    "verts": 2174,
+    "instances": 0,
+    "sum": "63f0a449"
+  },
+  "room/rack c set": {
+    "meshes": 5,
+    "draws": 0,
+    "verts": 3448,
+    "instances": 0,
+    "sum": "2976e16b"
+  },
   "room/rack downlight": {
     "meshes": 2,
     "draws": 2,
     "verts": 248,
     "instances": 0,
     "sum": "9106e3da"
-  },
-  "room/rack set": {
-    "meshes": 6,
-    "draws": 0,
-    "verts": 7360,
-    "instances": 0,
-    "sum": "096a7b2a"
-  },
-  "room/rack wall set": {
-    "meshes": 5,
-    "draws": 0,
-    "verts": 13372,
-    "instances": 0,
-    "sum": "266bf3f4"
   },
   "room/router": {
     "meshes": 21,
