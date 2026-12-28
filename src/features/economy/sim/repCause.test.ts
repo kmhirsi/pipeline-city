@@ -23,8 +23,9 @@ const run = (g: Game, ticks: number): void => {
   }
 };
 
-/** A level 5 game (the target is 120 ticks) with one job in the tray and no arrivals. */
-const oneJob = (): Game => new Game({ seed: 4, preassembled: true, startLevel: 5, economy: econ() });
+/** A level 5 game (the target is 120 ticks) with one job in the tray, no arrivals, and clients that are no friends. */
+const oneJob = (): Game =>
+  new Game({ seed: 4, preassembled: true, startLevel: 5, economy: { ...econ(), friendlyLevel: 0 } });
 
 /** The same with an empty tray, so that no waiting job counts. */
 function noJobs(): Game {
@@ -71,6 +72,9 @@ describe('the parts of the turnaround average', () => {
   });
 });
 
+/** A saved game whose clients are no friends. */
+const load = (save: Parameters<typeof Game.fromSave>[0]): Game => Game.fromSave(save, { friendlyLevel: 0 });
+
 describe('the reason of a low reputation', () => {
   it('there is none at the start, and a job left waiting past the target is the first', () => {
     const g = oneJob();
@@ -94,7 +98,7 @@ describe('the reason of a low reputation', () => {
   });
 
   it('a full tray says so', () => {
-    const economy = { baseDemandPerTick: 1, queueCap: 2 };
+    const economy = { baseDemandPerTick: 1, queueCap: 2, friendlyLevel: 0 };
     const g = new Game({ seed: 3, preassembled: true, startLevel: 5, economy });
     run(g, 10);
     expect(g.dropped).toBeGreaterThan(0);
@@ -113,8 +117,8 @@ describe('the reason of a low reputation', () => {
     const g = noJobs();
     g.countTurnaround('contract', { ticks: 900 });
     const { repParts, ...older } = g.toSave();
-    expect(Game.fromSave({ ...older, repParts }).snapshot().reputationReason).toBe('contract');
-    const old = Game.fromSave(older).snapshot();
+    expect(load({ ...older, repParts }).snapshot().reputationReason).toBe('contract');
+    const old = load(older).snapshot();
     expect(old.reputation).toBeLessThan(1);
     expect(old.reputationReason).toBeNull();
     const bad = { ...older, repParts: { slow: { share: 'x', ticks: 1 } } };
@@ -155,15 +159,25 @@ const leftAlone = (startLevel: number): Game => {
 };
 
 describe('the first clients are friends', () => {
-  it.each([1, 2, 3, 4])('at level %i a long wait does not take the reputation under 1', (level) => {
+  it.each([1, 2, 3, 4, 5])('at level %i a long wait does not take the reputation under 1', (level) => {
     const s = leftAlone(level).snapshot();
     expect(s.dropped).toBeGreaterThan(0);
     expect(s.reputation).toBe(1);
     expect(s.reputationReason).toBeNull();
   });
 
-  it('from level 5 it does', () => {
-    expect(leftAlone(5).snapshot().reputation).toBeLessThan(0.5);
+  it('from level 6 it does', () => {
+    expect(leftAlone(6).snapshot().reputation).toBeLessThan(0.5);
+  });
+
+  it.each([1, 5])('at level %i a player who reads for ten minutes keeps a reputation over 1', (startLevel) => {
+    const g = new Game({ seed: 4, preassembled: true, startLevel });
+    g.countTurnaround('slow', { ticks: 10 });
+    const earned = g.reputation();
+    run(g, 600);
+    expect(earned).toBeGreaterThan(1);
+    expect(g.dropped).toBeGreaterThan(0);
+    expect(g.reputation()).toBe(earned);
   });
 
   it('fast work still lifts it over 1', () => {

@@ -68,7 +68,8 @@ void main() {
   vec3 n = normalize( vN ) * ( gl_FrontFacing ? 1.0 : -1.0 );
   oTone = vec4( sqrt( tone ), 1.0 );
   oFace = vec4( dot( n, uRight ) * 0.5 + 0.5, dot( n, uUp ) * 0.5 + 0.5, rough, metal );
-  oLight = vec4( light, ( uArt.x > 0.0 ? 2.0 : 0.0 ) / 3.0 + uMode.z / 3.0 );
+  // (what it is: 0 a plain part, 1 art; a quarter toward the other if it goes dark with the machine)
+  oLight = vec4( light, uArt.x > 0.0 ? 1.0 - 0.25 * uMode.z : 0.25 * uMode.z );
 }`;
 
 /** Which way the picture under way is taken: every ink reads it. */

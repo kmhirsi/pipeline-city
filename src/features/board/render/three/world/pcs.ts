@@ -35,6 +35,8 @@ export interface StillPc {
   askedAt?: number;
   /** When the focus left it (`performance.now`). */
   leftAt?: number;
+  /** When its machine came to stand. */
+  cameAt?: number;
 }
 /** One with its machine. */
 export type FullPc = StillPc & { m: Machine3D; chips: Chips3D };

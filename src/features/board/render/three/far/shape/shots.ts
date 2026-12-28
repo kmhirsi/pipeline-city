@@ -1,7 +1,7 @@
 // Which triangles each picture is taken of.
 import type * as packTypes from './pack';
 import type * as soupTypes from './soup';
-import { at, axisOf, LOOK, sides } from './types';
+import { at, axisOf, isPlain, sides } from './types';
 import type * as types from './types';
 
 type Body = soupTypes.Body;
@@ -13,7 +13,8 @@ export class Shots {
   constructor(
     private readonly soup: soupTypes.Soup,
     private readonly parts: readonly types.ShapePart[],
-    private readonly paint: readonly Body[],
+    /** The painted bodies, and those of them that a picture from above leaves out (`barsOn`). */
+    private readonly painted: { all: readonly Body[]; bars: ReadonlySet<Body> },
   ) {}
 
   private shot(b: Body): types.Shot {
@@ -38,10 +39,11 @@ export class Shots {
       lo = Math.min(c.near, c.far),
       hi = Math.max(c.near, c.far),
       near =
-        g.rotor > 0 || g.look === LOOK.swatch
+        g.rotor > 0 || isPlain(g.look)
           ? []
-          : this.paint.filter(
+          : this.painted.all.filter(
               (x) =>
+                !(g.way === 2 && this.painted.bars.has(x)) &&
                 at(x.hi, a) > c.u0 &&
                 at(x.lo, a) < c.u1 &&
                 at(x.hi, b) > c.v0 &&

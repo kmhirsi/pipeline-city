@@ -13,6 +13,7 @@ import type * as compileTypes from '@/core/render/three/compile';
 import { startSlices } from '@/core/render/three/compileslices';
 import { prime, sliceOf } from '@/core/render/three/linkwait';
 import { cityChanging } from '@/features/room/render/three/room3d/citychange';
+import { farPrograms } from '../far/ahead';
 import { install } from './build';
 import { resetWatches } from './clock';
 import { buildsAside } from './pcs';
@@ -132,8 +133,8 @@ export const autoAdjust = (w: World, now: number, at: { g: Graphics; fps: number
 };
 
 /**
- * Starts the programs of a new picture, its lights as they stand now, a slice at a time; `add` takes them. Then the kit's (`part-kit.ts`): not at Low, which
- * draws cheaper materials, made once the parts stand.
+ * Starts the programs of a new picture, its lights as they stand now, a slice at a time; `add` takes them. Then those of all that
+ * may come later: the parts' (`part-kit.ts`) and the far PCs'. Not at Low, which draws cheaper materials, made once the parts stand.
  */
 function* pictureSteps({ held, stage }: World, add: (made: readonly compileTypes.Program[]) => void): Generator<void> {
   const { renderer, scene, camera: cam } = stage,
@@ -148,6 +149,7 @@ function* pictureSteps({ held, stage }: World, add: (made: readonly compileTypes
   add(stage.probe.startPrograms(renderer));
   if (machine && held.cheaps.size === 0) {
     yield* kitSteps(stage, machine, add);
+    add(farPrograms(stage));
   }
 }
 

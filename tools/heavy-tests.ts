@@ -11,6 +11,7 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/features/board/render/three/buildmode3d.leave.test.ts',
   'src/features/board/render/three/buildmode3d.shared.test.ts',
   'src/features/board/render/three/cableclear.test.ts',
+  'src/features/board/render/three/far/shape/farjob.test.ts',
   'src/features/board/render/three/highident.test.ts',
   'src/features/board/render/three/lodreach.test.ts',
   'src/features/board/render/three/lowmerge.test.ts',

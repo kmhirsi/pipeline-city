@@ -66,11 +66,13 @@ Free space with all places taken (measured in the plan):
 
 ## In the hand
 
-- A PC and a rack come **into Parts**, not into the room. They wait there, off, with no cord. A server still goes into a rack, by its unit.
-- Drag it out: each free place that takes it lights up on the floor or on its board, in the accent colour (`dropmarker.ts`, `0x3be3ff`). The place under the pointer is brighter, the machine stands in it, and its shelf shows as a ghost. A full rack also shows, in a dashed line, how far a server comes out.
+Built. How the room and the bar show it: [`render/interact.md`](render/interact.md) "In the hand".
+
+- A PC and a rack come **into Parts**, not into the room. They wait there, off, with no cord, and are at once in the hand. A server still goes into a rack, by its unit.
+- Drag it out, or press "Place it" and then a place, or use Tab and Enter in the bar: each free place that takes it lights up on the floor or on its board, in the accent colour (`dropmarker.ts`, `0x3be3ff`). The place under the pointer is brighter, the machine stands in it, and its shelf shows as a ghost. A full rack also shows, in a dashed line, how far a server comes out.
 - A place that is taken or too small does not light. Over it the label says why ("a full tower is too high for under the desk").
 - The label: the name, the place, what comes with it, the watts that are free on its circuit.
-- **To move a machine**: switch it off, then drag it by its case or its rack to another place, or back to Parts. Its cords come off. A rack moves with its servers in it.
+- **To move a machine**: switch it off, then drag it by its case or its rack to another place, or back to Parts. Its cords come off, and one press ("Connect them") puts them in again. A rack moves with its servers in it. The Machine window has a "Move" button for the same.
 - `desk` can be empty. The monitor, the desk's height and the light bake follow the PC that stands there, or the last one that did.
 
 ## The data
@@ -105,7 +107,7 @@ interface PlaceSpec {
 - A PC has its place in `Game.place`, a rack in `Rack.place`. `null` is in Parts. A server has none: its rack says it.
 - **The commands** (`site/placeGame.ts`, messages `placePc {machine?, place}` and `placeRack {rack, place}`): put, move, and with `place: null` take back to Parts. All that moves must be off. Its cords to the room come off (`ROOM_CORDS`). In Parts nothing has power, a jack or a switch.
 - **The snapshot**: `MachineSummary.place` for a PC, and `id`, `kind` and `place` for each of `site.racks`.
-- **What the shop does until step 7**: a PC goes to `desk` or `bench`, a rack to the home place of its kind (`under`, `c`). When that is taken, it goes to Parts.
+- **The shop** sells a PC and a rack while a place that takes it is free, counting what waits in Parts (`noRoomFor`). Both come into Parts, and at once into the hand. The copy of a PC goes to the first free place that takes its case (`freePlace`).
 - A case that is too high for the place is refused when the player fits it.
 - The metres are render data: `src/features/room/render/three/spots.ts` gives each `PlaceId` its point, its turn, its shelf, its way of the leads and its view. `spots.test.ts` holds the spots against each other: no two overlap that do not exclude each other, the door's swing is free, a server comes out, no spot is before the glass.
 - `MACHINE_PLACES` goes. What fits is what the table takes.
@@ -144,7 +146,7 @@ Found by a search for the names, not by a build. All paths from `src/`.
 - **One raceway over the skirting** carries the mains, the network and the video of all PCs at the walls. A duct goes up beside each shelf.
 - **Bay `e` stands 2 cm west** of the first plan, clear of the raceway on the east wall.
 - **At the router, one network lead** stands for all PCs after the first.
-- **A PC at the back wall takes the probe's light.** Its materials do not read the light grid yet.
+- **A PC at a wall has the light of its place** (`pclight.ts`, [`light.md`](../src/features/room/light.md) "The light grid"). The desk's and the bench's keep the probe's.
 
 ## The light
 
@@ -227,7 +229,7 @@ Each step merges by itself, and the game plays as before after each one.
 | 4    | **The far PC.** Built. Its model, its state table, the budget's test. It takes over from every still PC, wherever it stands.                                                                                  |         |
 | 5    | **More racks of a kind.** Built. `held.racks` as a list, the ladder and the ducts for each bay, the rear view, the roll at each foot.                                                                         | 1       |
 | 6    | **The network for many.** Built. PCs on a switch, switches in a row, the small switch.                                                                                                                        | 1       |
-| 7    | **From Parts into the room.** The shop sells PCs and racks without a limit, the lit places, the move of a machine, the pages and the guides for many.                                                         | 1, 3, 5 |
+| 7    | **From Parts into the room.** Built. The shop sells PCs and racks while a place is free, the lit places, the move of a machine, the pages and the guides for many.                                            | 1, 3, 5 |
 
 - **First, at the same time**: 1, 2 and 4. They touch different files: the sim, the room with its bake, the machine's far model.
 - **Then, at the same time**: 3, 5 and 6. Steps 3 and 5 both use `spots.ts`: step 3 writes it first, on the first day.
@@ -240,12 +242,6 @@ Each step merges by itself, and the game plays as before after each one.
 2. The fig, the picture and the cabinet go when their place is taken, and come back when it is free.
 3. The full rack does not need the half rack first: any order, once the level allows it.
 
-## What step 7 must change
+## Not done yet
 
-These texts and goals still take it that the half rack comes first, or that there is one rack of a kind:
-
-- `features/economy/ui/progress/leveluiGoal.ts` `rackGoal`, `leveluiProjects.ts` `projectGoal`: "Save for the half rack" hides the last goal when the full rack came first.
-- `features/tutorial/ui/rackGuide.ts`, `rackGuideTasks.ts`: the card waits for `rack1`, and the tasks take it that the server has the half rack's whole kit. The kit of `server2` has no second supply, memory, drive or OS.
-- `features/economy/sim/machineOffers.ts`: a server goes to `half` or `full` only, and `rack2` says "The half rack stays".
-- `features/business/ui/servers/{ServersRoom.tsx,serversModel.ts}`, `RackOffer.tsx`, `rackCards.ts`, `app/audio/rackAmbience.ts`, `core/ui/logicRack.ts`: the names, the texts and the sounds of two racks.
 - Pictures of the light (step 2): a room with the full rack and no half rack has none yet.

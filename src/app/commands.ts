@@ -1,8 +1,10 @@
+/* oxlint-disable import/max-dependencies -- one command for each message: the types come from the feature that takes it */
 // The UI's commands to the sim: each sends one message (`protocol.ts`, `ToSim`) for the machine in view. `store.ts` exports them.
 import type { Balancing } from '../features/network/sim/balancer';
 import type { RemoteAct } from '../features/network/sim/controller';
 import type { ClientType } from '../features/network/sim/ports';
 import type { UplinkPart } from '../features/network/sim/uplink';
+import type { PlaceId } from '../worker/game/site/places';
 import type { GearKind, RackId } from '../worker/game/site/racks';
 import type { CircuitId, Outlet } from '../features/site/sim/types';
 import type { AirConOrder } from '../features/site/sim/siteCommands';
@@ -88,6 +90,10 @@ export const setGroup = command((client: ClientType, machines: number[]) => ({ t
 export const installBalancer = command((machine: number) => ({ type: 'installBalancer', machine }));
 export const removeBalancer = command(() => ({ type: 'removeBalancer' }));
 export const setBalancing = command((how: Balancing) => ({ type: 'setBalancing', how }));
+/** The places of the room (docs/ROOM_PLACES.md): a PC or a rack goes to one, or to Parts (null); then the cords of the PC in view go back in. */
+export const placePc = command((machine: number, place: PlaceId | null) => ({ type: 'placePc', machine, place }));
+export const placeRack = command((rack: RackId, place: PlaceId | null) => ({ type: 'placeRack', rack, place }));
+export const plugRoom = command(() => ({ type: 'plugRoom' }));
 /** The racks: buy gear and put it in a unit, move gear, sell it, and a faster uplink for a switch. */
 export const rackAdd = command((kind: GearKind, rack: RackId, unit?: number) => ({
   type: 'rackAdd',

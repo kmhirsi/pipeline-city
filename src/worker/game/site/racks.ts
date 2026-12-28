@@ -6,7 +6,7 @@ import type { PlaceId } from './places';
 
 /** What a rack is: how many units it has, and how deep they are. */
 export type RackKind = 'half' | 'full';
-/** Which rack it is. The first one of a kind has the kind for its name; the next ones are `rack3`, `rack4`... */
+/** Which rack it is. The first one of a kind has the kind for its name; each other one has its number among all of them: `rack2`, `rack3`... */
 export type RackId = RackKind | `rack${number}`;
 
 interface RackSpec {
@@ -27,12 +27,16 @@ const isKind = (x: unknown): x is RackKind => x === 'half' || x === 'full';
 export const isRackId = (x: unknown): x is RackId =>
   isKind(x) || (typeof x === 'string' && /^rack[1-9]\d{0,5}$/u.test(x));
 
-/** What the player reads: "half rack", "full rack", "3rd rack", "4th rack". */
+const ENDS: Readonly<Partial<Record<string, string>>> = { one: 'st', two: 'nd', few: 'rd' };
+const ORDINAL = new Intl.PluralRules('en', { type: 'ordinal' });
+
+/** What the player reads: "half rack", "full rack", then "2nd rack", "3rd rack" as he bought them. */
 export function rackName(id: RackId): string {
   if (isKind(id)) {
     return RACKS[id].name;
   }
-  return id === 'rack3' ? '3rd rack' : `${id.slice(4)}th rack`;
+  const n = Number(id.slice(4));
+  return `${n}${ENDS[ORDINAL.select(n)] ?? 'th'} rack`;
 }
 
 export type GearKind = 'patch' | 'switch' | 'server' | 'battery' | 'blank';
@@ -108,8 +112,8 @@ export class Racks {
 
   /** One more rack, empty. It asks nobody if it fits there: `placeGame.ts` and the check of a save do. */
   place(kind: RackKind, place: PlaceId | null = RACK_HOME[kind]): Rack {
-    const last = Math.max(2, ...[...this.stands.keys()].filter((id) => !isKind(id)).map((id) => Number(id.slice(4)))),
-      id: RackId = this.has(kind) ? `rack${last + 1}` : kind,
+    const numbers = [...this.stands.keys()].filter((id) => !isKind(id)).map((id) => Number(id.slice(4))),
+      id: RackId = this.has(kind) ? `rack${Math.max(this.stands.size, ...numbers) + 1}` : kind,
       rack: Rack = { id, kind, place, gear: [] };
     this.stands.set(id, rack);
     return rack;

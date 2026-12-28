@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the dock leads to every window */
 // The dock's destinations (Parts, Shop, Jobs, Machine, Almanac: keys 1 to 5; the Laptop, key 6, is in features/business/ui/LaptopButton.tsx). The overlay switches are in `LensSwitches.tsx`.
 import type { JSX } from 'preact';
 import type { Snapshot } from '@/worker/game/game';
@@ -8,6 +9,7 @@ import { almanacOpen, toggleAlmanac } from '@/features/jobs/ui/almanacState';
 import { jobsHere } from '@/features/jobs/ui/window/jobsHere';
 import { logOpen, toggleLog } from '@/core/ui/panels/logState';
 import { inventoryOpen, machineTab, shopOpen, toggleInventory, toggleMachine, toggleShop } from '@/core/ui/state';
+import { waiting } from './own/waiting';
 // (the centre window slot: the effect of this module keeps one window open)
 import { shutWindows, windowOpen } from './windowSlot';
 
@@ -75,14 +77,14 @@ function pressParts(): void {
 
 /** The spare parts (the shelf above the dock). Pulses while a tutorial step asks for the inventory or one of its parts. */
 export function InventoryButton({ s }: { s: Snapshot }): JSX.Element {
-  const n = s.inventory.length;
+  const n = s.inventory.length + waiting.value.length;
   return (
     <DockButton
       n={1}
       icon="box"
       label="Parts"
       name={`Inventory, ${n} ${n === 1 ? 'part' : 'parts'}`}
-      title="Parts: the spare parts you own. Drag them onto the board."
+      title="Parts: the spare parts and machines you own. Drag them to their place."
       on={inventoryOpen.value && !windowOpen()}
       pulse={highlight.value.some((t) => t === INVENTORY_ID || t.startsWith('inv:'))}
       badge={n}

@@ -459,6 +459,18 @@ describe('startShadowPrograms', () => {
     expect(must(seen[0]).meshes.map((m) => mat(m).alphaTest)).toStrictEqual([0, 0.5, 0.5]);
   });
 
+  it('takes the depth material that a mesh brings, set as three sets it, and leaves the pool as it is', () => {
+    const { r, seen } = rig(),
+      scene = new Scene(),
+      own = new MeshDepthMaterial();
+    scene.add(lamp(), caster(), Object.assign(caster(), { customDepthMaterial: own }));
+    startShadowPrograms(r, scene, { cam });
+    const [plain, brought] = must(seen[0]).meshes.map((m) => mat(m));
+    expect(brought).toBe(own);
+    expect(own.side).toBe(BackSide);
+    expect(plain).not.toBe(own);
+  });
+
   it('a point light asks for distance materials too, a lamp that does not cast for none', () => {
     const { r, seen } = rig(),
       scene = new Scene();

@@ -16,11 +16,12 @@ type StillPc = pcsTypes.StillPc;
 const KEPT = 1;
 /** With this many beside it, the next PC of a game waits until one of them is freed. */
 const MOST = 3;
-/** The machine is built from this near on (`farNow`), and freed under the other one. */
-const WAKE = 0.75,
-  FREE = 0.6;
-/** It stands this long before it is freed (ms). */
-const REST_MS = 4000;
+/** The machine is built from this near on (`farNow`), and freed under the other one: just under 1 / `BACK` (`far.ts`), where a far model comes. */
+const WAKE = 0.92,
+  FREE = 0.82;
+/** It stands this long before it is freed, and the next PC waits this long at most (ms). */
+const REST_MS = 4000,
+  WAIT_MS = 20_000;
 
 const hovered = (id: number): boolean => pcOf(hover.peek()?.id ?? null) === id;
 
@@ -71,7 +72,7 @@ function freeOne(c: Core): void {
         at.near < FREE &&
         held.lamps !== x.m &&
         !hovered(x.id) &&
-        now - (x.leftAt ?? 0) > REST_MS
+        now - Math.max(x.leftAt ?? 0, x.cameAt ?? 0) > REST_MS
       );
     });
   if (pc) {
@@ -89,8 +90,13 @@ export function huskStep(c: Core): void {
   wakeOne(c);
 }
 
-/** Has the page machines enough for now? Some of them are freed soon, as they draw from afar. */
+/** Has the page machines enough for now? Some of them are freed soon, as they draw from afar. (A place in the room stays empty no longer than `WAIT_MS` for that.) */
 export const crowded = (c: Core): boolean => {
-  const all = fulls(c.held);
-  return all.length >= MOST && all.some((pc) => farNow(c, pc) !== null || willBeFar(c, pc));
+  const all = fulls(c.held),
+    last = Math.max(...all.map((pc) => pc.cameAt ?? 0));
+  return (
+    all.length >= MOST &&
+    performance.now() - last < WAIT_MS &&
+    all.some((pc) => farNow(c, pc) !== null || willBeFar(c, pc))
+  );
 };

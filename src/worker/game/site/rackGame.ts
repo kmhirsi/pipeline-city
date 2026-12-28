@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- a rack is bought: the offers, the money, the room, the places and the gear meet here */
 // Game feature: what the player does with the racks: buys one with its first server, one more server, gear, and moves things. The rules of the places are in
 // racks.ts, the offers in features/economy/sim/machineOffers.ts. Every export is a `Game` method (see game.ts).
 
@@ -9,7 +10,8 @@ import { roomSnap } from '../../../features/site/sim/siteSnap';
 import type { Game } from '../game';
 import type { PurchaseSnap, Result } from '../types';
 import type { SnapGear, SnapSite } from '../typesSite';
-import { bringRack } from './placeGame';
+import { serverDepth } from '../../../features/board/sim/specs';
+import { noRoomFor } from './placeGame';
 import { GEAR, rackName, RACKS } from './racks';
 import type * as racksTypes from './racks';
 import type { Site } from './site';
@@ -20,15 +22,36 @@ const refuse = (reason: string): { ok: false; reason: string } => ({ ok: false, 
 const secondBattery = ({ racks }: Site, kind: racksTypes.GearKind, rack: racksTypes.RackId): boolean =>
   kind === 'battery' && racks.gearOf(rack).some((g) => g.kind === 'battery');
 
-/** A rack is for sale while the player has none of its kind, in any order, and a server from the day he has its rack. */
-const isOffered = (g: Game, { rack, brings }: offers.RackOffer): boolean =>
-  g.biz.site.racks.has(rack) !== (brings.rack === true);
+/** The racks that take a server of this offer by its depth, those that stand in the room first. */
+const racksFor = ({ racks }: Site, { brings }: offers.RackOffer): racksTypes.Rack[] =>
+  racks.list
+    .filter((r) => RACKS[r.kind].depth >= serverDepth(brings.chassis ?? 0))
+    .toSorted((a, b) => Number(a.place === null) - Number(b.place === null));
 
-function offerFor(g: Game, { id, name, description, brings, rack, price: listed }: offers.RackOffer): PurchaseSnap {
-  const price = g.cost(listed),
-    spot = brings.rack ? null : g.biz.site.racks.spot({ kind: 'server' }, { rack }),
-    offer: PurchaseSnap = { id, name, kind: 'rack', price, affordable: g.money >= price, description };
-  return spot && !spot.ok ? { ...offer, blocked: spot.reason } : offer;
+/** The rack that the next server of this offer goes into, or undefined: they are full. */
+const rackFor = (site: Site, offer: offers.RackOffer): racksTypes.Rack | undefined =>
+  racksFor(site, offer).find((r) => site.racks.spot({ kind: 'server' }, { rack: r.id }).ok);
+
+/** Racks are for sale in any order, and a server from the day the player has a rack that takes it. */
+function isOffered({ biz: { site } }: Game, offer: offers.RackOffer): boolean {
+  const { first, brings } = offer;
+  return brings.rack ? first === undefined || first !== site.racks.has('half') : racksFor(site, offer).length > 0;
+}
+
+/** Why it cannot be bought now, or null. */
+function blockOf({ biz }: Game, offer: offers.RackOffer): string | null {
+  if (offer.brings.rack) {
+    return noRoomFor(biz, { kind: offer.rack });
+  }
+  return rackFor(biz.site, offer) ? null : 'no rack has a free place for it (2 units)';
+}
+
+function offerFor(g: Game, offer: offers.RackOffer): PurchaseSnap {
+  const { id, name, description } = offer,
+    price = g.cost(offer.price),
+    blocked = blockOf(g, offer),
+    snap: PurchaseSnap = { id, name, kind: 'rack', price, affordable: g.money >= price, description };
+  return blocked === null ? snap : { ...snap, blocked };
 }
 
 /** The racks and the servers for sale now. A server that has no place is there, and says why it cannot be bought. */
@@ -36,22 +59,24 @@ export function rackOffers(this: Game): PurchaseSnap[] {
   return RACK_OFFERS.filter((o) => isOffered(this, o)).map((o) => offerFor(this, o));
 }
 
-/** Puts what was bought in the room: the rack with its gear, the server in its first free place (off and bare), the kit on the shelf. The view stays where it is. */
+/** Delivers what was bought: the rack with its gear in Parts, the server in the first rack with a place (off and bare), the kit on the shelf. The view stays where it is. */
 export function deliverRack(this: Game, offerId: string): void {
   const offer = RACK_OFFERS.find((o) => o.id === offerId);
   if (!offer) {
     return;
   }
-  const { racks } = this.biz.site,
-    { rack, brings, kit } = offer;
-  if (brings.rack) {
-    bringRack(this.biz, rack);
+  const { site } = this.biz,
+    { brings, kit } = offer,
+    rack = brings.rack ? site.racks.place(offer.rack, null) : rackFor(site, offer);
+  if (!rack) {
+    return;
   }
+  const at = { rack: rack.id };
   for (const kind of brings.gear ?? []) {
-    racks.add({ kind }, { rack });
+    site.racks.add({ kind }, at);
   }
   if (brings.chassis !== undefined) {
-    racks.add({ kind: 'server', machine: this.addServer(brings.chassis).id }, { rack });
+    site.racks.add({ kind: 'server', machine: this.addServer(brings.chassis).id }, at);
   }
   this.inventory.push(...kit.map((spec) => ({ id: `inv${this.nextInvId++}`, spec })));
 }

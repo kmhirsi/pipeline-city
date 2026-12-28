@@ -130,6 +130,13 @@ function askNext(c: Core, ids: readonly number[]): void {
   }
 }
 
+/** One frame: the next PC of the game comes as soon as one that stands is freed (`crowded`), also while the game sends nothing (it is paused, or all its PCs are off). */
+export function nextBeside(c: Core): void {
+  if (c.held.inGame && c.held.others.length > 0 && !c.held.coming) {
+    askNext(c, besideIds(c));
+  }
+}
+
 /** The PCs beside the one in focus follow the game: one that is gone goes, one whose place changed goes there; the lines of the second one come with them. */
 export function followBeside(c: Core): void {
   const { held } = c,

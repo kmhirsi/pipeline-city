@@ -7,6 +7,7 @@ import { CAMPAIGN_POWER_RATE } from '../../features/economy/sim/economy';
 import { LEVELS } from '../../features/economy/sim/levels';
 import { SECOND_PC } from '../../features/economy/sim/machineOffers';
 import { Game } from './game';
+import { placePc } from './site/placeGame';
 
 const LEVEL = 11;
 const START = 1000;
@@ -86,13 +87,15 @@ function run(g: Game): { income: number; reputation: number } {
   return { income: (g.money - from) / (TICKS / 60), reputation };
 }
 
-/** The same player with the second PC, built from its kit with a drive and an OS, and sent Everyday (as the guide says). */
+/** The same player with the second PC, built from its kit with a drive and an OS, and sent Web and Calculation (as the guide says). */
 function withSecondPc(seed: number): Game {
   const g = player(seed);
   g.purchase(SECOND_PC.id);
   const second = must(g.biz.machine(2), 'PC 2');
+  placePc(second, 'bench');
   build(second, [...SECOND_PC.kit, 'ssd1', 'os1']);
-  second.setPort('everyday');
+  second.setPort('web');
+  second.setPort('maths');
   return g;
 }
 

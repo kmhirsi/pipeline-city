@@ -11,7 +11,7 @@ export const REFERENCE_RATE: Record<string, number> = {
   checksum: 1.19608,
   fib: 5.18421,
   reverse: 3.67857,
-  gcd: 6.28125,
+  gcd: 6.38,
   popcount: 10.6349,
   sort: 7.06818,
   matmul: 13.3867,
@@ -58,13 +58,13 @@ export const REFERENCE_RATE: Record<string, number> = {
   npu: 23.5469,
   deep: 22.3228,
   // high-performance
-  'hpc-reduce': 64.303,
-  'hpc-matmul': 96.6413,
+  'hpc-reduce': 62.41,
+  'hpc-matmul': 95.6,
   'hpc-nbody': 125.11,
   'hpc-montecarlo': 98.4265,
-  'hpc-sort': 109.248,
-  'hpc-bfs': 45.6175,
-  'hpc-fft': 69.7355,
+  'hpc-sort': 105.96,
+  'hpc-bfs': 44.17,
+  'hpc-fft': 62.12,
   // the drive test (bytes per second)
   disk: 20_605.2,
 };

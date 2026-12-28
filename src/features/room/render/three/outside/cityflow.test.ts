@@ -46,6 +46,8 @@ function noting(v: OutsideView, drew: () => Drew[]): threeTypes.WebGLRenderer {
     getContext: () => gl,
     getRenderTarget: () => null,
     setRenderTarget: vi.fn<() => void>(),
+    initRenderTarget: vi.fn<() => void>(),
+    properties: { get: () => ({}) },
     clear: vi.fn<() => void>(),
     shadowMap: { autoUpdate: true, needsUpdate: false },
     render: (scene: Scene, cam: threeTypes.Camera) => {

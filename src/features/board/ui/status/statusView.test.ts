@@ -11,14 +11,22 @@ import { badgesShow, keysShow, rackInView, rackMarks, statusView } from './statu
 const step = vi.hoisted(() => ({
   now: null as { value: string | null } | null,
   rack: null as { value: 'here' | 'away' | null } | null,
+  others: null as { value: boolean } | null,
 }));
 vi.mock(import('../viewStepNow'), () => {
   const viewStep = signal<'room' | 'case' | 'board' | 'chip' | null>('room'),
-    rackStep = signal<'here' | 'away' | null>(null);
+    rackStep = signal<'here' | 'away' | null>(null),
+    othersInSight = signal(false);
   step.now = viewStep;
   step.rack = rackStep;
-  return { viewStep, rackStep };
+  step.others = othersInSight;
+  return { viewStep, rackStep, othersInSight };
 });
+const seeOthers = (yes: boolean): void => {
+  if (step.others) {
+    step.others.value = yes;
+  }
+};
 const atRack = (to: 'here' | 'away' | null): void => {
   if (step.rack) {
     step.rack.value = to;
@@ -50,6 +58,18 @@ describe('when the Status overlay shows', () => {
       return statusView.value;
     });
     expect(seen).toStrictEqual(['room', 'case', null, null, null]);
+  });
+
+  it('shows with the PC in focus out of sight while other PCs are in the picture, but not at a rack or close to a board', () => {
+    seeOthers(true);
+    goTo(null);
+    expect(statusView.value).toBe('room');
+    atRack('here');
+    expect(statusView.value).toBeNull();
+    atRack(null);
+    goTo('board');
+    expect(statusView.value).toBeNull();
+    seeOthers(false);
   });
 
   it('marks the parts closer than the room, and goes with the switch and under another overlay', () => {

@@ -125,6 +125,8 @@ export const PchPhase = {
   /** No-OS flow: the ROM looks for a key once, after POST. Halted = the job is done (result written), NoMedia = no key at boot. Both spin until power-off. */
   Halted: 12,
   NoMedia: 13,
+  /** OS mode: the kernel's own part of a run, with no program running: it reads the job from the drive, or keeps its result. */
+  OsLoad: 14,
 } as const;
 
 export * from './memmapOs';
