@@ -7,7 +7,7 @@ type IconId = Parameters<typeof Icon>[0]['name'];
 
 interface HeadProps {
   icon: IconId;
-  title: string;
+  title: ComponentChildren;
   /** One quiet line under the title: what the panel holds now. */
   sub?: ComponentChildren;
   /** The accessible name of the close button, e.g. "Close shop". */

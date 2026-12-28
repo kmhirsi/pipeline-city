@@ -8,7 +8,7 @@ import { booted } from '../boot';
 import { newRoomAside, titleFirst } from '../firstSnapshot';
 import { behindMenu, crash, DEFAULT_SPEED, leaving, played, snapshot, speed, starting } from '../gameSignals';
 import { focusMachine, inView, machinesView, NO_MACHINES, opensAt } from '../machinesView';
-import { autosave, autosaveOffer, loadAutosaveOffer } from '../savedGames';
+import { autosave, autosaveOffer, loadAutosaveOffer, savedElsewhere } from '../savedGames';
 import { link, send } from '../simLink';
 import {
   comeIn,
@@ -140,7 +140,11 @@ export async function loadTitle(): Promise<Snapshot | null> {
 /** Continue. */
 export function continueGame(save: SaveV1): void {
   onceBooted(() => {
-    if (!behindMenu.peek() || crash.peek()) {
+    if (savedElsewhere()) {
+      // (the player went on in another tab: that game goes on here, not the older one behind the menu)
+      loadAutosaveOffer();
+      startSim(autosaveOffer.peek() ?? save);
+    } else if (!behindMenu.peek() || crash.peek()) {
       startSim(save);
     } else if (snapshot.peek()) {
       goOn();

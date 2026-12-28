@@ -339,6 +339,74 @@
   color: var(--k-ink);
 }
 
+/* (a name of the player's own can be long) */
+.machine-switch button {
+  display: block;
+  overflow: hidden;
+  max-width: 6rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The name of a machine, and the field that a click on it gives (features/board/ui/MachineName.tsx): the font is the one of the place. */
+#hud .mn-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: text;
+}
+
+.mn-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mn-name svg {
+  flex: none;
+  opacity: 0;
+}
+
+.mn-name:hover svg,
+.mn-name:focus-visible svg {
+  opacity: 1;
+}
+
+#hud .mn-name:hover {
+  color: var(--k-cyan);
+}
+
+/* (a finger does not hover) */
+@media (hover: none) {
+  .mn-name svg {
+    opacity: 0.7;
+  }
+}
+
+.mn-field {
+  box-sizing: border-box;
+  width: 100%;
+  margin: -0.2rem 0 -0.2rem -0.4rem;
+  padding: 0.12rem 0.34rem;
+  border: 1px solid var(--k-cyan-line);
+  border-radius: 0;
+  outline: 0;
+  background: #0a0e17;
+  color: var(--k-ink);
+  font: inherit;
+  letter-spacing: 0;
+}
+
 /* The way to it on the tag over the PC. */
 .st-hud .st-ports {
   flex: none;

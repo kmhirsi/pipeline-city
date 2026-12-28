@@ -41,9 +41,10 @@ function threadsGoal(s: Player, lack: Lack, where: string): LevelGoal {
     os = lack.os && !has(OS),
     price = (cpu ? (getSpec(CPU)?.price ?? 0) : 0) + (os ? (getOsSpec(OS)?.price ?? 0) : 0),
     parts = [lack.cpu ? 'CPU' : '', lack.os ? 'OS 4' : ''].filter((x) => x !== '').join(' and ');
-  return s.money >= price
-    ? { need: `You can give ${where} 8 threads`, gain: `with ${lack.cpu ? 'a ' : ''}${parts}` }
-    : { need: `8 threads for ${where}`, gain: `${parts}, ${fmtMoney(s.money)} of ${fmtMoney(price)}` };
+  const buy = { at: cpu ? CPU : OS, price, ready: s.money >= price };
+  return buy.ready
+    ? { need: `You can give ${where} 8 threads`, gain: `with ${lack.cpu ? 'a ' : ''}${parts}`, ...buy }
+    : { need: `8 threads for ${where}`, gain: `${parts}, ${fmtMoney(s.money)} of ${fmtMoney(price)}`, ...buy };
 }
 
 /** The next project until the half rack can be bought, or null: a PC with many threads, a second PC, the load balancer between them, then the threads of the other one. */
@@ -64,7 +65,18 @@ export function projectGoal(s: Player, machines: readonly MachineSummary[]): Lev
   }
   const balancer = s.rackNet?.balancer;
   if (balancer?.owned === false) {
-    return { need: 'Share the clients between your PCs', gain: `a load balancer, ${fmtMoney(balancer.price)}` };
+    const { price } = balancer;
+    return {
+      need: 'Share the clients between your PCs',
+      gain: `a load balancer, ${fmtMoney(price)}`,
+      at: 'balancer',
+      price,
+      ready: s.money >= price,
+    };
   }
   return slow === undefined ? null : threadsGoal(s, lackOf(slow), slow.name);
 }
+
+/** What the player saves for now, in any part of the game, or null. At the last level the level bar says it. */
+export const projectOf = (s: Snapshot, machines: readonly MachineSummary[]): LevelGoal | null =>
+  s.level.next === null ? null : (projectGoal(s, machines) ?? goals.pcGoal(s) ?? goals.rackGoal(s));

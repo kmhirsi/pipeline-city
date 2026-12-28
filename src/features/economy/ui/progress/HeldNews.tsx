@@ -1,7 +1,7 @@
 import type { JSX } from 'preact';
 import { HeldLayer } from '@/core/ui/kit/Held';
 import { levelUp } from '@/core/ui/state';
-import { RoomFullModal } from '@/features/site/ui/RoomFull';
+import { RoomFullModal } from '@/features/site/ui/finale/RoomFull';
 import { LevelUpCard } from './LevelUp';
 import { MakerArrives } from '../shop/choice/MakerArrives';
 // oxlint-disable-next-line import/no-unassigned-import -- the message of a second-hand part runs from the start of the game

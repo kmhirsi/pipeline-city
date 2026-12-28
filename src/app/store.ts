@@ -1,9 +1,9 @@
 // The page's store: the signals of the game that runs, and what the player does with a game as a whole (start, save, leave, speed, files). The parts are
 // in modules of their own: the signals (`gameSignals.ts`), the worker (`simRun.ts`), the commands (`commands.ts`), the saves (`savedGames.ts`).
-import type { Speed } from '../worker/protocol';
+import type { SaveV1, Speed } from '../worker/protocol';
 import { lastRunSpeed, saving, speed } from './gameSignals';
 import { link, send } from './simLink';
-import { autosave, keepAutosaveAsPrevious } from './savedGames';
+import { autosave, keepAutosaveAsPrevious, savesHere } from './savedGames';
 import { downloadSave, readSaveFile } from './saveFiles';
 import { lastError, SAY } from './say';
 import { requestSave, startSim } from './simRun';
@@ -23,17 +23,20 @@ export {
   starting,
 } from './gameSignals';
 export { continueGame, leaveSim } from './menu/titleGame';
-export { saveHooks, startSim } from './simRun';
+export { saveHooks, saveWhenHidden, startSim } from './simRun';
 export { online, setOnline, watchConnection } from './online';
 export {
   autosaveAt,
   autosaveOffer,
+  damagedSave,
   loadAutosaveOffer,
   loadPreviousOffer,
   previousAt,
   previousOffer,
+  tellDamaged,
+  watchTabs,
 } from './savedGames';
-export { exportCrash, exportCrashSave, readSaveFile } from './saveFiles';
+export { exportCrash, exportCrashSave, exportDamaged, readSaveFile } from './saveFiles';
 export { lastError } from './say';
 export { toggleZoomSlow, zoomSlowdown, zoomSlowOn } from './zoomSlow';
 export {
@@ -81,6 +84,7 @@ export {
 /** Save the game now, as the autosave does every 10 s (the menu's "Save now"); `done` runs once it is written. */
 export function saveNow(done?: () => void): void {
   saving.value = true;
+  savesHere();
   requestSave((save) => {
     autosave(save);
     saving.value = false;
@@ -92,6 +96,14 @@ export function saveNow(done?: () => void): void {
 export function startNewGame(opts: simRunTypes.NewGameOpts = {}): void {
   keepAutosaveAsPrevious();
   startSim(null, opts);
+}
+
+/** Another saved game takes the place of the one in the autosave, which becomes the previous save. The new one is written at once: it is never only in memory. */
+export function loadGame(save: SaveV1): void {
+  keepAutosaveAsPrevious();
+  savesHere();
+  autosave(save);
+  startSim(save);
 }
 
 export function setSpeed(s: Speed): void {

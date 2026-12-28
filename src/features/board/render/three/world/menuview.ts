@@ -41,7 +41,7 @@ export function sweep(v: OrbitView): void {
   t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
 }
 
-const slowEnds = (k: number): number => k * k * k * (k * (k * 6 - 15) + 10);
+export const slowEnds = (k: number): number => k * k * k * (k * (k * 6 - 15) + 10);
 
 /** Has the view another way to go now: the player's hand has it, or another flight has started? (The overview fits itself to the HUD that comes in: the same way.) */
 const taken = ({ goal, flying, atOverview, menu }: Scope['cam']): boolean =>
@@ -60,14 +60,18 @@ export function sweepStep({ cam }: Scope, dt: number): OrbitView | null {
     from = null;
     return goal;
   }
-  const k = slowEnds(t),
-    mix = (a: number, b: number): number => a + (b - a) * k,
-    a = eyeOf(from),
-    b = eyeOf(goal),
-    fov = mix(from.fov, goal.fov),
-    yaw = mix(from.yaw, goal.yaw),
-    pitch = mix(from.pitch, goal.pitch),
-    dist = mix(distanceOf(from), distanceOf(goal)),
+  return between(from, goal, slowEnds(t));
+}
+
+/** The view a part `k` of the way from one to the other: the eye goes straight, and turns as it goes. */
+export function between(one: OrbitView, two: OrbitView, k: number): OrbitView {
+  const mix = (p: number, q: number): number => p + (q - p) * k,
+    a = eyeOf(one),
+    b = eyeOf(two),
+    fov = mix(one.fov, two.fov),
+    yaw = mix(one.yaw, two.yaw),
+    pitch = mix(one.pitch, two.pitch),
+    dist = mix(distanceOf(one), distanceOf(two)),
     c = Math.cos(pitch);
   return {
     x: mix(a.x, b.x) - dist * Math.sin(yaw) * c,

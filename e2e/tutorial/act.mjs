@@ -86,7 +86,7 @@ async function fitAny(pl, s) {
 
 /** @type {Act} bootOs, linkUp: power the machine on */
 async function powerOn(pl, s) {
-  await (s.powered ? idle(pl) : pl.clickAnchor('power'));
+  await (s.powered ? idle(pl) : pl.boot());
 }
 
 /** @type {Act} placeRouter */
@@ -100,7 +100,7 @@ async function placeRouter(pl, s) {
 /** @type {Act} reachLevel4: the client base grows by delivering, with the OS the keys stay in: plug the next one */
 async function reachLevel4(pl, s) {
   if (!s.powered) {
-    await pl.clickAnchor('power');
+    await pl.boot();
   } else if (!(await pl.serve(s))) {
     await idle(pl);
   }

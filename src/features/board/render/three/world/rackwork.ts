@@ -1,6 +1,7 @@
 /* oxlint-disable import/max-dependencies -- what the racks show joins the overlays, the machines, the power and the network */
 // What the racks show of the game's machines (docs/render/rack.md "In the game"): each server its state, the gear its power and its links, and for the overlays what
 // they say of each rack. `racks.ts` asks for it on the beat of the lights.
+import { finale } from '@/app/finale';
 import { airflowLens, networkLens, performanceLens, powerLens } from '@/app/hover';
 import { statusOverlay } from '@/app/statusOverlay';
 import { snapshot } from '@/app/store';
@@ -20,6 +21,9 @@ import { withParts } from './serverparts';
 
 /** The overlay that is on, for the racks; the Status overlay waits while another one is. */
 export function lensMode(): LensMode | null {
+  if (finale.peek() !== null) {
+    return null; // (the ending shows the room alone)
+  }
   if (powerLens.peek()) {
     return 'power';
   } else if (airflowLens.peek()) {

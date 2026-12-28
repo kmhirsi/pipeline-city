@@ -1,6 +1,8 @@
-import { autosaveAt, continueGame, previousAt, startSim } from '@/app/store';
+import { autosaveAt, continueGame, damagedSave, exportDamaged, loadGame, previousAt } from '@/app/store';
+import { buildMarks } from '@/features/board/ui/heldMarks';
 import { savedBuilds } from '@/features/board/ui/savedbuilds';
 import { galleryGroups } from '@/features/economy/ui/shop/shopdata';
+import { CHALLENGES } from '@/features/sandbox/sim/challenges';
 import { saveSummary } from '../logic';
 import { openNewGame } from './newGameState';
 import { buildOpen, galleryOpen, openSettings } from '../state';
@@ -25,6 +27,9 @@ interface MenuRow {
 /** SPEC §5.1 meta of Build my PC: "no saved builds", "1 saved build" or "3 saved builds". */
 const buildsText = (n: number) => (n === 0 ? 'no saved builds' : `${n} saved build${n === 1 ? '' : 's'}`);
 
+/** The marks of the build challenges, once the player has one. */
+const marksText = (n: number) => (n === 0 ? '' : `, ${n} of ${CHALLENGES.length} challenges`);
+
 /** SPEC §5.1 meta of Gallery: the live count of parts in the Gallery list ("75 parts"). The list does not change while the page runs, so it is counted once. */
 let galleryCount: number | null = null;
 const partsText = () => {
@@ -32,7 +37,7 @@ const partsText = () => {
   return `${galleryCount} part${galleryCount === 1 ? '' : 's'}`;
 };
 
-type Offer = NonNullable<Parameters<typeof startSim>[0]>;
+type Offer = Parameters<typeof loadGame>[0];
 
 /** Continue, the hero row of a menu with a save. */
 const continueRow = (offer: Offer): MenuRow => ({
@@ -46,23 +51,26 @@ const continueRow = (offer: Offer): MenuRow => ({
   },
 });
 
-/** The game that New game replaced. */
+/** The game that another one took the place of. The two change places. */
 const previousRow = (save: Offer): MenuRow => ({
   key: 'previous',
   label: 'Previous save',
   meta: saveSummary(save, previousAt.value, Date.now()),
   starts: true,
   run: () => {
-    startSim(save);
+    loadGame(save);
   },
 });
+
+/** A save that this version cannot open. */
+const DAMAGED: MenuRow = { key: 'damaged', label: 'Damaged save', meta: 'keep it as a file', run: exportDamaged };
 
 /** The two stages that need the 3D world: they say so while it loads. */
 const stageRows = (ready: boolean): MenuRow[] => [
   {
     key: 'build',
     label: 'Build my PC',
-    meta: ready ? buildsText(savedBuilds().length) : 'after loading',
+    meta: ready ? buildsText(savedBuilds().length) + marksText(buildMarks.value.size) : 'after loading',
     disabled: !ready,
     run: () => {
       buildOpen.value = true;
@@ -96,6 +104,7 @@ export function menuRows(offer: Offer | null, previous: Offer | null, ready: boo
     },
     ...stageRows(ready),
     ...(previous ? [previousRow(previous)] : []),
+    ...(damagedSave.value === null ? [] : [DAMAGED]),
     { key: 'load', label: 'Load file', meta: 'a save from your disk' },
     {
       key: 'settings',

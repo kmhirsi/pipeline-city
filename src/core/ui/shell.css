@@ -765,6 +765,58 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   pointer-events: auto;
 }
 
+/* The next step: one quiet line that hangs under the level, with its reason. A press leads to the place where it is done. */
+.next-line {
+  --bl: var(--k-cut-sm);
+  --br: var(--k-cut-sm);
+
+  display: flex;
+  align-items: center;
+  gap: 0.617rem;
+  max-width: 100%;
+  min-height: 1.975rem;
+  padding: 0.247rem 0.864rem;
+  font: 400 0.864rem/1.3 var(--f-sans);
+  color: var(--k-ink-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.next-line b {
+  flex: none;
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.next-line > .hs-lab {
+  color: var(--k-cyan);
+}
+
+.next-line > .nl-why {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.next-line > .nl-go {
+  flex: none;
+  color: var(--k-ink-3);
+}
+
+.next-line:hover > .nl-go,
+.next-line:focus-visible > .nl-go {
+  color: var(--k-cyan);
+}
+
+.next-line.bad > .hs-lab {
+  color: var(--c-bad);
+}
+
+/* (a window that is open is where the player acts now; in a small window the open shelf and a card have that room) */
+#hud:has(.k-win-back) .next-line {
+  display: none;
+}
+
 /* A short message: an icon, a bold word, a plain sentence and (some) one action. */
 .k-toast {
   --bl: var(--k-cut-sm);
@@ -3641,6 +3693,15 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 
   .view-step {
     padding: 0 1.111rem 0 1.235rem;
+  }
+
+  #hud:has(.inv:not(.away)) .next-line {
+    display: none;
+  }
+
+  /* (five steps would lie over the dock: with a rack only the step the camera is at has its word) */
+  .view-steps.five .view-step:not(.on) .view-lab {
+    display: none;
   }
 }
 

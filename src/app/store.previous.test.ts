@@ -103,7 +103,7 @@ describe('Previous save: the backup of the autosave New game replaces', () => {
   it('no backup is made when there is no autosave to replace', () => {
     startNewGame(); // New game with nothing saved
 
-    expect(store.size).toBe(0);
+    expect([...store.keys()]).toStrictEqual(['pipeline-city.tab']); // (which tab saves, and no save)
     expect(FakeWorker.made).toHaveLength(1); // the game still starts
   });
 
