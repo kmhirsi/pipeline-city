@@ -4,7 +4,6 @@
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import { HOT_ROOM_C } from '@/features/site/sim/climate';
 import { airToBuy } from '@/features/site/ui/airModel';
-import { fmtWatts } from '../leveluiGoal';
 import type * as steps from './nextStep';
 
 type Step = steps.NextStep;
@@ -35,8 +34,10 @@ const forSale = ({ purchases }: Snapshot, ids: readonly string[]): Snapshot['pur
   )[0];
 
 /** What makes the room take more: the machines that are off, then a circuit, a server or a rack to buy, then cards. */
-function moreWatts(s: Snapshot, machines: readonly MachineSummary[], why: string): Step {
-  const short = s.site.power.short?.[SERVER],
+function moreWatts(s: Snapshot, machines: readonly MachineSummary[]): Step {
+  // (how many watts of how many is in the level bar, right above the line)
+  const why = 'to fill the room',
+    short = s.site.power.short?.[SERVER],
     off = machines.filter((m) => !m.powered),
     [first] = off,
     offer = forSale(s, [WALL, SERVER, 'rack2']);
@@ -69,10 +70,7 @@ export function roomStep(s: Snapshot, machines: readonly MachineSummary[]): Step
     return null;
   }
   const more = full.at === null && full.meanW < full.goalW;
-  return (
-    cool(s) ??
-    (more ? moreWatts(s, machines, `the room takes ${fmtWatts(full.meanW)} of ${fmtWatts(full.goalW)}`) : null)
-  );
+  return cool(s) ?? (more ? moreWatts(s, machines) : null);
 }
 
 /** The room is the limit once it is full: a faster processor is no step any more. */

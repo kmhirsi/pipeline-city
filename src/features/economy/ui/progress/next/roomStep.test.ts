@@ -41,7 +41,7 @@ describe('the way to the full room', () => {
       wall = offer('circuit20');
     expect(roomStep(top([server, rack, wall]), on)).toMatchObject({
       need: 'Get the wall circuit',
-      why: 'the room takes 1,800 W of 3,000 W',
+      why: 'to fill the room',
       go: { to: 'shop', part: 'circuit20' },
     });
     expect(roomStep(top([server, rack]), on)?.need).toBe('Get one more server');
