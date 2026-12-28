@@ -162,14 +162,16 @@ The window is `ui/whole/SellWindow.tsx`. It opens from the foot of the Machine d
 
 ### A copy of a machine
 
-The message `copyMachine` buys and builds one more machine like the one that it names (`sim/copyMachine.ts`). `planCopy` (`sim/copyPlan.ts`, pure) says what it takes, and the sim and the page both read it, so the price on the screen is the price that is paid.
+The message `copyMachine` buys and builds one more machine like the one that it names, and starts it (`sim/oneMore.ts`, on `sim/copyMachine.ts`). `planCopy` (`sim/copyPlan.ts`, pure) says what it takes, and the sim and the page both read it, so the price on the screen is the price that is paid.
 
 - **What it buys**: the bare machine from the shop (a new PC, which goes to the first free place that takes its case, or the server with the same chassis; never a rack), then each part that does not come with it and does not lie in Parts. It uses the commands of the player: `purchase`, `install`, `connectCable`, `installOs`. There is no fee and no discount.
 - **What it copies**: the case, the board, each part in the same slot, the drive sets and spare bays, the OS on the same drive with its spool settings, the clocks and the cables. It copies no data, no wear and no port of the router.
 - **When not**: no place or no such machine for sale, then a level lock, then too little money, in this order. Nothing is bought in part.
-- **After it**: the copy is off and in view. What its kit has too much stays in Parts. A name of the player's own counts on ("Web box 2").
+- **After it**: the copy is in view and works. It stays off when its case has no place in the room or its circuit is full; the news says why. What its kit has too much stays in Parts. A name of the player's own counts on ("Web box 2").
+- **Its clients**: with a load balancer it joins each group of the original. Without one the player decides: the news has a way to the port table. When the router has no free jack for it, the news sells the small switch first (`ui/whole/dealWords.ts`).
+- **Undo**: the copy goes back with all that it brought, and the parts that it took from Parts lie there again (`sim/watchBuy.ts`). A bare PC, server or rack from the shop goes back in the same way. Not once the player has changed its parts.
 
-The window is `ui/copy/CopyWindow.tsx`. The foot of the Machine drawer opens it once the machine in view starts and the shop sells one more of its kind at this level (`canCopy`).
+"One more $..." in the foot of the Machine drawer buys it with one press, and the drawer stays for the next one (`ui/copy/CopyFootButton.tsx`). It shows once the machine in view starts and the shop sells one more of its kind at this level (`canCopy`). The small button beside it opens the window with the parts (`ui/copy/CopyWindow.tsx`).
 
 ## The power bill
 

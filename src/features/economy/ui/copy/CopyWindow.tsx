@@ -36,7 +36,7 @@ function Price({ plan: { offer, total, why } }: { plan: Plan }): JSX.Element {
           close();
         }}
       >
-        Buy and build it
+        Buy, build and start it
       </button>
       {why !== null && (
         <p class="cw-why">
@@ -71,7 +71,7 @@ export function CopyWindow(): JSX.Element | null {
       <SmallWindow
         icon="copy"
         title={copyTitle.value}
-        sub="The same parts in the same places, with its cables and its OS. It comes switched off."
+        sub="The same parts, cables and OS. It goes to a free place and starts."
         close={close}
       >
         <Price plan={plan} />

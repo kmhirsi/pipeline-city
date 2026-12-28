@@ -2,10 +2,10 @@
 import type { Game } from '@/worker/game/game';
 import type { RackId } from '@/worker/game/site/racks';
 import type { Result } from '@/worker/game/types';
-import { copyMachine } from './copyMachine';
+import { oneMore } from './oneMore';
 import { sellMachine, sellRack } from './whole';
 
-export const copyWhole = (g: Game): Result => copyMachine(g);
+export const copyWhole = (g: Game): Result => oneMore(g);
 
 /** The rack that it names, or the machine itself. */
 export const sellWhole = (g: Game, { rack, keep }: { rack?: RackId | undefined; keep: boolean }): Result =>

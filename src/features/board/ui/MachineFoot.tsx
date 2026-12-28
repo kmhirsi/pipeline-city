@@ -16,6 +16,8 @@ const shut = (): void => {
 export function MachineFoot({ os }: { os: boolean }): JSX.Element | null {
   return os || hasPortTable() || canCopy.value ? (
     <footer class="k-foot">
+      <CopyFootButton before={shut} />
+      <SellFootButton before={shut} />
       {os && (
         <button
           type="button"
@@ -27,13 +29,11 @@ export function MachineFoot({ os }: { os: boolean }): JSX.Element | null {
           onClick={toggleOs}
         >
           <Icon name="screen" size={15} />
-          OS window
+          OS
         </button>
       )}
       <PortsFootButton before={shut} />
-      <CopyFootButton before={shut} />
       <MoveFootButton before={shut} />
-      <SellFootButton before={shut} />
     </footer>
   ) : null;
 }

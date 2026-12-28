@@ -1336,6 +1336,10 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   padding-block: 0.6rem;
 }
 
+.k-drawer .k-foot .k-btn {
+  padding-inline: 0.8rem;
+}
+
 /* A drawer: a panel on the right edge, between the clock and the overlays. The board stays in view beside it. */
 .k-drawer {
   --tl: var(--k-cut);

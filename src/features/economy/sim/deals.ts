@@ -17,6 +17,8 @@ export interface Deal {
   items: InvItem[];
   /** A whole PC, server or rack: how it goes back, and whether it still can. */
   whole?: { back: () => void; open?: () => boolean };
+  /** Why the machine that was bought could not start. */
+  off?: string;
   /** Tells this deal from the one before it. */
   seq: number;
   tick: number;
@@ -108,6 +110,7 @@ export function dealSnap(this: Game): NewsSnap {
             money: deal.money,
             seq: deal.seq,
             ...(deal.whole ? { whole: true, kept: deal.kind === 'sell' ? deal.items.length : 0 } : {}),
+            ...(deal.off === undefined ? {} : { off: deal.off }),
           },
         }),
     ...(lying.length === 0 ? {} : { cameOut: lying }),
