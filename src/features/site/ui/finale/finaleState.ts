@@ -34,7 +34,7 @@ export function showCard(): void {
   }
 }
 
-export function startFinale(): void {
+function startFinale(): void {
   markEnded();
   finale.value = 'show';
   playCue('level_up');
