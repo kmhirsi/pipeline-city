@@ -56,6 +56,8 @@ export function otherPlace(tag: place.Rect, size: Size, room: Room & { index: nu
 export interface Clear {
   tag: place.Rect | null;
   monitor: place.Rect | null;
+  /** The guide's card in the corner of the screen. */
+  card?: place.Rect | null;
 }
 
 const covers = (p: Point, size: Size, thing: place.Rect | null): boolean =>
@@ -63,10 +65,10 @@ const covers = (p: Point, size: Size, thing: place.Rect | null): boolean =>
 
 /**
  * The warnings: left of the case under the tag's height, or right of it when the left has no room. Where the left spot would cover the
- * monitor's picture: above the tag, and with no room there over the case. Null: no place.
+ * monitor's picture or the guide's card, and the right has no room: above the tag, and with no room there over the case. Null: no place.
  */
 export function warningsPlace(pc: place.Rect, size: Size, room: Room & Clear): Point | null {
-  const { free, gap, tag, monitor } = room,
+  const { free, gap, tag, monitor, card = null } = room,
     y = clamp(pc.y + gap, free.y, free.y + free.h - size.h),
     left = { x: pc.x - gap - size.w, y },
     right = { x: pc.x + pc.w + gap, y },
@@ -74,7 +76,7 @@ export function warningsPlace(pc: place.Rect, size: Size, room: Room & Clear): P
   if (size.h > free.h) {
     return null;
   }
-  if (hasLeft && !covers(left, size, monitor)) {
+  if (hasLeft && !covers(left, size, monitor) && !covers(left, size, card)) {
     return left;
   }
   if (right.x + size.w <= free.x + free.w) {

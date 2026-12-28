@@ -66,7 +66,7 @@ export function PcWarnings({ warnings, anchor, near }: PcWarningsProps): JSX.Ele
         // (the case view is about the PC: there the warnings may stand over the monitor, as they always show)
         monitor = near ? null : follow.shownRect('monitor'),
         hangs = anchor.startsWith('rack.') ? hangPlace(tag, size, room) : null,
-        to = hangs ?? (at ? warningsPlace(at, size, { ...room, tag, monitor }) : null);
+        to = hangs ?? (at ? warningsPlace(at, size, { ...room, tag, monitor, card: follow.guideBox() }) : null);
       if (to && at) {
         // (the tip opens away from the case, or under its line when the screen ends there or the box is over the case: beside it is the monitor)
         const right = to.x >= at.x + at.w,

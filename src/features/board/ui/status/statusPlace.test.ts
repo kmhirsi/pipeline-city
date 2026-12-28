@@ -54,6 +54,14 @@ describe('where the Status overlay stands', () => {
     expect(overlaps({ x: 1103, y: 108, ...few }, tag)).toBe(false);
   });
 
+  it('keeps the warnings off the guide’s card: right of the case', () => {
+    const size = { w: 316, h: 46 },
+      near = { x: 577, y: 100, w: 440, h: 360 },
+      card = { x: 0, y: 90, w: 375, h: 206 },
+      at = warningsPlace(near, size, { ...room, tag: null, monitor: null, card });
+    expect(at).toStrictEqual({ x: near.x + near.w + room.gap, y: 112 });
+  });
+
   it('puts the pill right of the heap, and left of it at the edge', () => {
     expect(pillPlace(heap, { w: 66, h: 30 }, room)).toStrictEqual({ x: 1167, y: 641 });
     expect(pillPlace({ ...heap, x: 1490 }, { w: 66, h: 30 }, room)?.x).toBe(1412);
