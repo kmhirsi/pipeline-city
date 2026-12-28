@@ -69,7 +69,7 @@ Money and the real hardware rules (slots, PSU watts, cooling, VRM, RAM minimum, 
 ## The score: CLIENT BASE
 
 ```text
-points(job)  = clamp(reputation at delivery, 0.5, 2.0)            (x 3 for `hpc`, from level 14: its client is a firm)
+points(job)  = clamp(reputation at delivery, 0.5, 2.0)            (x 2 for `gpu` and `npu`: a studio; x 3 for `hpc`: a firm)
 clientBase   = sum of points(job) over every job delivered, lifetime
 level        = the highest n with clientBase >= threshold[n]      (thresholds below)
 ```
