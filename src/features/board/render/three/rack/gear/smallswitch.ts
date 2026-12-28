@@ -20,8 +20,8 @@ const OPEN = { x: [-48.4, 64.5], y: [2.6, 13.8] } as const,
   POWER = { x: 71.8, y: 8.2 } as const,
   /** The vents in its two wide sides: two rows of slots. */
   VENTS = { x: Array.from({ length: 12 }, (_, k) => -44 + k * 8), z: [-30, -56] } as const,
-  /** Over each port: how high its number is, and its two lights, which stand on both sides of the lead that goes up there. */
-  MARKS = { number: 16.6, light: 20.9, aside: 4.7 } as const,
+  /** How high the number of a port is, and its two lights. They are over the jack and under it: from each side the plug in the jack hides one of the rows. */
+  MARKS = { number: 16.6, lights: [20.9, 1.25], aside: 4.7 } as const,
   /** How bright its lights are: a brighter green or amber reads as white in the light of the room. */
   LIT = 0.2;
 /** How fine its leads are. */
@@ -86,6 +86,10 @@ function print(): threeTypes.Object3D[] {
   ];
 }
 
+/** How many lights a row has, and the number of the power light. */
+const ROW = SMALL_PORTS.length * 2,
+  POWER_LIGHT = MARKS.lights.length * ROW;
+
 /** The boot of its power cord, at its rear. */
 function boot(): Group {
   const g = new Group(),
@@ -97,10 +101,12 @@ function boot(): Group {
   return g;
 }
 
-/** For each port its link light and its traffic light over it (a plug hides the windows of the jack itself); then the power light. */
+/** For each row, for each port: its link light and its traffic light (a plug hides the windows of the jack itself). Then the power light. */
 const spots = (): lampsTypes.LampSpot[] => [
-  ...SMALL_PORTS.flatMap((p) =>
-    [-1, 1].map((side) => ({ x: smallPort(p)[0] + side * MARKS.aside, y: MARKS.light, z: 0.15, w: 2.4, h: 1.6 })),
+  ...MARKS.lights.flatMap((y) =>
+    SMALL_PORTS.flatMap((p) =>
+      [-1, 1].map((side) => ({ x: smallPort(p)[0] + side * MARKS.aside, y, z: 0.15, w: 2.4, h: 1.6 })),
+    ),
   ),
   { ...POWER, z: 0.15, w: 3, h: 3 },
 ];
@@ -145,10 +151,12 @@ export class SmallSwitch {
     for (const p of SMALL_PORTS) {
       const { up, busy } = ports[p] ?? { up: false, busy: 0 },
         lit = on && up;
-      this.lamps.set(p * 2, LAMP.green, lit ? LIT : 0);
-      this.lamps.set(p * 2 + 1, LAMP.amber, lit && busy > 0 && blinks(beat, p, busy) ? LIT : 0);
+      for (const first of [p * 2, ROW + p * 2]) {
+        this.lamps.set(first, LAMP.green, lit ? LIT : 0);
+        this.lamps.set(first + 1, LAMP.amber, lit && busy > 0 && blinks(beat, p, busy) ? LIT : 0);
+      }
     }
-    this.lamps.set(SMALL_PORTS.length * 2, LAMP.green, on ? LIT : 0);
+    this.lamps.set(POWER_LIGHT, LAMP.green, on ? LIT : 0);
   }
 
   dispose(): void {

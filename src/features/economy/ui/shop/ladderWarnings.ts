@@ -1,5 +1,6 @@
 // Warnings on the rungs of a ladder: what the rest of the machine lacks for each tier on offer.
 
+import { ONE_DRIVE_OS } from '@/features/board/sim/alerts/facts';
 import { getSpec } from '@/features/board/sim/specs';
 import { getOsSpec } from '@/features/os/sim';
 import type { Snapshot } from '@/worker/game/game';
@@ -50,6 +51,18 @@ function warnOsRam(s: Snapshot, out: LadderStep[]): void {
   }
 }
 
+/** A second drive beside an OS that uses only its own: it would stay empty. */
+function warnDrive({ os, devices }: Snapshot, out: LadderStep[]): void {
+  if (os?.tier !== ONE_DRIVE_OS || !devices.some((d) => d.kind === 'storage')) {
+    return;
+  }
+  for (const r of out) {
+    if (r.state !== 'installed') {
+      r.warn = `${os.name} uses only the drive it is on. This one stays empty until you have Paged OS 2.0.`;
+    }
+  }
+}
+
 /** The network parts: what the rest of the chain still lacks (an OS, 64K of RAM, a jack), and the words for owned and applied rungs. */
 function warnNet(s: Snapshot, kind: 'router' | 'isp' | 'nic', out: LadderStep[]): void {
   const note = hardwareWarn(s, kind) ?? undefined;
@@ -74,6 +87,9 @@ export function warnRungs(s: Snapshot, kind: PickerKind, out: LadderStep[]): voi
   }
   if (kind === 'os') {
     warnOsRam(s, out);
+  }
+  if (kind === 'storage') {
+    warnDrive(s, out);
   }
   if (kind === 'router' || kind === 'isp' || kind === 'nic') {
     warnNet(s, kind, out);

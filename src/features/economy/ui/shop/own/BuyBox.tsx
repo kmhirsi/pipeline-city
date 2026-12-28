@@ -128,7 +128,11 @@ export function BuyBox({ s, specId }: { s: Snapshot; specId: string }): JSX.Elem
       <p class="bb-own">{words === '' ? 'You have none' : words}</p>
       <FitLine s={s} spare={spare} />
       {isSold && offer.kind !== 'isp' && <HowMany open={open} name={offer.name} />}
-      {isSold ? <BuyLine s={s} offer={offer} main={spare.length === 0} /> : <Closed s={s} offer={offer} />}
+      {isSold ? (
+        <BuyLine s={s} offer={offer} main={spare.length === 0} />
+      ) : (
+        <Closed s={s} offer={offer} isPlan={fitted > 0 && specId.startsWith('isp')} />
+      )}
     </section>
   );
 }

@@ -4,7 +4,9 @@
 // snapshot, clocks, and the sandbox's maximum rig. Every export is a `Game` method (see game.ts).
 
 import { getSpec, hotSwap, isServer } from '..';
+import { fansOut } from '../alerts/setup';
 import { getRouterSpec } from '@/features/network/sim';
+import { JobState, OS_HEADER, OS_HEADER_BASE } from '@/core/sim/memmap';
 import type { Game } from '@/worker/game/game';
 import type { Result } from '@/worker/game/types';
 
@@ -58,8 +60,29 @@ export interface FitPart {
   slotId?: string | undefined;
 }
 
+/** Runs `fit` and plugs the cable of each fan that it brought: a button has no hand to do it. In the first build the player plugs them. */
+function plugFans<T>(g: Game, fit: () => T): T {
+  const loose = (): string[] => fansOut(g.board, g.cables).map((c) => c.id),
+    was = new Set(loose()),
+    done = fit();
+  for (const id of g.progress.poweredOn ? loose() : []) {
+    if (!was.has(id)) {
+      g.connectCable(id);
+    }
+  }
+  return done;
+}
+
 /** Fits several parts as one act of the player: a machine that is on and idle is switched off and on once, not once for each part. Gives the first reason that kept a part out. */
 export function fitParts(this: Game, parts: readonly FitPart[]): Result {
+  const done = plugFans(this, () => fitAll.call(this, parts));
+  for (const p of this.pendingSwaps) {
+    p.plug = p.plug === true || parts.some((x) => x.invId === p.invId);
+  }
+  return done;
+}
+
+function fitAll(this: Game, parts: readonly FitPart[]): Result {
   const specOf = (invId: string): string => this.inventory.find((i) => i.id === invId)?.spec ?? '',
     together = this.powered && !this.jobInFlight() && !parts.some((p) => this.fitsLive(specOf(p.invId)));
   if (together && parts.length > 1) {
@@ -84,6 +107,9 @@ export function cancelSwap(this: Game, invId?: string): Result<{ cancelled: numb
   if (!cancelled) {
     return { ok: false, reason: 'no queued install to cancel' };
   }
+  if (this.pendingSwaps.length === 0) {
+    holdKernel(this, false);
+  }
   this.note('install', cancelled === 1 ? 'queued install cancelled' : `${cancelled} queued installs cancelled`);
   return { ok: true, cancelled };
 }
@@ -94,6 +120,25 @@ export function jobInFlight(this: Game): boolean {
     return true;
   }
   return this.plugged !== null && !this.plugged.done;
+}
+
+/** The states of a job that a power-off would make the kernel do again. A job that waits is on the drive or on its key: the next boot reads it back. */
+const WORK_AT_RISK: ReadonlySet<number> = new Set([JobState.Running, JobState.Result, JobState.Sending]);
+
+/** While a part waits, the kernel starts no job: it reads its program slots from the boot header at each start. With clients online its queue is never empty, so the part would wait for ever. */
+function holdKernel(g: Game, hold: boolean): void {
+  if (g.os && g.powered && g.pch.osMode && !g.postError) {
+    const slots = hold ? 0 : g.osProgramSlots(g.os.spec);
+    g.machine.bus.store32(OS_HEADER_BASE + 4 * OS_HEADER.PROGRAM_SLOTS, slots);
+  }
+}
+
+/** Must a part that waits go on waiting: for a job at work, or for a write that a power-off would tear? */
+function swapMustWait(g: Game): boolean {
+  if (!g.os) {
+    return g.jobInFlight();
+  }
+  return g.kernelJobs().some((j) => WORK_AT_RISK.has(j.state)) || g.ports.some((p) => p.writing());
 }
 
 /** Power off (paying a finished key first), install, and power back on when it was on. */
@@ -149,7 +194,11 @@ export function swapMany(
 }
 
 export function applyPendingSwap(this: Game): void {
-  if (this.pendingSwaps.length === 0 || this.jobInFlight()) {
+  if (this.pendingSwaps.length === 0) {
+    return;
+  }
+  if (swapMustWait(this)) {
+    holdKernel(this, true);
     return;
   }
   const queue = this.pendingSwaps;
@@ -166,7 +215,8 @@ export function applyPendingSwap(this: Game): void {
   if (items.length === 0) {
     return;
   }
-  const r = this.swapMany(items);
+  const fit = (): Result => this.swapMany(items),
+    r = queue.some((p) => p.plug === true) ? plugFans(this, fit) : fit();
   if (!r.ok) {
     this.note('fault', r.reason);
   }

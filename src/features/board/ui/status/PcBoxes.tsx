@@ -24,7 +24,7 @@ interface PcBoxesProps {
 
 /**
  * The machine's tag and warnings. The warnings unfold in the case view (not on a phone: they would lie over the case and its marks), or with a click on the
- * count; the next view starts over.
+ * count; the next view starts over. In the first build they stay folded: the guide's card says what comes next, and they would lie behind it.
  */
 export function PcBoxes({ s, alerts, anchor, near, note }: PcBoxesProps): JSX.Element {
   const [asked, setAsked] = useState<boolean | null>(null),
@@ -34,7 +34,7 @@ export function PcBoxes({ s, alerts, anchor, near, note }: PcBoxesProps): JSX.El
   }, [near]);
   const pc = pcStatus(s, { id: inView.value, name: nameInView.value }, alerts),
     // (a rack fills its view: over it they unfold on a click only)
-    open = (asked ?? (near && !phone && rackInView.value === null)) && pc.warnings.length > 0;
+    open = (asked ?? (near && !phone && s.progress.poweredOn && rackInView.value === null)) && pc.warnings.length > 0;
   return (
     <>
       <PcTag

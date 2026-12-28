@@ -27,6 +27,10 @@ function must<T>(value: T): NonNullable<T> {
   return value;
 }
 
+/** The entries of the small switch in a shop with these offers. */
+const switchesShown = (purchases: Snapshot['purchases']) =>
+  shopFor(snap({ purchases })).flatMap((section) => section.items.filter((item) => item.specId === 'switch8'));
+
 describe('the shop', () => {
   it('lists every category that has items, in build order, each with an icon and a label', () => {
     const sections = shopFor(snap());
@@ -51,6 +55,13 @@ describe('the shop', () => {
     expect(must(firstAt(10, [offer]).items[0])).toMatchObject({ specId: 'pc2', name: 'Second PC', state: 'poor' });
     expect(priceOf('pc2')).toBe(50_000);
     expect(firstAt(10, []).kind).toBe('case');
+  });
+
+  it('shows the small switch as soon as a PC waits for it, with its level', () => {
+    const offer = { id: 'switch8', name: 'Small switch', kind: 'room' as const, price: 6000, affordable: false };
+    expect(switchesShown([])).toHaveLength(0);
+    expect(switchesShown([{ ...offer, locked: { level: 13, name: 'Data District' } }])).toHaveLength(1);
+    expect(switchesShown([offer])).toHaveLength(1);
   });
 
   it('every kind the shelf can hold has its own icon', () => {
