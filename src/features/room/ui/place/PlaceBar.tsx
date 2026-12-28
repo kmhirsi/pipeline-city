@@ -55,7 +55,7 @@ function Line({ choices }: { choices: readonly choice.Choice[] }): JSX.Element {
   }
   return c.why === null ? (
     <p class="spot-line">
-      <b>{c.name}</b> {c.power} <span class="mute">{c.notes}</span>
+      <b>{c.name}</b> {c.power}. <span class="mute">{c.notes}</span>
     </p>
   ) : (
     <p class="spot-line bad">

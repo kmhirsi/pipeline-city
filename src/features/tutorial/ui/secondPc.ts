@@ -28,7 +28,7 @@ interface Card {
 const CARDS: Record<PcStepId, Card> = {
   pc2place: {
     title: 'Put it in the room',
-    text: 'Your new PC waits in Parts, and does nothing there. Choose a place for it: the free ones light up. You can move it later.',
+    text: 'Your new PC waits in Parts, and does nothing there. Choose a place for it: the free ones light up.',
     n: 1,
     act: 'place',
   },

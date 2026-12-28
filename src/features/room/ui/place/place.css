@@ -165,8 +165,13 @@
 }
 
 /* While the hand is full, all that lies over the room or beside the bar steps back: the places are what counts. */
-#hud:has(.spot-bar) :is(.view-step, .next-line, .st-at) {
+#hud:has(.spot-bar) :is(.next-line, .st-at) {
   visibility: hidden;
+}
+
+#hud:has(.spot-bar) .view-steps {
+  opacity: 0.35;
+  pointer-events: none;
 }
 
 #hud:has(.spot-bar) .tut:not(.held-card) {

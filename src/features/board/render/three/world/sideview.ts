@@ -10,9 +10,9 @@ import type { OrbitView, Scope } from './types';
 type Wall = Exclude<choices.Side, 'desk'>;
 
 const WALLS: Readonly<Record<Wall, readonly spots.BayId[]>> = { back: ['a', 'b', 'c', 'd', 'e'], west: ['w'] };
-/** How each wall is seen: the back wall from beside the desk, over the chair; the west wall from a little to its side, past the picture's edge of the desk. */
+/** How each wall is seen: the back wall from before the desk (`from`), over the bed and the cabinet; the west wall from a little to its side, past the picture's edge of the desk. */
 const LOOKS = {
-  back: { yaw: Math.PI, pitch: 0.12, fov: 36, margin: 0.96, from: 7000 },
+  back: { yaw: Math.PI, pitch: 0.26, fov: 36, margin: 0.96, from: 20_000 },
   west: { yaw: Math.PI / 2 + 0.12, pitch: 0.1, fov: 34, margin: 0.8, from: 7000 },
 } as const satisfies Record<Wall, unknown>;
 
