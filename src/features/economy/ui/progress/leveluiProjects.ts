@@ -1,4 +1,4 @@
-// What a player with PCs saves for before the half rack (GAME.md "From level 14 to the half rack"): one project after the other, and each one makes the income
+// What a player with PCs saves for before the first rack (GAME.md "From level 14 to the half rack"): one project after the other, and each one makes the income
 // jump. Without this line a player saves an hour for the rack while the income stands still. Pure: no DOM, no signals.
 
 import type { MachineSummary, Snapshot } from '@/worker/game/game';
@@ -13,7 +13,7 @@ import type { LevelGoal } from './leveluiGoal';
 const CPU = 'cpu5s';
 const OS = 'os4';
 
-type Player = Pick<Snapshot, 'purchases' | 'money' | 'level' | 'inventory' | 'devices' | 'os' | 'rackNet'>;
+type Player = Pick<Snapshot, 'purchases' | 'money' | 'level' | 'inventory' | 'devices' | 'os' | 'rackNet' | 'site'>;
 
 interface Lack {
   cpu: boolean;
@@ -47,17 +47,17 @@ function threadsGoal(s: Player, lack: Lack, where: string): LevelGoal {
     : { need: `8 threads for ${where}`, gain: `${parts}, ${fmtMoney(s.money)} of ${fmtMoney(price)}`, ...buy };
 }
 
-/** The next project until the half rack can be bought, or null: a PC with many threads, a second PC, the load balancer between them, then the threads of the other one. */
+/** The next project until the first rack can be bought, or null: a PC with many threads, one more PC, the load balancer between them, then the threads of the other one. */
 export function projectGoal(s: Player, machines: readonly MachineSummary[]): LevelGoal | null {
   const rack = s.purchases.find((p) => p.id === 'rack1');
-  if (s.level.level < unlockLevelOf(CPU) || rack === undefined || rack.affordable) {
+  if (s.level.level < unlockLevelOf(CPU) || rack === undefined || rack.affordable || s.site.racks.length > 0) {
     return null;
   }
   const pcs = machines.filter((m) => m.kind === 'pc'),
     [first] = pcs;
   if (first === undefined || pcs.length === 1) {
     const lack = lackOfView(s);
-    return lacks(lack) ? threadsGoal(s, lack, first?.name ?? 'your PC') : goals.pcGoal(s);
+    return lacks(lack) ? threadsGoal(s, lack, first?.name ?? 'your PC') : goals.pcGoal(s, machines);
   }
   const slow = pcs.find((m) => lacks(lackOf(m)));
   if (slow !== undefined && pcs.every((m) => lacks(lackOf(m)))) {
@@ -79,4 +79,4 @@ export function projectGoal(s: Player, machines: readonly MachineSummary[]): Lev
 
 /** What the player saves for now, in any part of the game, or null. At the last level the level bar says it. */
 export const projectOf = (s: Snapshot, machines: readonly MachineSummary[]): LevelGoal | null =>
-  s.level.next === null ? null : (projectGoal(s, machines) ?? goals.pcGoal(s) ?? goals.rackGoal(s));
+  s.level.next === null ? null : (projectGoal(s, machines) ?? goals.pcGoal(s, machines) ?? goals.rackGoal(s));

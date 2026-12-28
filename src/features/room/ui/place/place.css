@@ -1,0 +1,203 @@
+/* The bar of the places (PlaceBar.tsx), over the dock while a PC or a rack is in the hand. Sizes are relative (docs/UI.md "Scaling").
+   This file loads before `shell.css`, whose plates and buttons it changes: the `#hud` in front of a class wins. */
+#hud .spot-bar {
+  position: fixed;
+  bottom: calc(var(--k-dock-h) + 0.6rem);
+  left: 50%;
+  z-index: 27;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(96vw, 40rem);
+  max-width: 96vw;
+  padding: 0.7rem 1rem 0.8rem;
+  transform: translateX(-50%);
+}
+
+.spot-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+}
+
+.spot-head h2 {
+  margin: 0 auto 0 0;
+  font: 600 1.1rem/1.2 var(--f-cond);
+  color: var(--k-ink);
+}
+
+.spot-head h2 .mute {
+  font: 400 0.93rem/1.2 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+#hud .spot-sides > button {
+  gap: 0.45rem;
+  padding: 0 0.8rem;
+  font: 600 0.86rem/1 var(--f-sans);
+}
+
+.spot-sides em {
+  font: 500 0.8rem/1 var(--f-mono);
+  color: var(--k-ink-3);
+}
+
+/* The wall as the eye sees it: its bays side by side, their boards one over the other. */
+.spot-map {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.6rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.spot-col {
+  display: flex;
+  flex: 0 1 11rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 6.6rem;
+}
+
+/* (a place with a name of its own, not of a board) */
+.spot-col:not(:has(.spot-bay)) {
+  flex-basis: 13rem;
+}
+
+.spot-bay {
+  font: 500 0.8rem/1 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+#hud .spot-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 1.95rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--k-line);
+  border-radius: 0;
+  background: var(--k-cell);
+  font: 400 0.8rem/1 var(--f-sans);
+  color: var(--k-ink-3);
+  white-space: nowrap;
+  cursor: default;
+}
+
+#hud .spot-cell b {
+  color: var(--name, inherit);
+  font: 600 0.86rem/1 var(--f-sans);
+}
+
+#hud .spot-cell span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#hud .spot-cell.free {
+  --name: var(--k-cyan);
+
+  border-color: var(--k-cyan-line);
+  color: var(--k-ink-2);
+  cursor: pointer;
+}
+
+#hud .spot-cell.here {
+  border-style: dashed;
+}
+
+#hud .spot-cell.free.over {
+  border-color: var(--k-cyan);
+  background: var(--k-cyan-bg);
+  color: var(--k-ink);
+}
+
+.spot-line {
+  margin: 0;
+  min-height: 1.2rem;
+  font: 400 0.86rem/1.35 var(--f-sans);
+  color: var(--k-ink-2);
+  text-align: center;
+}
+
+#hud .spot-line b {
+  margin-right: 0.3rem;
+  color: var(--k-ink);
+}
+
+.spot-line.bad {
+  color: var(--warn);
+}
+
+/* The label over the place in the room, or at the pointer of a drag. */
+#hud .spot-tag {
+  --frame: var(--k-cyan-line);
+
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  width: max-content;
+  max-width: 22rem;
+  padding: 0.45rem 0.7rem;
+  font: 400 0.82rem/1.3 var(--f-sans);
+  color: var(--k-ink-2);
+  text-align: center;
+  pointer-events: none;
+}
+
+#hud .spot-tag b {
+  font: 600 0.95rem/1.2 var(--f-cond);
+  color: var(--k-ink);
+}
+
+#hud .spot-tag.bad {
+  --frame: var(--warn);
+}
+
+#hud .spot-tag.bad span {
+  color: var(--warn);
+}
+
+/* While the hand is full, all that lies over the room or beside the bar steps back: the places are what counts. */
+#hud:has(.spot-bar) :is(.next-line, .st-at) {
+  visibility: hidden;
+}
+
+#hud:has(.spot-bar) .view-steps {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+#hud:has(.spot-bar) .tut:not(.held-card) {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  #hud .spot-cell {
+    min-height: 2.933rem;
+  }
+}
+
+@media (width <= 48em) {
+  #hud .spot-bar {
+    bottom: calc(3.8rem + 0.3rem);
+    min-width: 0;
+    width: 100vw;
+    max-width: 100vw;
+    padding: 0.6rem;
+  }
+
+  .spot-map {
+    justify-content: flex-start;
+  }
+}

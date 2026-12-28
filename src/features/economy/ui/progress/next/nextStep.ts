@@ -1,11 +1,14 @@
+/* oxlint-disable import/max-dependencies -- the one place that chooses: it asks the alerts, the shelf, the room, the projects and the jobs */
 // The one thing to do next, and why: the line under the level bar (docs/UI.md "The next step"). It is the only place that chooses. What it chooses from comes from
 // where it is known already: the alerts of the machine, the shelf, the projects a player saves for, and the cause of the Jobs window. Pure: no DOM, no signals.
 
+import type { Thing } from '@/app/placeChoices';
 import type { Alert } from '@/features/board/sim/alerts/types';
 import { causeOf } from '@/features/jobs/ui/window/cause';
 import type * as causes from '@/features/jobs/ui/window/cause';
 import { wayOf } from '@/features/jobs/ui/window/way';
 import type * as way from '@/features/jobs/ui/window/way';
+import { rackName } from '@/worker/game/site/racks';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import { fmtMoney } from '@/core/ui/logic';
 import { ladderFor, nextUpgrade } from '../../shop/pickerLadder';
@@ -20,6 +23,7 @@ export type Go =
   | { to: 'cause'; cause: Pick<causes.Cause, 'goal' | 'machine'> }
   | { to: 'shop'; part: string }
   | { to: 'level'; level: number }
+  | { to: 'place'; thing: Thing }
   | { to: 'parts' | 'room' | 'ports' | 'marketing' };
 
 export interface NextStep {
@@ -80,6 +84,17 @@ function breaker({ s }: Ask): NextStep | null {
         go: { to: 'room' },
         urgent: true,
       }
+    : null;
+}
+
+/** A PC or a rack that is paid for and stands nowhere: it earns nothing in Parts. */
+function placeIt({ s, machines }: Ask): NextStep | null {
+  const pc = machines.find((m) => m.place === null),
+    rack = s.site.racks.find((r) => r.place === null),
+    thing = pc ? { machine: pc.id } : rack && { rack: rack.id },
+    name = pc?.name ?? `the ${rack ? rackName(rack.id) : ''}`;
+  return thing
+    ? { id: 'place', need: `Put ${name} in the room`, why: 'it waits in Parts', go: { to: 'place', thing } }
     : null;
 }
 
@@ -211,7 +226,7 @@ function moreClients({ s }: Ask, w: way.Way): NextStep | null {
 function atOnce(a: Ask): NextStep | null {
   const alert = a.alerts.find((x) => x.level === 'bad') ?? a.alerts.find((x) => SLOWS.has(x.id)),
     trouble = breaker(a) ?? (alert && fixOf(alert));
-  return trouble ?? (a.shelf ? fit(a.shelf.name) : null);
+  return trouble ?? placeIt(a) ?? (a.shelf ? fit(a.shelf.name) : null);
 }
 
 /** The part comes before the project when it is small beside it: it makes the money for it. */

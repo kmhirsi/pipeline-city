@@ -1,8 +1,10 @@
+/* oxlint-disable import/max-dependencies -- the guide is played in a real game, with its room */
 // The guide of the server rack: it leads from the shop to a server with clients by its own targets, and each other card comes on the day it matters.
 import { describe, expect, it } from 'vitest';
 import { must } from '@/core/sim/must';
 import { machineAccount } from '@/core/ui/testdata.fleet';
 import type { Game } from '@/worker/game/game';
+import { placeRack } from '@/worker/game/site/placeGame';
 import { netRig } from '@/worker/game/testkit';
 import type { Snapshot } from '@/worker/protocol';
 import { pagesOf } from './dialogue';
@@ -69,6 +71,11 @@ describe('the guide of the first rack', () => {
     expect(g.purchase('rack1').ok).toBe(true);
   });
 
+  it('asks for a place in the room before anything else', () => {
+    expect(cardOf(g)).toMatchObject({ step: { id: 'rackPlace' }, act: 'place' });
+    expect(placeRack(g.biz, 'half', 'under').ok).toBe(true);
+  });
+
   it('leads to the server, then from the empty chassis to the network by its own targets', () => {
     const server = serverOf();
     expect(cardOf(g)).toMatchObject({ step: { id: 'rackGo' }, act: 'server', machine: 2, label: 'Server 1' });
@@ -105,7 +112,8 @@ type Sensors = NonNullable<Net['controllers'][number]['sensors']>;
 interface Over {
   circuit?: Partial<Snapshot['site']['power']['circuits'][number]>;
   sensors?: Partial<Sensors>;
-  rack?: 'half' | 'full';
+  /** The kind of the rack that the servers stand in. */
+  kind?: 'half' | 'full';
 }
 const WELL: Sensors = {
   watts: 120,
@@ -119,6 +127,15 @@ const WELL: Sensors = {
   failing: [],
 };
 
+const server = (id: number) =>
+  machineAccount({
+    id,
+    kind: 'server',
+    name: `Server ${id - 1}`,
+    clients: ['web'],
+    rack: { id: 'half', unit: 1 },
+  });
+
 /** A snapshot with a rack of two servers that serve, and what is changed in it. */
 function served(over: Over) {
   const g = rich();
@@ -129,17 +146,13 @@ function served(over: Over) {
     own = must(net.controllers[0], 'the controller'),
     shown: Snapshot = {
       ...s,
-      site: { ...s.site, power: { ...s.site.power, circuits: [{ ...room, ...over.circuit }] } },
+      site: {
+        ...s.site,
+        racks: s.site.racks.map((r) => ({ ...r, kind: over.kind ?? r.kind })),
+        power: { ...s.site.power, circuits: [{ ...room, ...over.circuit }] },
+      },
       rackNet: { ...net, controllers: [{ ...own, sensors: { ...WELL, ...over.sensors } }] },
     };
-  const server = (id: number) =>
-    machineAccount({
-      id,
-      kind: 'server',
-      name: `Server ${id - 1}`,
-      clients: ['web'],
-      rack: { id: over.rack ?? 'half', unit: 1 },
-    });
   return { s: shown, room: { inView: 1, machines: [machineAccount(), server(2), server(3)] } };
 }
 const cardIn = (over: Over, acks: string[] = []) => {
@@ -173,8 +186,8 @@ describe('the cards that come on their day', () => {
     expect(cardIn({}, ['rackSwitch', 'rackShare'])).toBeNull();
   });
 
-  it('a server in the full rack: its two cords go on two circuits', () => {
-    expect(cardIn({ rack: 'full' }, ['rackSwitch', 'rackShare'])?.step.id).toBe('rackCircuits');
+  it('a server in a full rack: its two cords go on two circuits', () => {
+    expect(cardIn({ kind: 'full' }, ['rackSwitch', 'rackShare'])?.step.id).toBe('rackCircuits');
   });
 
   it('a hot room: how hot, and from which level the shop has what cools it', () => {

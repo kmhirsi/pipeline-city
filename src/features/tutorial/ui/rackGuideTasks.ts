@@ -1,5 +1,6 @@
 // What the first server still needs before clients can reach it, in the order to do it (rackGuide.ts shows the first open one). It is judged from the parts it has
-// now, so it does not matter what the player did first. The half rack brings the whole set: a part that is sold already is no longer asked for. Pure.
+// now, so it does not matter what the player did first. The first half rack brings the whole set, a server alone comes without memory, drive and OS: the
+// Shop sells what the shelf does not have. Pure.
 
 import type { Snapshot } from '@/worker/game/game';
 import * as ask from './tutorialQueries';

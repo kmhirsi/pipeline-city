@@ -7,6 +7,7 @@ import * as host from '../../host';
 import { Game } from '../game';
 import type { Save } from '../save';
 import { netRig } from '../testkit';
+import { placeRack } from './placeGame';
 
 const HALF = must(RACK_OFFERS[0], 'the first offer');
 
@@ -59,6 +60,7 @@ const served = (): Game => {
   const g = player(14, 120_000),
     before = g.inventory.length;
   expect(g.purchase('rack1').ok).toBe(true);
+  expect(placeRack(g.biz, 'half', 'under').ok).toBe(true);
   const server = serverOf(g);
   buildFromShelf(server, before);
   server.setPort('web');
@@ -87,7 +89,7 @@ describe('the half rack in the shop', () => {
     expect(g.money).toBe(0);
   });
 
-  it('comes with a patch panel, a switch, a bare server that is off, and the kit on the shelf; the view stays', () => {
+  it('comes into Parts with a patch panel, a switch, a bare server that is off, and the kit on the shelf; the view stays', () => {
     const g = player(14, 120_000),
       before = g.inventory.length;
     g.purchase('rack1');
@@ -95,7 +97,7 @@ describe('the half rack in the shop', () => {
       {
         id: 'half',
         kind: 'half',
-        place: 'under',
+        place: null,
         units: 9,
         depth: 400,
         gear: [
@@ -117,28 +119,45 @@ describe('the half rack in the shop', () => {
     expect(g.biz.focus).toBe(1);
   });
 
-  it('brings the servers after it, each while it has a place; the full rack is there from the start', () => {
+  it('brings the servers after it, each while a rack has a place; more racks are there to buy', () => {
     const g = player(18, 10_000_000),
+      { racks } = g.biz.site,
       ids = (): string[] => g.rackOffers().map((o) => o.id);
     expect(ids()).toStrictEqual(['rack1', 'rack2']);
     g.purchase('rack1');
-    expect(ids()).toStrictEqual(['server1', 'rack2']);
+    expect(ids()).toStrictEqual(['server1', 'rack1b', 'rack2']);
     g.purchase('server1');
     g.purchase('server1');
-    expect(reasonOf(g.purchase('server1'))).toBe('the half rack has no free place for a server (2 units)');
+    expect(reasonOf(g.purchase('server1'))).toBe('no rack has a free place for it (2 units)');
+    g.purchase('rack1b');
+    g.purchase('server1');
+    expect(racks.serverAt(5)?.rack).toBe('rack2');
     g.purchase('rack2');
-    expect(ids()).toStrictEqual(['server1', 'server2']);
+    g.purchase('rack2');
+    expect(ids()).toStrictEqual(['server1', 'rack1b', 'rack2', 'server2']);
     g.purchase('server2');
-    expect(g.biz.machines.map((m) => m.name)).toStrictEqual(['PC 1', 'Server 1', 'Server 2', 'Server 3', 'Server 4']);
+    expect([racks.serverAt(6)?.rack, racks.list.map((r) => `${r.kind} ${r.id}`)]).toStrictEqual([
+      'full',
+      ['half half', 'half rack2', 'full full', 'full rack4'],
+    ]);
+  });
+
+  it('sends a new server to a rack that stands in the room before one in Parts', () => {
+    const g = player(18, 10_000_000);
+    g.purchase('rack1');
+    g.purchase('rack2');
+    placeRack(g.biz, 'full', 'a');
+    g.purchase('server1');
+    expect(g.biz.site.racks.serverAt(3)?.rack).toBe('full');
   });
 
   it('is not needed for the full rack: the level alone gates that one', () => {
     expect(player(15, 1_000_000).purchase('rack2')).toMatchObject({ ok: false, reason: 'needs Level 16 (Hyperscale)' });
     const g = player(18, 1_000_000);
     expect(g.purchase('rack2').ok).toBe(true);
-    expect(g.rackOffers().map((o) => o.id)).toStrictEqual(['rack1', 'server2']);
+    expect(g.rackOffers().map((o) => o.id)).toStrictEqual(['rack1', 'server1', 'rack2', 'server2']);
     expect(g.purchase('server2').ok).toBe(true);
-    expect(racksIn(file(g))).toMatchObject({ full: [{ kind: 'patch' }, { kind: 'switch' }, { kind: 'server' }] });
+    expect(file(g).site?.racks?.stands).toMatchObject([{ id: 'full', kind: 'full', place: null }]);
     const back = Game.fromSave(file(g));
     expect(file(back)).toStrictEqual(file(g));
   });
@@ -261,6 +280,7 @@ describe('a save with a bad room', () => {
   ])('is refused: %s', (message, change) => {
     const g = player(14, 120_000);
     g.purchase('rack1');
+    placeRack(g.biz, 'half', 'under');
     const save = file(g);
     change(save);
     expect(() => Game.fromSave(asFile(save))).toThrow(message);

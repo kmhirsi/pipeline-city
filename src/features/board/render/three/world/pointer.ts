@@ -5,6 +5,7 @@ import type { Vector3 } from 'three';
 import { INERT_REGIONS } from '@/app/hover';
 import { inView } from '@/app/machinesView';
 import { caseOf, pcOf } from '@/app/pcId';
+import { placeHand } from '@/app/placeHand';
 import { snapshot } from '@/app/store';
 import { idOf, pick, pickSurface } from '@/core/render/three/pick';
 import { heapId } from '@/features/jobs/ui/nextKey';
@@ -99,13 +100,20 @@ function hitAt(
 
 const named = (id: string | null | undefined): id is string => id !== null && id !== undefined && id !== '';
 
+/**
+ * Does the view answer no pointer now? With a whole machine in the hand the room has places, and nothing else (`placehand.ts`). While the PC in view does not stand
+ * yet, what shows is not what a command goes to.
+ */
+const nothingNamed = (s: Scope, server: boolean): boolean =>
+  placeHand.peek() !== null || (!server && inView.peek() !== s.held.focus);
+
 /** The id under a client point; `raw`: the backdrops too (the board, the case), which hover nothing but take a dropped plug; `grab`: a plug near it wins. */
 export const idAt = (s: Scope, e: At, how: { raw?: boolean; grab?: boolean } = {}): string | null => {
   const { raw = false, grab = false } = how,
     { nx, ny } = ndc(s, e);
   const server = serverInView();
-  if (!server && inView.peek() !== s.held.focus) {
-    return null; // (the PC in view does not stand yet: what shows is not what a command goes to)
+  if (nothingNamed(s, server !== null)) {
+    return null;
   }
   const pcThere = overOther(s, { nx, ny });
   if (pcThere) {

@@ -1,4 +1,5 @@
 // Where a press on the next step leads.
+import { takeInHand } from '@/app/placeHand';
 import { logOpen } from '@/core/ui/panels/logState';
 import { inventoryOpen, openMilestones, openShopAt, roomPowerOpen } from '@/core/ui/state';
 import { pickAlert } from '@/features/board/ui/alerts/pickAlert';
@@ -25,6 +26,8 @@ export function goNext(go: Go): void {
     pickAlert(go.alert);
   } else if (go.to === 'shop') {
     openShopAt(go.part);
+  } else if (go.to === 'place') {
+    takeInHand(go.thing);
   } else if (go.to === 'level') {
     openMilestones(go.level);
   } else if (go.to === 'cause') {

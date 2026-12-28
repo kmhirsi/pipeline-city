@@ -1,10 +1,11 @@
-// A PC, a rack or a server was bought: the shop goes, and the view goes to it. It costs more than all before it, so the player sees it stand.
+// What a press of Buy does. A server: the shop goes, and the view goes to it in its rack. It costs more than all before it, so the player sees it stand. A PC and a rack come
+// into the hand in place of this (`waiting.ts`).
 import { effect } from '@preact/signals';
 import { focusMachine, machinesView } from '@/app/machinesView';
+import { purchase } from '@/app/store';
 import { closeShop } from '@/core/ui/state';
-import { flyTo } from '@/features/board/render/board';
-import { RACK_OFFERS } from '../../../sim/machineOffers';
 import type { LadderStep } from '../picker';
+import { buyWhole } from './waiting';
 
 /** The game answers a purchase with its next snapshots (ms). */
 const ANSWER_MS = 3000;
@@ -25,21 +26,14 @@ function showNewServer(before: ReadonlySet<number>): void {
   setTimeout(stop, ANSWER_MS);
 }
 
-/** Call it before the purchase of the step goes out. */
-export function seeItCome({ specId, goesTo }: LadderStep): void {
-  if (goesTo === 'desk') {
-    // (the view goes to a second PC by itself)
+export function buyStep({ specId, goesTo }: LadderStep): void {
+  if (goesTo === 'room') {
+    buyWhole(specId);
+    return;
+  }
+  if (goesTo === 'rack') {
     closeShop();
-    return;
-  }
-  const offer = RACK_OFFERS.find((o) => o.id === specId);
-  if (offer === undefined) {
-    return;
-  }
-  closeShop();
-  if (offer.brings.chassis === undefined) {
-    flyTo(`rack.${offer.rack}`);
-  } else {
     showNewServer(new Set(machinesView.peek().machines.map((m) => m.id)));
   }
+  purchase(specId);
 }

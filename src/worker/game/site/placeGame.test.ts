@@ -8,7 +8,7 @@ import { Game } from '../game';
 import { rackRig, untilLinked } from '../rack.testkit';
 import type { Save } from '../save';
 import { netRig } from '../testkit';
-import { bringRack, placePc, placeRack } from './placeGame';
+import { noRoomFor, placePc, placeRack, plugRoom } from './placeGame';
 
 /** Through JSON, as the app stores it. */
 const file = (g: Game): Save => {
@@ -51,9 +51,9 @@ describe('a PC and the places', () => {
     expect(placePc(pc, 'b-mid').ok).toBe(true);
     expect([pc.place, pc.cables['pcmains'], pc.cables['video'], pc.lan]).toStrictEqual(['b-mid', false, false, null]);
     expect(pc.cables['atx']).toBe(true);
-    for (const c of [...pc.missingCables(), 'lan']) {
-      pc.connectCable(c);
-    }
+    expect(plugRoom(pc).ok).toBe(true);
+    expect([pc.missingCables(), pc.lan]).toStrictEqual([[], 'board']);
+    expect(plugRoom(pc).ok).toBe(true); // (nothing to do)
     expect(pc.powerButton().ok).toBe(true);
   });
 
@@ -72,6 +72,7 @@ describe('a PC and the places', () => {
     off(pc);
     expect(placePc(pc, null).ok).toBe(true);
     expect(reasonOf(pc.connectCable('pcmains'))).toBe('PC 2 is in Parts: put it in the room first');
+    expect(reasonOf(plugRoom(pc))).toBe('PC 2 is in Parts: put it in the room first');
     expect(reasonOf(pc.powerButton())).toBe('no power: PC 2 is in Parts: put it in the room first');
     expect(pc.machineSummary()).toMatchObject({ place: null, warnings: [] });
     pc.advanceBaseTick();
@@ -146,25 +147,25 @@ describe('a rack and the places', () => {
     expect(server.powerButton().ok).toBe(true);
   });
 
-  it('comes to Parts when the place of its kind is taken; each has its own battery supply and switch', () => {
+  it('is the 2nd one after the first of its kind; each has its own battery supply and switch', () => {
     const [first] = rackRig({ servers: 0 });
     assert.exists(first);
     const { biz } = first,
-      more = bringRack(biz, 'half');
-    expect(more).toMatchObject({ id: 'rack3', kind: 'half', place: null });
-    expect(reasonOf(placeRack(biz, 'rack3', 'under'))).toBe('Under the desk: something stands there');
-    expect(placeRack(biz, 'rack3', 'd-low').ok).toBe(true);
+      more = biz.site.racks.place('half', null);
+    expect(more).toMatchObject({ id: 'rack2', kind: 'half', place: null });
+    expect(reasonOf(placeRack(biz, 'rack2', 'under'))).toBe('Under the desk: something stands there');
+    expect(placeRack(biz, 'rack2', 'd-low').ok).toBe(true);
     first.money = 1_000_000;
     for (const kind of ['switch', 'battery'] as const) {
-      expect(first.rackAdd(kind, { rack: 'rack3' }).ok).toBe(true);
+      expect(first.rackAdd(kind, { rack: 'rack2' }).ok).toBe(true);
     }
-    expect(reasonOf(first.rackAdd('battery', { rack: 'rack3' }))).toBe('the 3rd rack has a battery supply');
+    expect(reasonOf(first.rackAdd('battery', { rack: 'rack2' }))).toBe('the 2nd rack has a battery supply');
     first.advanceBaseTick();
     const { power } = first.snapshot().site;
-    expect(biz.site.power.loads['rack3']?.map((l) => l.name)).toStrictEqual(['Switch, 3rd rack']);
-    expect(power.batteries).toMatchObject([{ rack: 'rack3', mode: 'line' }]);
-    expect(Object.keys(power.strips)).toStrictEqual(['half', 'rack3']);
-    expect(cabling(biz).switches.map((s) => s.rack)).toStrictEqual(['half', 'rack3']);
+    expect(biz.site.power.loads['rack2']?.map((l) => l.name)).toStrictEqual(['Switch, 2nd rack']);
+    expect(power.batteries).toMatchObject([{ rack: 'rack2', mode: 'line' }]);
+    expect(Object.keys(power.strips)).toStrictEqual(['half', 'rack2']);
+    expect(cabling(biz).switches.map((s) => s.rack)).toStrictEqual(['half', 'rack2']);
   });
 
   it('goes by messages of the page', () => {
@@ -192,6 +193,10 @@ function oldRoom(): Game {
   for (const id of ['pc2', 'rack1', 'rack2']) {
     expect(first.purchase(id).ok).toBe(true);
   }
+  const pc = must(first.biz.machine(2), 'PC 2');
+  expect(placePc(pc, 'bench').ok).toBe(true);
+  expect(placeRack(first.biz, 'half', 'under').ok).toBe(true);
+  expect(placeRack(first.biz, 'full', 'c').ok).toBe(true);
   return first;
 }
 
@@ -204,7 +209,7 @@ function fullRoom(): Game {
     ['half', ['d-low', 'e-low', 'w-low']],
   ] as const) {
     for (const place of places) {
-      expect(placeRack(biz, bringRack(biz, kind).id, place).ok).toBe(true);
+      expect(placeRack(biz, biz.site.racks.place(kind, null).id, place).ok).toBe(true);
     }
   }
   for (const place of ['d-mid', 'e-mid', 'w-mid', 'w-high'] as const) {
@@ -212,6 +217,26 @@ function fullRoom(): Game {
   }
   return first;
 }
+
+describe('the shop and the room', () => {
+  it('sells PCs and racks for as long as each one has a free place, those in Parts too', () => {
+    const { biz } = fullRoom(),
+      what = [{ kind: 'pc', caseTier: 1 }, { kind: 'half' }, { kind: 'full' }] as const;
+    expect(what.map((x) => noRoomFor(biz, x))).toStrictEqual([
+      'the room has no free place for one more PC',
+      'the room has no free place for one more half rack',
+      'the room has no free place for one more full rack',
+    ]);
+    placeRack(biz, 'full', null);
+    expect(noRoomFor(biz, { kind: 'full' })).toBe('the room has no free place for one more full rack');
+    expect(noRoomFor(biz, { kind: 'pc', caseTier: 1 })).toBeNull();
+    const { first } = biz;
+    for (let n = 0; n < 3; n++) {
+      expect(first.purchase('pc2').ok).toBe(true);
+    }
+    expect(reasonOf(first.purchase('pc2'))).toBe('the room has no free place for one more PC');
+  });
+});
 
 describe('the save of the places', () => {
   it('says nothing new for the room of an old game', () => {

@@ -1,18 +1,17 @@
 import type { JSX } from 'preact';
 import { highlight } from '@/app/interaction';
-import { purchase } from '@/app/store';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import type * as picker from './picker';
-import { seeItCome } from './own/comesIn';
+import { buyStep } from './own/comesIn';
 import { LockBadge, OwnedFoot, TooDear } from './own/OwnedFoot';
 import { PartArt } from './PartArt';
 import { shortName } from './pickerText';
 
 /** Where a thing that has a place of its own goes when it is bought, and the tag that it has in place of a tier. */
 const PLACES = {
-  desk: { goes: 'on your desk', tag: 'PC 2' },
-  rack: { goes: 'in your room, and its parts into Parts', tag: 'Rack' },
+  room: { goes: 'into Parts, then you choose its place in the room', tag: 'The room' },
+  rack: { goes: 'into a rack, and its parts into Parts', tag: 'Server' },
   wall: { goes: 'on your wall', tag: 'The room' },
   shelf: { goes: 'on the shelf of your PCs', tag: 'The room' },
 } as const;
@@ -26,9 +25,8 @@ function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
       type="button"
       class="primary buy"
       onClick={() => {
-        seeItCome(step);
         // (the click goes on to the tile: what the player buys is the part in view)
-        purchase(step.specId);
+        buyStep(step);
       }}
       title={free ? `Take one. It goes ${where}.` : `Buy for ${cost}. It goes ${where}.`}
     >

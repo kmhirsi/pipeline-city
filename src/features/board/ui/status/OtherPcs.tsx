@@ -54,10 +54,10 @@ function OtherPc({ m, index }: { m: MachineSummary; index: number }) {
   );
 }
 
-/** Nothing with one machine. A server has no plate: it is seen, and clicked, in its rack. */
+/** Nothing with one machine. A server has no plate: it is seen, and clicked, in its rack. A PC that waits in Parts is not in the room. */
 export function OtherPcs(): JSX.Element[] {
   const { inView, machines } = machinesView.value;
   return machines
-    .filter((m) => m.id !== inView && m.kind === 'pc')
+    .filter((m) => m.id !== inView && m.kind === 'pc' && m.place !== null)
     .map((m, i) => <OtherPc key={m.id} m={m} index={i} />);
 }

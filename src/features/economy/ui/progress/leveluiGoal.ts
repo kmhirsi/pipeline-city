@@ -1,8 +1,9 @@
 // The next goal, in one line beside the level bar: how many clients are left and what the next level opens. Pure: no DOM, no signals.
 
-import type { Snapshot } from '@/worker/game/game';
+import type { MachineSummary, Snapshot } from '@/worker/game/game';
 import { fmtMoney } from '@/core/ui/logic';
 import { rivalOf } from '@/features/board/sim/specs';
+import { SECOND_PC } from '../../sim/machineOffers';
 import { shortName } from '../shop/pickerText';
 
 export interface LevelGoal {
@@ -72,18 +73,6 @@ function gainText(unlocks: readonly Unlock[]): string {
 export const goalParts = (l: Pick<Snapshot['level'], 'level' | 'upcoming'>): string[] =>
   wanted(l.upcoming[l.level]?.unlocks ?? []).map((u) => u.id);
 
-/** From the level that opens it until it is on the desk, the goal is the second PC: the first thing in the game that a player must save for. */
-export function pcGoal(s: Pick<Snapshot, 'purchases' | 'money'>): LevelGoal | null {
-  const offer = s.purchases.find((p) => p.kind === 'pc');
-  if (offer === undefined || offer.locked) {
-    return null;
-  }
-  const buy = { at: offer.id, price: offer.price, ready: offer.affordable };
-  return offer.affordable
-    ? { need: 'You can buy a second PC', gain: 'it is in the shop', ...buy }
-    : { need: 'Save for a second PC', gain: `${fmtMoney(s.money)} of ${fmtMoney(offer.price)}`, ...buy };
-}
-
 /** What the player saves for, in words: an offer of the shop that opens the next part of the game. */
 function saveFor(s: Pick<Snapshot, 'purchases' | 'money'>, id: string, name: string): LevelGoal | null {
   const offer = s.purchases.find((p) => p.id === id);
@@ -92,16 +81,27 @@ function saveFor(s: Pick<Snapshot, 'purchases' | 'money'>, id: string, name: str
   }
   const buy = { at: offer.id, price: offer.price, ready: offer.affordable };
   return offer.affordable
-    ? { need: `You can buy the ${name}`, gain: 'it is in the shop', ...buy }
-    : { need: `Save for the ${name}`, gain: `${fmtMoney(s.money)} of ${fmtMoney(offer.price)}`, ...buy };
+    ? { need: `You can buy ${name}`, gain: 'it is in the shop', ...buy }
+    : { need: `Save for ${name}`, gain: `${fmtMoney(s.money)} of ${fmtMoney(offer.price)}`, ...buy };
 }
 
-/** The half rack from the level that opens it; at the top level the full rack, and then the last goal: machines that take all that the flat can give (`site/sim/full.ts`). */
+/** From the level that opens it, a player with one PC saves for one more: the first thing in the game that takes a while. (The shop goes on to sell them.) */
+export const pcGoal = (
+  s: Pick<Snapshot, 'purchases' | 'money'>,
+  machines: readonly Pick<MachineSummary, 'kind'>[],
+): LevelGoal | null =>
+  machines.filter((m) => m.kind === 'pc').length > 1 ? null : saveFor(s, SECOND_PC.id, 'one more PC');
+
+/**
+ * The first rack from the level that opens it, whichever the player takes; at the top level the full rack, and then the last goal: machines that take all that the
+ * flat can give (`site/sim/full.ts`).
+ */
 export function rackGoal(s: Pick<Snapshot, 'purchases' | 'money' | 'level' | 'site'>): LevelGoal | null {
-  const half = saveFor(s, 'rack1', 'half rack');
-  const { full } = s.site.power;
-  if (half || s.level.next !== null || !full) {
-    return half;
+  const { racks, power } = s.site,
+    { full } = power,
+    first = racks.length === 0 ? saveFor(s, 'rack1', 'a half rack') : null;
+  if (first || s.level.next !== null || !full) {
+    return first;
   }
   if (full.at !== null) {
     return { need: 'The room is full', gain: 'free play goes on' };
@@ -110,7 +110,7 @@ export function rackGoal(s: Pick<Snapshot, 'purchases' | 'money' | 'level' | 'si
     return { need: 'Earn a steady profit', gain: `${full.minutes} of ${full.goalMinutes} minutes` };
   }
   return (
-    saveFor(s, 'rack2', 'full rack') ?? {
+    (racks.some((r) => r.kind === 'full') ? null : saveFor(s, 'rack2', 'a full rack')) ?? {
       need: 'Fill the room',
       gain: `${fmtWatts(full.meanW)} of ${fmtWatts(full.goalW)} on average`,
     }

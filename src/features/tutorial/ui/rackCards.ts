@@ -3,7 +3,7 @@
 import type { RackStepId } from './tutorialTypes';
 
 /** What the button of a card does (rackFace.ts). */
-export type RackAct = 'shop' | 'more' | 'server' | 'plug' | 'ports' | 'servers' | 'room' | 'power';
+export type RackAct = 'shop' | 'more' | 'place' | 'server' | 'plug' | 'ports' | 'servers' | 'room' | 'power';
 
 export interface RackCard {
   /** The answer in `TutorialState.acks` that puts it away. The cards of the first server share one. */
@@ -32,9 +32,15 @@ export const RACK_CARDS: Record<RackStepId, RackCard> = {
   rackBuy: {
     topic: 'rackBuy',
     title: 'A rack for servers',
-    text: 'The desk has no place for more PCs. A rack holds many machines, one over the other, and each one works for your clients. The first one goes under the desk.',
+    text: 'A PC takes a whole place of the room. A rack holds many machines in one place, one over the other, and each one works for your clients.',
     act: 'shop',
     once: true,
+  },
+  rackPlace: {
+    topic: 'rackBuild',
+    title: 'Put the rack in the room',
+    text: 'Your rack waits in Parts, with all that is in it. Choose a place for it: the free ones light up. You can move it later.',
+    act: 'place',
   },
   rackGo: {
     topic: 'rackBuild',
@@ -57,7 +63,7 @@ export const RACK_CARDS: Record<RackStepId, RackCard> = {
   rackRear: {
     topic: 'rackBuild',
     title: 'Two power supplies',
-    text: 'They go in at the rear, so the half rack rolls out. One is enough to run. With two, one can die and the server stays on.',
+    text: 'They go in at the rear: a half rack rolls out for it. One is enough to run. With two, one can die and the server stays on.',
     n: 3,
   },
   rackDrive: {

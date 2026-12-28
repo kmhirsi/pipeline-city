@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { InventorySnap, Snapshot } from '@/worker/game/game';
 import { selected } from '@/app/hover';
 import { dragging, highlight, landing, overInventory } from '@/app/interaction';
+import { placeHand } from '@/app/placeHand';
 import * as uiLogic from '@/core/ui/logic';
 import { StatCard } from './StatCard';
 import { fitTarget, inventoryKind, inventoryOpen } from '@/core/ui/state';
@@ -169,7 +170,7 @@ export function InventoryPanel({ s }: { s: Snapshot }): JSX.Element | null {
   if (!inventoryOpen.value) {
     return null;
   }
-  const away = (dragging.value?.kind === 'part' || landing.value) && !lifted;
+  const away = (dragging.value?.kind === 'part' || landing.value || placeHand.value !== null) && !lifted;
   const { fitLabel, shown } = shelfView(s);
   // (a part from the board is dropped in Parts)
   const tab = lifted ? 'spare' : shelfTab.value;

@@ -123,7 +123,7 @@ function inside(at: number, eye: number, [low, high]: readonly [number, number])
 
 /** The same with its eye in the room: where a wall or another rack would stop it, a wider lens brings it in. On a narrow screen (a phone held upright) that is not
  * enough: the eye stops at the wall, and the sides of the box are out of the picture. */
-export function fitted(s: Scope, box: Box3, { look, open, place }: Fit): OrbitView {
+function fromAngles(s: Scope, box: Box3, { look, open, place }: Fit): OrbitView {
   const room = eyeRoom(),
     free = { ...room, z0: look.from ?? room.z0, z1: open ? FRONT_Z + BEHIND : room.z1 },
     others = rackBlocks({ racks: standsOf(s.held.racks).filter((r) => r.place !== place) });
@@ -138,6 +138,21 @@ export function fitted(s: Scope, box: Box3, { look, open, place }: Fit): OrbitVi
   const e = eyeOf(v),
     near = Math.min(inside(v.x, e.x, [room.x0, room.x1]), inside(v.z, e.z, [room.z0, free.z1]));
   return { ...v, height: v.height * near };
+}
+
+/** The steepest look down (rad) at a thing on the floor, and the step to it. */
+const STEEPEST = 1.1,
+  STEP = 0.06;
+
+/** The same, with its eye over the floor: a window at the foot of the screen (Parts) sends the eye down, and from under the floor a rack is not to be seen. It looks down
+ * at the thing then, no more than it must. */
+export function fitted(s: Scope, box: Box3, fit: Fit): OrbitView {
+  const { y0 } = eyeRoom();
+  let v = fromAngles(s, box, fit);
+  for (let pitch = fit.look.pitch + STEP; eyeOf(v).y < y0 && pitch < STEEPEST; pitch += STEP) {
+    v = fromAngles(s, box, { ...fit, look: { ...fit.look, pitch } });
+  }
+  return v;
 }
 
 /** The yaw of a rack's front and of its rear: round a half rack the eye goes the other way, over what stands beside it. */

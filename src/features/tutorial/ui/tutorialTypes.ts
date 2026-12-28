@@ -72,12 +72,13 @@ export type StepId =
   | 'firstNetJob'
   | 'done';
 
-/** The cards of the second PC's guide (secondPc.ts). */
-export type PcStepId = 'pc2away' | 'pc2build' | 'pc2connect' | 'pc2clients';
+/** The cards of the guide of the first PC that is added (secondPc.ts). */
+export type PcStepId = 'pc2place' | 'pc2away' | 'pc2build' | 'pc2connect' | 'pc2clients';
 
 /** The cards of the server rack's guide (rackGuide.ts). */
 export type RackStepId =
   | 'rackBuy'
+  | 'rackPlace'
   | 'rackGo'
   | 'rackOpen'
   | 'rackFans'
@@ -120,5 +121,5 @@ export interface StepDef<Id extends string = StepId> {
   goal?: (s: Snapshot) => string;
 }
 
-/** A step of the lessons or a card of a guide (the second PC, the server rack): what the card at the side can show. */
+/** A step of the lessons or a card of a guide (one more PC, the server rack): what the card at the side can show. */
 export type CardStep = StepDef<StepId | PcStepId | RackStepId>;

@@ -110,8 +110,14 @@ function build(s: Snapshot, server: MachineSummary): RackGuide {
 function firstServer(s: Snapshot, room: Room): RackGuide[] {
   const [first] = serversOf(room),
     here = serversOf(room).find((m) => m.id === room.inView);
-  if (first && !serverServes(room.machines)) {
-    return [here ? build(s, here) : card('rackGo', { machine: first })];
+  if (!serverServes(room.machines)) {
+    // (a rack in Parts has no power and no network: it goes in the room before anything else)
+    const { racks } = s.site,
+      parts = racks.length > 0 && racks.every((r) => r.place === null);
+    if (parts) {
+      return [card('rackPlace')];
+    }
+    return first ? [here ? build(s, here) : card('rackGo', { machine: first })] : [];
   }
   const loose = here && s.os !== null && s.cables.some((c) => c.id === 'lan' && !c.connected);
   return loose === true ? [card('rackLan', { machine: here })] : [];
@@ -131,7 +137,7 @@ function hotRoom({ purchases, site: { climate } }: Snapshot): RackGuide[] {
 /** At the top level, with the full rack in the room: what is left to do, and how (`site/sim/full.ts`). */
 function lastGoal({ level, site }: Snapshot): RackGuide[] {
   const { full } = site.power;
-  return level.next === null && full?.at === null && site.racks.some((r) => r.id === 'full')
+  return level.next === null && full?.at === null && site.racks.some((r) => r.kind === 'full')
     ? [card('rackFill', { goal: `${watts(full.meanW)} of ${watts(full.goalW)} on average in the last 10 minutes.` })]
     : [];
 }
@@ -142,12 +148,13 @@ function lessons(s: Snapshot, room: Room): RackGuide[] {
     { circuits } = s.site.power,
     full = s.rackNet?.switches.some((sw) => sw.full && sw.rack !== null) === true,
     share = s.rackNet?.balancer?.owned === false && servers.filter((m) => m.offline === null).length > 1,
-    second = circuits.some((c) => c.id === 'rack' && c.owned);
+    second = circuits.some((c) => c.id === 'rack' && c.owned),
+    fulls = new Set(s.site.racks.filter((r) => r.kind === 'full').map((r) => r.id));
   return [
     ...hotRoom(s),
     ...(full || servers.length > 1 ? [card('rackSwitch')] : []),
     ...(share ? [card('rackShare')] : []),
-    ...(servers.some((m) => m.rack?.id === 'full')
+    ...(servers.some((m) => m.rack !== undefined && fulls.has(m.rack.id))
       ? [card('rackCircuits', { goal: second ? undefined : 'The Shop sells the second one: Wall circuit.' })]
       : []),
     ...lastGoal(s),
