@@ -188,6 +188,17 @@ function stands(o: threeTypes.Object3D, scene: threeTypes.Scene): boolean {
   return at === scene;
 }
 
+/** The lights that `scene` draws with now. */
+function lightsOf(scene: threeTypes.Scene): threeTypes.Light[] {
+  const out: threeTypes.Light[] = [];
+  scene.traverseVisible((o) => {
+    if (o instanceof Light) {
+      out.push(o);
+    }
+  });
+  return out;
+}
+
 const NONE: threeTypes.Object3D[] = [];
 
 /**
@@ -195,10 +206,14 @@ const NONE: threeTypes.Object3D[] = [];
  * world are the last frame's. (The lights stay in it, at 0: their count is in the programs' keys.)
  */
 export function drawLot(room: Room, lot: number, draw: () => void): void {
+  // (a new machine came between two lots: its lights in place of the old one's. With two lights less every lit program linked again, in this draw: 2 to 6 s)
+  if (room.lights.some((l) => !stands(l, room.scene))) {
+    room.lights = lightsOf(room.scene);
+  }
   const { scene, lights } = room,
     { children, matrixWorldAutoUpdate } = scene,
     things = (room.lots[lot] ?? []).filter(({ o }) => stands(o, scene)),
-    list = [...lights.filter((l) => stands(l, scene)), ...things.map(({ o }) => o)],
+    list = [...lights, ...things.map(({ o }) => o)],
     own = list.map((o) => o.children),
     lit = glowOnly(room, things);
   for (const o of list) {
