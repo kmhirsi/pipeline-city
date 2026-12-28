@@ -144,9 +144,7 @@ describe('the story', () => {
   });
 
   it('counts what the player has built, and the time', () => {
-    expect(builtWords(machines, 0.529)).toBe('1 PC and 1 server stand in your room. You got 52 % out of this flat.');
-    // (a game from before the count has no number yet)
-    expect(builtWords(machines, 0)).toBe('1 PC and 1 server stand in your room.');
+    expect(builtWords(machines)).toBe('1 PC and 1 server stand in your room.');
     expect(spent(20)).toBe('1 min');
     expect(workOf([])).toStrictEqual([]);
   });

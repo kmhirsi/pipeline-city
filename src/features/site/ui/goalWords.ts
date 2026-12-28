@@ -5,7 +5,7 @@ import { fmtWatts } from './roomWords';
 
 type Full = NonNullable<SnapPower['full']>;
 
-const BEST = 'Your room is running at its best.';
+const GREAT = 'Your room is doing great.';
 
 const free = (power: SnapPower): string =>
   power.circuits
@@ -28,10 +28,10 @@ export function goalState(power: SnapPower, full: Full): string {
     return challenge(full.part);
   }
   if (full.needs === 'hold') {
-    return `${BEST} Keep it up.`;
+    return `${GREAT} Keep it up.`;
   }
   if (full.needs === 'profit') {
-    return `${BEST} Now each of the last ${full.goalMinutes} minutes must bring a profit: ${full.minutes} did so far.`;
+    return `${GREAT} Now each of the last ${full.goalMinutes} minutes must bring a profit: ${full.minutes} did so far.`;
   }
   return power.circuits.some((c) => !c.owned)
     ? 'One circuit is not enough for this. The wall circuit in the shop is the next step.'

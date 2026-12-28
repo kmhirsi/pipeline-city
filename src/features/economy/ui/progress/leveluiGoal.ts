@@ -105,7 +105,7 @@ export function rackGoal(s: Pick<Snapshot, 'purchases' | 'money' | 'level' | 'si
     return { need: 'The last goal is reached', gain: 'free play goes on' };
   }
   if (full.needs === 'hold') {
-    return { need: 'Your room is running at its best. Keep it up.', gain: '' };
+    return { need: 'Your room is doing great. Keep it up.', gain: '' };
   }
   if (full.needs === 'profit') {
     return { need: 'Earn a steady profit', gain: `${full.minutes} of ${full.goalMinutes} minutes` };

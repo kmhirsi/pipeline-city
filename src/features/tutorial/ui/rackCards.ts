@@ -150,7 +150,7 @@ export const RACK_CARDS: Record<RackStepId, RackCard> = {
   rackFill: {
     topic: 'rackFill',
     title: 'Get the most out of this room',
-    text: 'This is the last goal: a room that runs at its best for some minutes. Add servers, and give them better processors and cards. Then send them more clients: only the jobs that you finish count.',
+    text: 'This is the last goal: a room that does great work for some minutes. Add servers, and give them better processors and cards. Then send them more clients: only the jobs that you finish count.',
     act: 'more',
     once: true,
   },

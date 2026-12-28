@@ -32,7 +32,7 @@ describe('the last goal in words', () => {
       'The wall circuit in the shop is the next step',
     );
     expect(say({}, ...BOTH)).toContain('still free: 140 W on the room circuit and 1,140 W on the wall circuit.');
-    expect(say({ needs: 'hold' }, ...BOTH)).toBe('Your room is running at its best. Keep it up.');
+    expect(say({ needs: 'hold' }, ...BOTH)).toBe('Your room is doing great. Keep it up.');
     expect(say({ needs: 'profit', minutes: 2 }, ...BOTH)).toContain(
       'the last 5 minutes must bring a profit: 2 did so far',
     );

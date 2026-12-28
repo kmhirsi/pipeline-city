@@ -105,7 +105,7 @@ export function tickSite(biz: Business): void {
   wallTick(biz, loads);
   // (a sandbox has no goal: its money and its level are given)
   if (stepFull(power, { goal: !biz.sandbox, rows: biz.trade.s.rows, tick: biz.baseTick })) {
-    biz.first.note('power', 'the last goal is reached: your room runs at its best');
+    biz.first.note('power', 'the last goal is reached: your room does great work');
   }
   cutDark(machines);
   wakeWaiting(machines);

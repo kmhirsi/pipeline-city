@@ -89,14 +89,14 @@ describe('the next goal', () => {
     expect(levelBar(snap({ level, purchases: [offer], money: 9 })).goal?.need).toMatch(/clients to Level 11$/u);
   });
 
-  it('is a rack while there is none; at the last level a full rack, then a room at its best', () => {
+  it('is a rack while there is none; at the last level a full rack, then a room that does great', () => {
     const half = { need: 'Save for a half rack', gain: '$20,000 of $120,000' };
     expect(goalAt(1700, [rackOffer('rack1')])).toMatchObject(half);
     expect(goalAt(1700, [rackOffer('rack2')])).toBeNull();
     expect(goalAt(null, [rackOffer('rack2')])?.need).toBe('Save for a full rack');
     // (no number: how far the room is shows after the end)
     expect(goalAt(null, [])).toStrictEqual({ need: 'Get the most out of this room', gain: '' });
-    const best = { need: 'Your room is running at its best. Keep it up.', gain: '' };
+    const best = { need: 'Your room is doing great. Keep it up.', gain: '' };
     expect(goalAt(null, [rackOffer('rack2')], { needs: 'hold' })).toStrictEqual(best);
     expect(goalAt(null, [], { needs: 'profit', minutes: 2 })).toStrictEqual({
       need: 'Earn a steady profit',

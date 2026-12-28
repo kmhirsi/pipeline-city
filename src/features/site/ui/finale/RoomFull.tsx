@@ -9,15 +9,12 @@ import { HeldLayer, HeldTag } from '@/core/ui/kit/Held';
 import { useHeldFocus } from '@/core/ui/kit/heldFocus';
 import { Icon } from '@/core/ui/kit/Icons';
 import { endFinale, showCard } from './finaleState';
-import { gotWords } from './storyWords';
 import { tell } from './told';
 // oxlint-disable-next-line import/no-unassigned-import -- the styles of the ending
 import './finale.css';
 
-type Shown = NonNullable<typeof snapshot.value>;
-
 /** The room alone, with the machines at work: no panel over it. A key or a press goes on to the card. */
-function PullBack({ s }: { s: Shown }): JSX.Element {
+function PullBack(): JSX.Element {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/u.test(e.key)) {
@@ -39,7 +36,7 @@ function PullBack({ s }: { s: Shown }): JSX.Element {
     <div class="finale" onClick={showCard}>
       <p class="fin-line">
         <b>The last goal is reached</b>
-        <span>{gotWords(s.site.power.full?.part ?? 0)}</span>
+        <span>This room is yours</span>
       </p>
       <small class="fin-skip">Press Space to go on</small>
     </div>
@@ -76,7 +73,8 @@ function StoryCard(): JSX.Element {
         ))}
       </dl>
       <p class="fin-next">
-        Your clients still come, and the shop stays open. Room power shows how close you get to 100 %.
+        Your clients still come, and the shop stays open. There is more in this flat: Room power shows how much of it
+        you use.
       </p>
       <div class="lvl-actions">
         <button type="button" class="k-btn primary" onClick={endFinale}>
@@ -89,12 +87,11 @@ function StoryCard(): JSX.Element {
 
 /** The ending, over everything. */
 export function RoomFullModal(): JSX.Element | null {
-  const s = snapshot.value;
-  if (!s || finale.value === null) {
+  if (snapshot.value === null || finale.value === null) {
     return null;
   }
   return finale.value === 'show' ? (
-    <PullBack s={s} />
+    <PullBack />
   ) : (
     <HeldLayer at="side">
       <StoryCard />

@@ -9,7 +9,5 @@ import type * as words from './storyWords';
 export function tell(): { built: string; facts: words.Fact[] } {
   const s = snapshot.peek(),
     { machines } = machinesView.peek();
-  return s
-    ? { built: builtWords(machines, s.site.power.full?.part ?? 0), facts: factsOf(s, machines, storyNow()) }
-    : { built: '', facts: [] };
+  return s ? { built: builtWords(machines), facts: factsOf(s, machines, storyNow()) } : { built: '', facts: [] };
 }

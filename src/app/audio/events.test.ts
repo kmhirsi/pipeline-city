@@ -686,8 +686,8 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   [
     'site/sim/siteTick.ts',
     'power',
-    'the last goal is reached: your room runs at its best',
-    'the last goal is reached: your room runs at its best',
+    'the last goal is reached: your room does great work',
+    'the last goal is reached: your room does great work',
     'ui_notify',
   ],
   [
