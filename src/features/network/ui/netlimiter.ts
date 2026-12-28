@@ -101,7 +101,7 @@ function limiterRaw(s: Snapshot): LimiterRaw[] {
             id: 'uplink' as const,
             label: 'Uplink',
             mbps: n.uplinkMbps,
-            detail: 'The switch of the rack to the router',
+            detail: 'The switch to the router',
           },
         ]),
     {
@@ -200,7 +200,7 @@ export function limiterAdvice(l: LimiterLadder): string | null {
       return 'The port is the slowest link: a better board jack or a network card speeds it up.';
     }
     case 'uplink': {
-      return "The uplink of the rack's switch is the slowest link: join a second cable to it, or give it a 10 Gbit/s module.";
+      return 'The uplink of the switch is the slowest link. The switch of a rack can get a second cable, or a 10 Gbit/s module.';
     }
     case 'router': {
       return 'The router is the slowest link: a faster router speeds it up.';

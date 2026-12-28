@@ -30,12 +30,15 @@ export function uplinkWorth(gear: racksTypes.RackGear | undefined): number {
   );
 }
 
-/** Why this part is of no use to the switch, or null. */
-export function uplinkBlock(this: Game, gear: racksTypes.RackGear, part: UplinkPart): string | null {
+/** Why this part is of no use to the switch, or null. `router`: its jacks, for who asks more than once. */
+export function uplinkBlock(
+  this: Game,
+  { gear, part }: { gear: racksTypes.RackGear; part: UplinkPart },
+  router = cabling(this.biz).router,
+): string | null {
   if (hasPart(gear, part)) {
     return 'this switch has it already';
   }
-  const { router } = cabling(this.biz);
   if (part === 'cable') {
     return router.used >= router.ports ? 'the router has no free jack for a second cable' : null;
   }
@@ -52,7 +55,7 @@ export function buyUplink(this: Game, id: number, part: UplinkPart): Result {
   }
   const { name, price: listed } = UPLINK_PARTS[part],
     price = this.cost(listed),
-    block = this.uplinkBlock(gear, part);
+    block = this.uplinkBlock({ gear, part });
   if (block !== null) {
     return refuse(block);
   }

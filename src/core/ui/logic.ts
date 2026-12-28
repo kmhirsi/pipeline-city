@@ -7,7 +7,7 @@ export type { Level } from './logicFormat';
 export { cacheHitRate, clockWarning, cpiIpc, powerLevel, stallsByCause, totalStalls } from './logicStats';
 export { fillToasts, HINTS, newHints, triggeredHints } from './logicHints';
 export type { Hint } from './logicHints';
-export { cpuFeatures, describeSpec } from './logicSpecDesc';
+export { cpuFeatures, describeSpec, purposeOf } from './logicSpecDesc';
 export { VRM_IDS } from './logicBoardDesc';
 export { describeId } from './logicDescribe';
 export { billChip, fmtAgo, friendlyError, isOsActivity, plainStatus, saveSummary, statusChip } from './logicStatus';

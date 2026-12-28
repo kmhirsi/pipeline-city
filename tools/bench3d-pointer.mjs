@@ -101,12 +101,13 @@ const partScenarios = (/** @type {Stage} */ { page, go, wait, at, trace }) => {
     await page.click('role=menuitem[name=/Settings/]');
     await wait(2500);
   };
+  const close = async () => {
+    await page.click('.pl-menu.settings .pl-back');
+    await page.click('role=menuitem[name=/Resume/]'); // (Settings goes back to the pause menu)
+  };
   return [
     ['part lift', { pre: async () => go('flyToBoard'), run: lift }],
-    [
-      'panel open',
-      { pre: async () => go('flyToRoom'), run: open, post: async () => page.click('.pl-menu.settings .pl-back') },
-    ],
+    ['panel open', { pre: async () => go('flyToRoom'), run: open, post: close }],
   ];
 };
 

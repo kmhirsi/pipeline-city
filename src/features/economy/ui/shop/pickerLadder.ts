@@ -1,10 +1,10 @@
 // The picker's upgrade ladder: one rung per tier of a kind, with what the player owns, can buy, or must wait for.
 
-import { SITE_OFFERS } from '@/features/site/sim/siteOffers';
+import { SITE_OFFERS, SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import type { InventorySnap, PurchaseSnap, Snapshot } from '@/worker/game/types';
 import { fmtMoney } from '@/core/ui/logic';
 import { isNextLevelLock, lockOf, lockTooltip, moreOffer } from '../progress/levelui';
-import { headOf } from './ladderHead';
+import { atOnceOf, headOf } from './ladderHead';
 import { filled } from './pickerBase';
 import { boardId, caseId, catalogOf, sideOf, sideOfPart } from './pickerKinds';
 import type * as kindTypes from './pickerKinds';
@@ -42,8 +42,11 @@ function installedOf(s: Snapshot, kind: PickerKind): Owned[] {
     return s.net.router ? [{ spec: s.net.router.id, devId: '' }] : [];
   }
   if (kind === 'room') {
-    // (an item of the room leaves the offers once it is there)
-    return SITE_OFFERS.filter((o) => !s.purchases.some((p) => p.id === o.id)).map((o) => ({ spec: o.id, devId: '' }));
+    // (an item of the room leaves the offers once it is there; a small switch leaves them while it is of no use)
+    return SITE_OFFERS.filter((o) => o !== SMALL_SWITCH_OFFER && !s.purchases.some((p) => p.id === o.id)).map((o) => ({
+      spec: o.id,
+      devId: '',
+    }));
   }
   if (kind === 'isp') {
     return s.net.isp ? [{ spec: s.net.isp.id, devId: '' }] : [];
@@ -97,7 +100,7 @@ function spareReason(s: Snapshot, id: string, inv: InventorySnap): string {
 function rungFor(c: LadderCtx, id: string): LadderStep {
   const { s } = c;
   const p = s.purchases.find((x) => x.id === id);
-  const rung = headOf(c.kind, id, p);
+  const rung = { ...headOf(c.kind, id, p), ...atOnceOf(s, id) };
   const all = c.installed.filter((x) => x.spec === id);
   const [inst] = all;
   const copies = c.crate.filter((x) => x.spec === id);
@@ -138,16 +141,22 @@ export function ladderFor(s: Snapshot, kind: PickerKind, side: kindTypes.ShopSid
   return out;
 }
 
+/** A higher tier is a step up. A processor with several cores wants more jobs at once too, and one with a single core also takes a dual core of its own tier. */
+function isUp(r: LadderStep, fitted: LadderStep): boolean {
+  const { atOnce: from = 1 } = fitted,
+    { atOnce: to = 1 } = r;
+  return from > 1 ? r.tier > fitted.tier && to > from : r.tier > fitted.tier || (r.tier === fitted.tier && to > 1);
+}
+
 /**
- * The next tier up from the fitted part: a spare you own above it (the lowest), else the lowest-tier rung above the installed tier
- * (a buy, a poor or blocked rung, or a later tier). Undefined when the fitted part is the top tier.
+ * The next step up from the fitted part (`isUp`): a spare you own (the lowest), else the lowest-tier rung
+ * (a buy, a poor or blocked rung, or a later tier). Undefined when nothing is better than the fitted part.
  * With nothing fitted (an empty socket) every rung is "up".
  */
 export function nextUpgrade(ladder: LadderStep[]): LadderStep | undefined {
   const fitted = ladder.find((r) => r.state === 'installed');
-  const fittedTier = fitted ? fitted.tier : -1;
   const above = ladder
-    .filter((r) => r.state !== 'installed' && r.tier > fittedTier)
+    .filter((r) => r.state !== 'installed' && (!fitted || isUp(r, fitted)))
     .toSorted((a, b) => a.tier - b.tier);
   return above.find((r) => r.state === 'crate') ?? above[0];
 }

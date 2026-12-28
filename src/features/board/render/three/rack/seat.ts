@@ -1,6 +1,7 @@
 // A device in its units of a rack (docs/render/rack.md): its place on the posts, and for a server the slides that carry it out.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
+import { alike } from './alike';
 import { setFar } from './farshape';
 import { GEAR_UNITS } from './gearlist';
 import type * as gearTypes from './gearlist';
@@ -71,7 +72,7 @@ function served(gear: gearTypes.Gear, { plan, L, fit }: Into): Seat {
     root = new Group();
   root.add(server.root);
   const mid = slides(root, plan.rail, L);
-  setFar(root);
+  setFar(alike(root));
   const hold = holdDevice(root, server.root);
   root.position.set(0, mm(unitY(gear.unit) + 0.8), mm(plan.rail));
   return { gear, root, hold, served: { server, mid } };

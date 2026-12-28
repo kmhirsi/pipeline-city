@@ -50,27 +50,46 @@ export function runnableHere(g: Game): { key: (k: Key) => boolean; offer: (k: Ke
 const waitOf = (g: Game, k: Key): number =>
   g.baseTick - k.arrival - (g.level >= g.cfg.longJobLevel ? longJobTicks(k) : 0);
 
-/** The jobs that a machine has taken from the network and not delivered yet. */
-const jobsAt = (m: Game): Key[] => [
-  ...m.downloads.map((t) => t.key),
-  ...m.rx,
-  ...m.spool.filter((k) => !m.uploads.some((t) => t.key.id === k.id)),
-];
-
-/** The one of these clients who waits the longest. */
-function longestOf(g: Game, keys: readonly Key[], machine: string | null): LongWait | null {
-  let best: LongWait | null = null;
-  for (const k of keys) {
-    const ticks = waitOf(g, k);
-    if (ticks > (best?.ticks ?? 0)) {
-      best = { client: clientTypeOf(k.cls), machine, ticks, cable: null };
-    }
-  }
-  return best;
+/** The job that waits the longest so far, by the clock of `g`. */
+interface Longest {
+  g: Game;
+  key: Key | null;
+  ticks: number;
 }
 
-/** The client of this machine who waits the longest. */
-const longWaitAt = (m: Game): LongWait | null => longestOf(m, jobsAt(m), m.name);
+/** Looks through more jobs. Whether one `counts` is asked last, because it can cost much. */
+function longer({ g, ...so }: Longest, keys: readonly Key[], counts: (k: Key) => boolean = () => true): Longest {
+  let { key, ticks } = so;
+  for (const k of keys) {
+    const wait = waitOf(g, k);
+    if (wait > ticks && counts(k)) {
+      key = k;
+      ticks = wait;
+    }
+  }
+  return { g, key, ticks };
+}
+
+const nobody = (g: Game): Longest => ({ g, key: null, ticks: 0 });
+
+const longWaitOf = ({ key, ticks }: Longest, machine: string | null): LongWait | null =>
+  key && { client: clientTypeOf(key.cls), machine, ticks, cable: null };
+
+/** The job of this machine that waits the longest, of those whose files still come in. */
+function comingAt(m: Game): Longest {
+  let so = nobody(m);
+  for (const { key } of m.downloads) {
+    so = longer(so, [key]);
+  }
+  return so;
+}
+
+/** The client of this machine who waits the longest: his job was taken from the network and is not delivered yet. */
+function longWaitAt(m: Game): LongWait | null {
+  let so = longer(comingAt(m), m.rx);
+  so = longer(so, m.spool, (k) => !m.uploads.some((t) => t.key.id === k.id));
+  return longWaitOf(so, m.name);
+}
 
 /** The machine whose cable is the narrow place on the way of a job that still comes in: its own, or the one of the load balancer that hands the job on. */
 function cableOf(m: Game): string | null {
@@ -89,11 +108,8 @@ function longWaitOutside(g: Game): LongWait | null {
   // Jobs no machine can run are left out: they cost reputation once, when they expire, not also while they wait.
   const canRun = runnableHere(g);
   // Retired USB keys (docs/NETWORK.md "Retired keys") are left out too: the client went online.
-  const free = [
-    ...g.tray.waiting().filter((k) => !k.retired && canRun.key(k)),
-    ...g.offersQ.waiting().filter((k) => canRun.offer(k)),
-  ];
-  return longestOf(g, free, null);
+  const tray = longer(nobody(g), g.tray.waiting(), (k) => !k.retired && canRun.key(k));
+  return longWaitOf(longer(tray, g.offersQ.waiting(), canRun.offer), null);
 }
 
 /** The client of the whole business who waits the longest. */
@@ -102,12 +118,8 @@ export function longWait(g: Game): LongWait | null {
   for (const m of g.biz.machines) {
     const wait = longWaitAt(m);
     if (wait !== null && wait.ticks > (longest?.ticks ?? 0)) {
-      const coming = longestOf(
-        m,
-        m.downloads.map((t) => t.key),
-        m.name,
-      ); // the same client: his files are still on the way
-      longest = coming?.ticks === wait.ticks ? { ...wait, cable: cableOf(m) } : wait;
+      // (the same wait is the same client: his files are still on the way)
+      longest = comingAt(m).ticks === wait.ticks ? { ...wait, cable: cableOf(m) } : wait;
     }
   }
   return longest;

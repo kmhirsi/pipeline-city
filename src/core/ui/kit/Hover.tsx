@@ -11,6 +11,7 @@ import { describeId } from '../logic';
 import { describeAir } from '../logicAir';
 import { describeOther } from '../logicMachine';
 import { describeRack } from '../logicRack';
+import { describeSwitch } from '../logicSwitch';
 
 /** The first sentence only: a tooltip is a label, the card holds the rest. */
 const firstSentence = (t: string) => {
@@ -38,7 +39,11 @@ export function TooltipBubble({
   const ref = useRef<HTMLDivElement>(null);
   const { machines } = machinesView.value;
   const d =
-    describeOther(id, machines) ?? describeRack(id, s?.site, machines) ?? describeAir(id, s?.site) ?? describeId(id, s);
+    describeOther(id, machines) ??
+    describeRack(id, s?.site, machines) ??
+    describeAir(id, s?.site) ??
+    describeSwitch(id, s?.rackNet) ??
+    describeId(id, s);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) {

@@ -49,7 +49,12 @@ The light bake has no map for a thing that moves, so a rack's materials work out
 
 ## From afar
 
-`farshape.ts` gives each part a plain shape for the room view: no walls in the holes, no part smaller than `TINY`, no face smaller than `SPECK`, no body inside a box. `farmarks.ts` takes the marks and the unit numbers out there and draws a server's lamps as squares.
+`farshape.ts` gives each part a plain shape for the room view: no walls in the holes, no part smaller than `TINY`, no face smaller than `SPECK`, no body inside a box. `farmarks.ts` takes the marks and the unit numbers out there.
+
+The servers of a rack join, so a rack takes the same draws with one server or with eight:
+
+- `alike.ts`: the punched sheets and the small glowing parts that look the same share one material, so one stand-in draws them all. A new part that such a face shows goes through `alike` when it is built.
+- `farlights.ts`: the lights of all servers are one set of squares, a copy of each server's own. It reads them again when a server wrote them.
 
 ## Inside a server
 
@@ -216,6 +221,7 @@ Code: `rack/gear/`. `RackGear` (`gear.ts`) is all of a rack that is not a server
 - **The shapes**: patch leads hang in loops of a different depth and drop (`patchleads.ts`). Behind the servers, power has the low lanes and data the high ones (`rearlanes.ts`), so that they do not cross at the post. Power leads run low along the server and loop up into the arm (`rearleads.ts`). Data plugs there have a lead that leaves upward (`rj45up`).
 - **The cable arm**: `arm.ts` has the sums (`armLinks`, `armPath`, `armPoint`), `armlead.ts` the way of a lead on it. The leads follow it when a server comes out. The arm itself is the server's (`../arm.ts`).
 - **A device that comes out** loses its leads in the first third of the way (`gearpose.ts`).
+- **The small switch** (`smallswitch.ts`, `smallleads.ts`) is no part of a rack: it hangs on the post of a shelf for PCs (`world/smallswitches.ts`). It takes the jacks, the lights, the plugs and the loom from here, and loads as a chunk of its own with the first one of the game.
 
 From afar (`see`, the same limit as the rack's) the gear is a body with painted faces, thin leads and a box for each plug: 6 draws a rack. The two racks together may take 12 draws and 25,000 vertices (`gear.test.ts`). A device that is out keeps its real model.
 
@@ -246,7 +252,7 @@ Draws and vertices, without the shadow pass. The racks bring no light to the sce
 | the full rack, one server open, near | 307   | 1,237,185 |
 | the half rack, one server open, near | 273   | 892,395   |
 
-The budget is the room view: 35 draws and 105,000 vertices for the half rack, 60 and 150,000 for **both racks together**, and the same for the half rack once a server was open. The servers and the frame of the half rack, one open near, take 165 draws and 480,000 vertices at most (`rack.test.ts`).
+The budget is the room view: 40 draws and 150,000 vertices for the first half rack and the full rack **together**, without the cards of a game; 60 draws for the half rack once a server was open. In a game a far rack takes 22 to 27 draws (`../ROOM_PLACES.md`, "To draw", has the room with seven). The servers and the frame of the half rack, one open near, take 165 draws and 480,000 vertices at most (`rack.test.ts`).
 
 What keeps it there:
 

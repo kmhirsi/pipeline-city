@@ -93,6 +93,7 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 - **A full rack's rear** is seen through the back wall. While the eye is there, what hangs on that wall goes, and a dark mount stands round the room's cut edge (`backwall.ts`, `cut`). The hand may walk the eye there too, in a turn that holds the rack (`handRoom`).
 - The PC's open door stays shut while a view faces the rack (`facesRack`), or it would stand in the picture.
 - **The air conditioner** (`aircon`): a click flies to it (`flyToAir`), the next one opens the Room power window.
+- **The small switch** on a shelf (`switch.a`): its tooltip says how many ports are in use and how full its cable is (`logicSwitch.ts`). A click does nothing.
 - A server in view: F, G, B and O go to its front. `world/serverflight.ts` flies there when `machinesView.inView` becomes a server.
 
 ## Tutorial support

@@ -114,6 +114,8 @@ bacts
 bahnschrift
 bakedao
 bakequeue
+bakespare
+depthbuffer
 balmo
 bany
 basedpyright
@@ -730,6 +732,7 @@ lightmapapply
 lightmapbake
 lightmapmesh
 lightmapmix
+lightmaptexture
 lightmapped
 lightmaps
 linkwait
@@ -1282,6 +1285,7 @@ shadowhold
 shadowmap
 shadowmovers
 shadowreach
+shadowslim
 shadowstill
 shapebase
 shapecontour
@@ -1322,6 +1326,9 @@ sltiu
 sltu
 smaa
 smain
+smallleads
+smallswitch
+smallswitches
 smclk
 smcore
 smdat
@@ -1379,6 +1386,7 @@ swisssocket
 synapta
 sysfan
 tallo
+targetdepth
 taskkill
 taubin
 tbar
@@ -1639,6 +1647,7 @@ gearlist
 rackmodels
 farshape
 farmarks
+farlights
 backwall
 rackspot
 rackview
@@ -1757,6 +1766,8 @@ sidemains
 skirtruns
 standview
 pcmove
+buybox
+tfit
 pclight
 lampsum
 wallpcs
@@ -1768,5 +1779,3 @@ beginnormal
 defaultnormal
 glowgain
 powerlights
-buybox
-tfit

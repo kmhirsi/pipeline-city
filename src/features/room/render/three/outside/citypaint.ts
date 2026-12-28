@@ -2,6 +2,7 @@
 /* oxlint-disable import/max-dependencies -- it leads each part of a picture */
 import { HalfFloatType, PerspectiveCamera, WebGLRenderTarget } from 'three';
 import type * as threeTypes from 'three';
+import { initWithoutSpareDepth } from '@/core/render/three/targetdepth';
 import { CityDraw } from './citydraw';
 import { MEDIUM_SUPER } from './detail';
 import type * as detailTypes from './detail';
@@ -60,6 +61,7 @@ export abstract class CityPaint extends CityDraw {
     const size = this.pictureSize(look, look.crop),
       { sun } = this.lights;
     const target = this.picture.fit(size, spare * size.ss);
+    initWithoutSpareDepth(renderer, target);
     const shadowNow = this.stage({ ...look, size });
     this.cloudStep(renderer);
     this.mirrored(renderer);

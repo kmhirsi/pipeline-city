@@ -2,6 +2,7 @@
 // card itself is not drawn. Both are built when they first show.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
+import { alike } from './alike';
 import { slotTail } from './cardspot';
 import type * as cardspotTypes from './cardspot';
 import { settled } from './kit';
@@ -48,7 +49,7 @@ export class Tails {
         key = card ? `${card.kind} ${card.visual}` : COVER,
         made = this.made[i];
       if (made && !made.has(key)) {
-        const tail = settled(slotTail(slot, this.plan.d, card));
+        const tail = alike(settled(slotTail(slot, this.plan.d, card)));
         made.set(key, tail);
         this.root.add(tail);
         changed = true;

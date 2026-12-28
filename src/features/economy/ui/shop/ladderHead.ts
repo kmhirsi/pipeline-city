@@ -3,8 +3,8 @@
 import { BOARD_TIERS, CASE_TIERS, formOf, getSpec } from '@/features/board/sim/specs';
 import { getOsSpec } from '@/features/os/sim';
 import { getIspSpec, getRouterSpec } from '@/features/network/sim/specs';
-import { getSiteOffer } from '@/features/site/sim/siteOffers';
-import type { PurchaseSnap } from '@/worker/game/types';
+import { getSiteOffer, SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
+import type { PurchaseSnap, Snapshot } from '@/worker/game/types';
 import type { PickerKind, RungHead } from './pickerTypes';
 
 function tierOf(kind: PickerKind, id: string): number {
@@ -29,12 +29,26 @@ function nameOf(kind: PickerKind, id: string): string {
   return getSpec(id)?.name ?? getOsSpec(id)?.name ?? getRouterSpec(id)?.name ?? plan ?? id;
 }
 
+/** The jobs that a processor runs at once. OS 1 uses the first core only (so it says nothing), OS 2 every core, OS 3 every thread too. */
+export function atOnceOf(s: Snapshot, id: string): Pick<RungHead, 'atOnce'> {
+  const spec = getSpec(id),
+    osTier = s.os?.tier ?? 0;
+  return spec?.kind === 'cpu' && osTier >= 2
+    ? { atOnce: (spec.cores ?? 1) * (osTier >= 3 ? (spec.threads ?? 1) : 1) }
+    : {};
+}
+
 /** A whole PC, a rack or a server, and a thing for the room have no tier: they have a place. */
 export function headOf(kind: PickerKind, id: string, p: PurchaseSnap | undefined): RungHead {
   if (kind === 'pc' || kind === 'rack') {
     return { specId: id, name: p?.name ?? id, tier: 0, goesTo: kind === 'pc' ? 'desk' : 'rack' };
   }
   return kind === 'room'
-    ? { specId: id, name: getSiteOffer(id)?.name ?? id, tier: 0, goesTo: 'wall' }
+    ? {
+        specId: id,
+        name: getSiteOffer(id)?.name ?? id,
+        tier: 0,
+        goesTo: id === SMALL_SWITCH_OFFER.id ? 'shelf' : 'wall',
+      }
     : { specId: id, name: nameOf(kind, id), tier: tierOf(kind, id) };
 }
