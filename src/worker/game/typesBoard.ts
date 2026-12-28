@@ -141,7 +141,7 @@ export interface InventorySnap {
 }
 
 /** The last purchase or sale, while the player can still take it back (`undoDeal`). */
-export interface DealSnap {
+interface DealSnap {
   kind: 'buy' | 'sell';
   name: string;
   count: number;
