@@ -6,7 +6,7 @@ import { tagPlace } from './statusPlace';
 import type * as places from './statusPlace';
 
 /** `full`: name, state and warnings. `short`: name and state. `joined`: one for several machines. */
-export type Form = 'full' | 'short' | 'joined';
+type Form = 'full' | 'short' | 'joined';
 
 /** A machine: where its case is on the screen (null: behind the eye), and the shelf it stands on. */
 export interface Tagged {
