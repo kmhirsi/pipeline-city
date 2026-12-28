@@ -14,8 +14,8 @@ import {
   PCH_REG,
   PchPhase,
 } from '@/core/sim/memmap';
-import { flowOpen, freeSlotMany, queuePut } from './kernel/many';
-import { counted, hdr, nk, rxSlot, word } from './nicasm';
+import { flowOpen, freeSlotMany, queueJob } from './kernel/many';
+import { countJob, counted, hdr, nk, rxSlot, word } from './nicasm';
 import type * as asm from './nicasm';
 
 /** The link: when it has just gone down, the receives in progress are lost and the ring is stale. */
@@ -34,9 +34,7 @@ export function linkCheck({ kd, jt }: asm.NicDriverEnv): string[] {
     `  li t3, ${JobState.Receiving}`,
     '  bne t2, t3, nc_abn',
     `  sw zero, ${KSLOT.STATE}(t0)`,
-    `  lw t2, ${nk('JOBS')}(zero)`,
-    '  addi t2, t2, -1',
-    `  sw t2, ${nk('JOBS')}(zero)`,
+    ...countJob(-1, ['t2', 't3']),
     'nc_abn:',
     `  addi t0, t0, ${KSLOT_BYTES}`,
     '  bne t0, t1, nc_ab',
@@ -121,9 +119,7 @@ export function openSlot({ kd, jt, many }: asm.NicDriverEnv): string[] {
     `  li t0, ${JobState.Receiving}`,
     `  sw t0, ${KSLOT.STATE}(a3)`,
     ...jt.taken('a3'),
-    `  lw t0, ${nk('JOBS')}(zero)`,
-    '  addi t0, t0, 1',
-    `  sw t0, ${nk('JOBS')}(zero)`,
+    ...countJob(1, ['t0', 't1']),
     '  j nc_seg',
   ];
 }
@@ -141,15 +137,13 @@ export function matchSegment(): string[] {
     `  sw t0, ${PCH_REG.PHASE}(s0)`,
     `  lw t0, ${word(NicRx.SEQ)}(a2)`,
     `  lw t1, ${KSLOT.RESULT}(a3)`,
-    '  beq t0, t1, nc_write',
-    '  j nc_ooo', // not the segment the job wants (an old copy that waited in the ring, or one that jumped ahead): not taken, and the acknowledgement says which one is. Never a restart: the copies of segment 0 a sender's timeouts leave behind would undo the job's progress
+    '  bne t0, t1, nc_ooo', // not the segment the job wants (an old copy that waited in the ring, or one that jumped ahead): not taken, and the acknowledgement says which one is. Never a restart: the copies of segment 0 a sender's timeouts leave behind would undo the job's progress
   ];
 }
 
 /** Write the segment's payload to the job's spool block; the last one queues the job. */
 export function writeSegment({ paged, seqAt, many }: asm.NicDriverEnv): string[] {
   return [
-    'nc_write:',
     `  lw a1, ${KSLOT.LBA}(a3)`,
     '  add a1, a1, t0', // the job's spool block of this segment
     `  addi a2, a2, ${word(NIC_RX_HEAD_WORDS)}`, // the payload
@@ -166,14 +160,7 @@ export function writeSegment({ paged, seqAt, many }: asm.NicDriverEnv): string[]
     '  bne t0, t1, nc_ack', // more to come: the slot stays Receiving
     // the last segment is in: the job joins the queue
     `  sw zero, ${KSLOT.RESULT}(a3)`,
-    `  li t1, ${seqAt}`,
-    '  lw t2, 0(t1)',
-    '  addi t2, t2, 1',
-    '  sw t2, 0(t1)',
-    `  sw t2, ${KSLOT.SEQ}(a3)`,
-    `  li t2, ${JobState.Queued}`,
-    `  sw t2, ${KSLOT.STATE}(a3)`,
-    ...queuePut(many, 'a3'),
+    ...queueJob(many, seqAt, 'a3'),
     '  j nc_ack',
   ];
 }
@@ -221,9 +208,7 @@ export function abortTransfer(): string[] {
     `  li t1, ${JobState.Receiving}`,
     '  bne t0, t1, nc_skip',
     `  sw zero, ${KSLOT.STATE}(a0)`,
-    `  lw t0, ${nk('JOBS')}(zero)`,
-    '  addi t0, t0, -1',
-    `  sw t0, ${nk('JOBS')}(zero)`,
+    ...countJob(-1, ['t0', 't1']),
     '  j nc_skip',
   ];
 }

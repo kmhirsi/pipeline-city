@@ -21,7 +21,7 @@ import { status } from '../asmtext';
 import { BLK_READ, BLK_READ_DMA, BLK_WRITE_DMA, blkWrite } from '../blockasm';
 import { nicPoll } from '../nicdriver';
 import { C1BUSY, IKEY, ILBA, ILEN, ISLOT, JT_TOP, SEQ, SMPON } from './layout';
-import { flowAsm, krunManyAsm, queuePut } from './many';
+import { flowAsm, krunManyAsm, queueJob, queueJobAsm } from './many';
 import { H, setPhase } from './shared';
 import { kclrAsm, kdoneAsm, kfzAsm, tierTailAsm } from './source.run';
 import type { SourceCtx } from './types';
@@ -195,14 +195,7 @@ export const kioutAsm = (ctx: SourceCtx): string[] => {
     `  li t1, ${ILBA}`,
     '  lw t2, 0(t1)',
     `  sw t2, ${KSLOT.LBA}(a0)`,
-    `  li t1, ${SEQ}`,
-    '  lw t2, 0(t1)',
-    '  addi t2, t2, 1',
-    '  sw t2, 0(t1)',
-    `  sw t2, ${KSLOT.SEQ}(a0)`,
-    '  li t2, 2',
-    `  sw t2, ${KSLOT.STATE}(a0)`, // queued
-    ...queuePut(ctx.at.many, 'a0'),
+    ...queueJob(ctx.at.many, SEQ, 'a0'),
     ...jt.taken('a0'),
     'kiout:',
     '  jalr zero, s2, 0',
@@ -248,6 +241,7 @@ export const findSlotAsm = (ctx: SourceCtx): string[] => {
     'fshit:',
     '  mv a0, t0',
     '  ret',
+    ...queueJobAsm(at.many, SEQ),
     '',
     ...nicPoll({ kd: KD, jt, paged, seqAt: SEQ, many: at.many }),
     '',

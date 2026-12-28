@@ -26,7 +26,7 @@ export const WORK_AT_RISK: ReadonlySet<number> = new Set([JobState.Running, JobS
 export function holdKernel(g: Game, hold: boolean): void {
   if (g.os && g.powered && g.pch.osMode && !g.postError) {
     const slots = hold ? 0 : g.osProgramSlots(g.os.spec);
-    g.machine.bus.store32(OS_HEADER_BASE + 4 * OS_HEADER.PROGRAM_SLOTS, slots);
+    g.machine.bus.poke32(OS_HEADER_BASE + 4 * OS_HEADER.PROGRAM_SLOTS, slots);
   }
 }
 

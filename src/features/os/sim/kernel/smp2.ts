@@ -17,7 +17,7 @@ import {
   PchPhase,
   USER_BASE,
 } from '@/core/sim/memmap';
-import { clearWords, copyRow, ROW, status } from '../asmtext';
+import { claimJob, clearWords, copyRow, ROW, status } from '../asmtext';
 import {
   ARENA1,
   ARENA1_HEAP,
@@ -64,10 +64,10 @@ const kmap1Asm = (ctx: Smp2Ctx): string[] => {
 
     // ---- kdispatch: core 0 hands the job in slot a0 to core 1 ----
     'kdispatch:',
+    ...claimJob('a0', 't0'),
+    '  beq t0, zero, kfree',
     `  li t0, ${PchPhase.OsRun}`,
     `  sw t0, ${PCH_REG.PHASE}(s0)`,
-    '  li t0, 3',
-    `  sw t0, ${KSLOT.STATE}(a0)`,
     `  li t0, ${CUR1}`,
     '  sw a0, 0(t0)',
     `  li a3, ${DISPLAY_BASE}`,

@@ -272,3 +272,17 @@ describe('a drive of a PC with files of clients', () => {
     expect(g.uninstallOs(true).ok).toBe(true);
   });
 });
+
+describe('the hold on the kernel', () => {
+  it('does not harm the job that runs on the first OS, whose memory protection guards the boot header', () => {
+    const g = netRig('ssd1');
+    expect(g.os?.spec.tier).toBe(1);
+    const runs = (): boolean => g.kernelJobs().some((j) => j.state === JobState.Running);
+    expect(busy(g, 2000, runs)).not.toBeNull();
+    const before = g.completed;
+    expect(g.swapInstall(bought(g, 'cpu2'))).toMatchObject({ ok: true, pending: true });
+    expect(busy(g, 4000, () => g.pendingSwaps.length === 0)).not.toBeNull();
+    expect(faults(g)).toStrictEqual([]);
+    expect(g.completed).toBeGreaterThan(before);
+  });
+});

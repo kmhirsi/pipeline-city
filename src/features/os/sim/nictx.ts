@@ -16,7 +16,7 @@ import {
   PCH_RESULT_WORDS,
 } from '@/core/sim/memmap';
 import { nextResultMany } from './kernel/many';
-import { counted, nk, txSlot, word } from './nicasm';
+import { countJob, counted, nk, txSlot, word } from './nicasm';
 import type * as asm from './nicasm';
 
 /** Give back the transmit slots the NIC has sent (every turn: the acknowledgements below need free slots). */
@@ -34,9 +34,7 @@ export function reclaimSlots(): string[] {
     `  addi t3, t3, ${-JobState.Sending}`,
     '  bne t3, zero, nc_rf',
     `  sw zero, ${KSLOT.STATE}(a0)`, // the NIC has the result: the job's slot is free
-    `  lw t3, ${nk('JOBS')}(zero)`,
-    '  addi t3, t3, -1',
-    `  sw t3, ${nk('JOBS')}(zero)`,
+    ...countJob(-1, ['a0', 't3']),
     'nc_rf:',
     `  sw zero, ${word(NicTxSlot.STATUS)}(t2)`,
     '  addi t0, t0, 1',

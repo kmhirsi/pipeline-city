@@ -1,6 +1,6 @@
 // Asm text helpers for the boot ROM and the kernel: packed word stores to the text display.
 
-import { DISPLAY_COLS } from '@/core/sim/memmap';
+import { DISPLAY_COLS, JobState } from '@/core/sim/memmap';
 
 export const ROW = DISPLAY_COLS;
 /** Display row of the status line (the ROM and the kernel both write it). */
@@ -55,3 +55,12 @@ export const clearWords = (at: string, words: number): string[] =>
 /** A copy of `words` words from `from` to `to` without a loop. */
 export const copyRow = ([from, to, tmp]: readonly [string, string, string], words: number): string[] =>
   Array.from({ length: words }, (_, k) => [`  lw ${tmp}, ${4 * k}(${from})`, `  sw ${tmp}, ${4 * k}(${to})`]).flat();
+
+/**
+ * The queued job in slot `slot` is this kernel's to run from here on: its state becomes Running, and `out` is 0 when the game took the job back since `krun` chose it. One atomic step: the game
+ * takes a job back between two instructions, and only while its state is Queued, so either it sees Running and leaves the job alone, or the kernel sees 0 and starts nothing.
+ */
+export const claimJob = (slot: string, out: string): string[] => [
+  `  li ${out}, ${JobState.Running}`,
+  `  amoswap ${out}, ${out}, (${slot})`,
+];

@@ -58,6 +58,7 @@ export {
   SETS_AT,
 } from './layout';
 export { CORE_WORDS_END, DATA_END_MANY, placesFor } from './places';
+export { SEQ_LEFT } from './many';
 
 const assembled = assemble(kernelSource({ paged: false, pre: false, smp: false, thr: false }));
 const assembledPaged = assemble(kernelSource({ paged: true, pre: false, smp: false, thr: false }));

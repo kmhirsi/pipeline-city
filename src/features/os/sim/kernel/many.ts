@@ -17,9 +17,51 @@ export const ringPut = ({ at, tail }: places.Ring, slot: string): string[] => [
   '  slli t2, t2, 2',
   `  sw ${slot}, ${at}(t2)`,
 ];
-/** A job joins the queue. On a PC, nothing: `krun` looks at every slot. */
+/** A job goes back to the queue. On a PC, nothing: `krun` looks at every slot. */
 export const queuePut = (many: places.ManyWords | null, slot: string): string[] =>
   many === null ? [] : ringPut(many.queue, slot);
+
+/** `KSLOT.SEQ` of a slot that the game freed while its job waited in a server's ring: the ring still has an entry for it (`giveUpJob`). */
+export const SEQ_LEFT = -1;
+
+/** The job counter's next number, into t2 (clobbers t1). */
+const nextSeq = (seqAt: number): string[] => [
+  `  li t1, ${seqAt}`,
+  '  lw t2, 0(t1)',
+  '  addi t2, t2, 1',
+  '  sw t2, 0(t1)',
+];
+
+/** The job in `slot` is whole: it gets its number in the queue, then its state changes (clobbers t1 and t2, on a server ra and a3 too). */
+export const queueJob = (many: places.ManyWords | null, seqAt: number, slot: 'a0' | 'a3'): string[] =>
+  many === null
+    ? [
+        ...nextSeq(seqAt),
+        `  sw t2, ${KSLOT.SEQ}(${slot})`,
+        `  li t2, ${JobState.Queued}`,
+        `  sw t2, ${KSLOT.STATE}(${slot})`,
+      ]
+    : [...(slot === 'a3' ? [] : [`  mv a3, ${slot}`]), '  call kq_job'];
+
+/**
+ * `queueJob` on a server, the slot in a3: the job joins the ring, unless its slot is in it already (`SEQ_LEFT`). An entry more each time would fill the ring, and a job whose entry is
+ * overwritten never starts. The number goes in before the state: the game marks only a queued job.
+ */
+export const queueJobAsm = (many: places.ManyWords | null, seqAt: number): string[] =>
+  many === null
+    ? []
+    : [
+        'kq_job:',
+        ...nextSeq(seqAt),
+        `  addi t1, a3, ${KSLOT.SEQ}`,
+        '  amoswap t2, t2, (t1)',
+        `  li t1, ${JobState.Queued}`,
+        `  sw t1, ${KSLOT.STATE}(a3)`,
+        '  blt t2, zero, kqj',
+        ...ringPut(many.queue, 'a3'),
+        'kqj:',
+        '  ret',
+      ];
 
 /** `krun` on a server: the job at the head of the ring starts when a program slot is free. Its entry goes at the next look, when the job is no longer queued: one that found no room stays first. */
 export const krunManyAsm = ({ queue }: places.ManyWords): string[] => [
@@ -35,6 +77,9 @@ export const krunManyAsm = ({ queue }: places.ManyWords): string[] => [
   `  addi a1, a1, ${-JobState.Queued}`,
   '  beq a1, zero, krq',
   `  sw zero, ${queue.at}(t2)`,
+  `  lw a1, ${KSLOT.SEQ}(a0)`,
+  '  bge a1, zero, 8',
+  `  sw zero, ${KSLOT.SEQ}(a0)`, // `SEQ_LEFT`: the slot has no entry any more
   '  addi t0, t0, 1',
   `  sw t0, ${queue.head}(zero)`,
   '  j krn',

@@ -36,6 +36,13 @@ export const hdr = (k: keyof typeof OS_HEADER): number => 4 * OS_HEADER[k];
 export const counted = (many: ManyWords | null, k: keyof typeof NICK, reg: string): string[] =>
   many === null ? [`  lw ${reg}, ${nk(k)}(zero)`, `  addi ${reg}, ${reg}, 1`, `  sw ${reg}, ${nk(k)}(zero)`] : [];
 
+/** The network jobs in the table are `by` more (clobbers the two registers). One atomic step: the game counts too, when it takes a job back (`giveUpJob`). */
+export const countJob = (by: 1 | -1, [at, n]: readonly [string, string]): string[] => [
+  `  li ${at}, ${nk('JOBS')}`,
+  `  li ${n}, ${by}`,
+  `  amoadd ${n}, ${n}, (${at})`,
+];
+
 /** The ring sizes are powers of two: the slot of an index is `index & (slots - 1)`. */
 if ((NIC_RX_SLOTS & (NIC_RX_SLOTS - 1)) !== 0 || (NIC_TX_SLOTS & (NIC_TX_SLOTS - 1)) !== 0) {
   throw new Error('NIC rings must have a power of two slots');

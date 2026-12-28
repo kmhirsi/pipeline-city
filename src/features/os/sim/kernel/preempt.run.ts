@@ -10,26 +10,35 @@ import {
   PchPhase,
   USER_BASE,
 } from '@/core/sim/memmap';
-import { status } from '../asmtext';
+import { claimJob, status } from '../asmtext';
 import { KWORK, PCB, PCBS, RUNNING, SET_LOW } from './layout';
 import { takeContextsAsm } from './many';
 import { wakeIdle } from './preempt.pick';
 import { ADDI_OP, clearRow, roff } from './shared';
 import type { PreemptCtx } from './types';
 
-/** The job counts as running from here on; its context comes next. t0 = its slot (clobbers t1 to t3 and a3). */
+/** The job counts as running from here on, or `kst_gone` when the game took it back while its program was read; its context comes next. t0 = its slot (clobbers t1 to t3 and a3). */
 const goAsm = ({ K }: PreemptCtx): string[] => [
   `  li t2, ${PchPhase.OsRun}`,
   `  sw t2, ${PCH_REG.PHASE}(s0)`,
   `  li a3, ${DISPLAY_BASE}`,
   ...status('RUNNING JOB', 'a3'),
   `  lw t0, ${K + 4}(zero)`, // the status text used t0
+  ...claimJob('t0', 't2'),
+  '  beq t2, zero, kst_gone',
   `  li t1, ${RUNNING}`,
   '  li t2, 1',
   '  amoadd t2, t2, (t1)',
   `  sw zero, ${KSLOT.DEAD}(t0)`,
-  '  li t2, 3',
-  `  sw t2, ${KSLOT.STATE}(t0)`,
+];
+
+/** The game took the job in slot t0 back: the slot is free, the contexts and the memory go back (`kst_full`), and `KWORK` makes the kernel look for the next job before it rests. */
+const goneAsm = ({ thr, at }: PreemptCtx): string[] => [
+  'kst_gone:',
+  `  sw zero, ${KSLOT.STATE}(t0)`,
+  `  sw sp, ${KWORK}(zero)`,
+  ...(thr && at.many !== null ? [`  li t1, ${at.many.used}`, '  sub t2, zero, s2', '  amoadd t2, t2, (t1)'] : []),
+  '  j kst_full',
 ];
 
 /** Goes to `kst_full` when there are fewer free contexts than the job has threads (s2). A server keeps their number. */
@@ -74,11 +83,9 @@ const kstT1Asm = (ctx: PreemptCtx): string[] => {
     'kst_t1:',
     `  sw s2, ${K + 32}(zero)`,
     ...freeContextsAsm(ctx),
-    `  lw t0, ${K + 4}(zero)`,
-    `  sw s2, ${KSLOT.LIVE}(t0)`,
     ...goAsm(ctx),
-    `  li t1, ${PCBS}`,
-    `  sw t1, ${K + 36}(zero)`,
+    `  sw s2, ${KSLOT.LIVE}(t0)`,
+    `  li a3, ${PCBS}`, // the next context to look at
     '  li s2, 0',
     'kst_c:',
   ];
@@ -88,7 +95,7 @@ const kstT1Asm = (ctx: PreemptCtx): string[] => {
 const kstCf2Asm = (ctx: PreemptCtx): string[] => {
   const { K, at } = ctx;
   return [
-    `  lw t1, ${K + 36}(zero)`,
+    '  mv t1, a3',
     'kst_cf2:',
     `  lw t2, ${PCB.SLOT}(t1)`,
     '  bne t2, zero, kst_cx',
@@ -98,9 +105,8 @@ const kstCf2Asm = (ctx: PreemptCtx): string[] => {
     `  addi t1, t1, ${PCB.BYTES}`,
     '  j kst_cf2',
     'kst_cok:',
-    `  addi t2, t1, ${PCB.BYTES}`,
-    `  sw t2, ${K + 36}(zero)`,
-    ...(at.many === null ? [] : [`  lw t3, ${at.many.top}(zero)`, '  bge t3, t2, 8', `  sw t2, ${at.many.top}(zero)`]),
+    `  addi a3, t1, ${PCB.BYTES}`,
+    ...(at.many === null ? [] : [`  lw t3, ${at.many.top}(zero)`, '  bge t3, a3, 8', `  sw a3, ${at.many.top}(zero)`]),
     ...clearRow('t1', 0, PCB.BYTES / 16),
     '  li t2, 65536',
     '  beq s2, zero, kst_s0',
@@ -124,7 +130,6 @@ const kstCf2Asm = (ctx: PreemptCtx): string[] => {
 const kstT1ThrAsm = (ctx: PreemptCtx): string[] => {
   const { K } = ctx;
   return [
-    `  lw t0, ${K + 4}(zero)`,
     `  sw t0, ${PCB.SLOT}(t1)`, // last: now the scheduler may take it
     '  addi s2, s2, 1',
     `  lw t2, ${K + 32}(zero)`,
@@ -194,5 +199,6 @@ export const kstRunAsm = (ctx: PreemptCtx): string[] => {
           `  sw zero, ${INTC_REG.CTRL}(t0)`,
           '  j kpp0',
         ]),
+    ...goneAsm(ctx),
   ];
 };

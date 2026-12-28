@@ -18,7 +18,7 @@ import {
   PchPhase,
   USER_BASE,
 } from '@/core/sim/memmap';
-import { clearWords, copy, copyRow, ROW, status } from '../asmtext';
+import { claimJob, clearWords, copy, copyRow, ROW, status } from '../asmtext';
 import { CUR, KBUMP, KFAULTS, PFS, RUN, RUN1 } from './layout';
 import { blockClean, blockRelease } from './blocks';
 import { cardRelease2, resetCards1 } from './cards';
@@ -41,9 +41,9 @@ export const kclrAsm = (ctx: SourceCtx): string[] => {
     alone = isAlone(ctx);
   return [
     // ---- start the job in slot a0 ----
+    ...claimJob('a0', 't0'),
+    '  beq t0, zero, kfree', // the game took the job back: its slot is free, look again
     ...setPhase(alone ? PchPhase.OsLoad : PchPhase.OsRun),
-    '  li t0, 3',
-    `  sw t0, ${KSLOT.STATE}(a0)`,
     `  li t0, ${CUR}`,
     '  sw a0, 0(t0)',
     `  li a3, ${DISPLAY_BASE}`,

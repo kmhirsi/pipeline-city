@@ -93,6 +93,16 @@ Written in toy-ISA asm, assembled at import. The boot of OS 3 and 4 (`kmain`) co
 2. Otherwise run the **oldest queued job** (lowest sequence) if fewer than `programSlots` jobs run: read its blocks from the spool into RAM at `USER_BASE`, clear the job's output row, `jalr` into it. Non-preemptive: **one program at a time**; ingest and flash wait until it ends (a long job delays ingest, which is the cost of a single-task OS).
 3. `kdone` saves the job's output line (display row `JOB_ROW`) into the slot as the result, state = result.
 
+**Taking a job back** (`Game.giveUpJob`, `sim/osjobs.ts`; Decline uses it). The game frees the slot of a job that waits, between two instructions of the kernel, so the kernel may be starting that job. These rules make it safe on every tier:
+
+- The kernel **claims** a job in one atomic step (`claimJob`: state to running, and the old state comes back). When the old state is free, it starts nothing, gives the memory back and looks for the next job. OS 3 and up claim it after the program is read, so a job can be declined until it runs.
+- The game writes with `Bus.poke32`. On OS 1 the protection unit guards the table while a job runs, and a plain store would leave the slot as it is and kill that job.
+- Copies of the job's segments on the wire and in the NIC are thrown away, or one would open a slot for the job again.
+- A server's ring keeps its entry for the slot. The mark `SEQ_LEFT` stops the next job in that slot from adding a second one.
+- A job that runs, has a result, is uploaded, or is read back after a start is refused with a reason. Declining an offer also takes it out of the queue of a kernel that has it all the same (`dropOrphans`).
+
+`giveUpJob` returns the key and costs nothing: the caller says what becomes of it. Tests: `giveUp.test.ts`, `giveUp.long.test.ts` (random, every kernel).
+
 **The NIC driver** (`src/features/os/sim/nicdriver.ts`, the routine `knic`; docs/NETSTACK.md). The kernel sets up the NIC at boot (`nicRings`, `nicStart`: its two rings in RAM at `NIC_RX_AT` / `NIC_TX_AT`, enable) and keeps its own counters in the NIC area (`NICA`, words `NICK`: the reclaim index, the last link state, network jobs in the table, segments taken, drops, results sent, the event flag).
 
 - **OS 1 and 2 poll.** They run a job to the end with interrupts off (OS 1 has no privilege levels: a handler's stores would hit the memory protection of the job it interrupted), so `knic` runs at the top of every pass of the loop, between jobs. A segment that comes while a job runs waits in the ring and the NIC's FIFO; a full FIFO loses it (the sender sends it again).

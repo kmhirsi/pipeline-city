@@ -14,7 +14,7 @@ import {
 } from '@/core/sim/memmap';
 import type { Rate } from '@/core/sim/hw/clock';
 import type { Device } from '@/core/sim/hw/device';
-import { putSegment, takePacket } from './rings';
+import { putSegment, spoilSegment, takePacket } from './rings';
 import { NIC_FIFO_SEGS } from './nictypes';
 import type * as nicTypes from './nictypes';
 
@@ -130,6 +130,14 @@ export class Nic implements Device {
   /** The wire is cut (the cable is out, the link is gone): what the FIFO held is lost. The rings and the registers stay: the kernel is still there. */
   flush(): void {
     this.fifo = [];
+  }
+
+  /** The job `key` was taken back: the copies of its segments that the NIC still holds must not bring it in again. Those in the ring stay there, and the kernel throws them away. */
+  forget(key: number): void {
+    this.fifo = this.fifo.filter((s) => s.key !== key);
+    for (let k = 0; k < this.rxPending; k++) {
+      spoilSegment(this.view32, this.rxBase + (((this.rxTail + k) >>> 0) % this.rxSlots) * NIC_RX_SLOT_BYTES, key);
+    }
   }
 
   view(): nicTypes.NicView {

@@ -11,6 +11,9 @@ import {
 } from '@/core/sim/memmap';
 import type * as nicTypes from './nictypes';
 
+/** A number that no segment has. */
+const NOT_FIRST = 0xff_ff;
+
 /** Writes a segment into the slot of the receive ring at `at`. Returns the words written. */
 export function putSegment(ram: DataView, at: number, seg: nicTypes.NicSegment): number {
   const w = (i: number, v: number): void => {
@@ -28,6 +31,16 @@ export function putSegment(ram: DataView, at: number, seg: nicTypes.NicSegment):
     w(NIC_RX_HEAD_WORDS + i, i < n ? (seg.words[i] ?? 0) : 0);
   }
   return NIC_RX_HEAD_WORDS + NIC_SEG_WORDS;
+}
+
+/**
+ * The segment in the slot of the receive ring at `at`, if it is one of `key`, opens no job: only the first segment does. The kernel may be busy with it, but it reads the number after it has
+ * looked for the job, so it either found the job (the copy is late) or sees this number.
+ */
+export function spoilSegment(ram: DataView, at: number, key: number): void {
+  if (ram.getUint32(at + 4 * NicRx.KEY, true) === key) {
+    ram.setUint32(at + 4 * NicRx.SEQ, NOT_FIRST, true);
+  }
 }
 
 /** The packet in the slot of the transmit ring at `at`, or null while the slot is not whole. */

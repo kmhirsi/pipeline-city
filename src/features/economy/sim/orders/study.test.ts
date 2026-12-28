@@ -9,6 +9,8 @@ import { atLevel, RUSH_LIMITS } from './config';
 
 const LEVEL = 6;
 const MINUTES = 9;
+/** One shop gets about five jobs in that time, and a tick more or less moves one of them over the limit. So the part is of the jobs of these shops together. */
+const SEEDS = [3, 4, 7];
 
 function fit(g: Game, id: string): void {
   g.powerButton();
@@ -17,9 +19,9 @@ function fit(g: Game, id: string): void {
   g.powerButton();
 }
 
-/** The part of the jobs of a rush that are fast enough. */
-function fast(kind: string, module: string | null): number {
-  const g = kit.shop(LEVEL, { seed: 3 });
+/** The jobs of a rush that are fast enough, and all of them. */
+function rush(seed: number, kind: string, module: string | null): { done: number; all: number } {
+  const g = kit.shop(LEVEL, { seed });
   if (module !== null) {
     fit(g, module);
   }
@@ -28,7 +30,19 @@ function fast(kind: string, module: string | null): number {
   const o = must(g.orders.active, 'the order');
   Object.assign(o, { kind, limit: atLevel(RUSH_LIMITS, kind, LEVEL), count: 999, endsAt: Number.MAX_SAFE_INTEGER });
   kit.run(g, MINUTES);
-  return o.done / Math.max(1, o.sent - o.keys.length);
+  return { done: o.done, all: o.sent - o.keys.length };
+}
+
+/** The part of the jobs of a rush that are fast enough. */
+function fast(kind: string, module: string | null): number {
+  const shops = SEEDS.map((seed) => rush(seed, kind, module));
+  return (
+    shops.reduce((n, s) => n + s.done, 0) /
+    Math.max(
+      1,
+      shops.reduce((n, s) => n + s.all, 0),
+    )
+  );
 }
 
 describe('the limits of a rush', () => {

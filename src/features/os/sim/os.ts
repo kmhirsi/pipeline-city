@@ -11,7 +11,7 @@ import type { Game } from '@/worker/game/game';
 import type { InvItem } from '@/worker/game/internal';
 import type { Result } from '@/worker/game/types';
 
-export { freeKernelSlot, kernelJobs, kernelResult, returnSpool } from './osjobs';
+export { dropOrphans, freeKernelSlot, giveUpJob, kernelJobs, kernelResult, returnSpool } from './osjobs';
 export {
   canServe,
   driveCanHold,
