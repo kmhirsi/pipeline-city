@@ -4,7 +4,15 @@ import { snapshot } from '@/app/store';
 import { levelUp, menuFamily, tutorial } from '@/core/ui/state';
 import { shownGuide, shownOffer, shownStep } from './shownStep';
 import { cardFace, useGuideEnds } from './cardFace';
-import { useAnswerByPress, useHighlight, usePopupPause, usePraise, useStagedHud, useTip } from './useCardEffects';
+import {
+  useAnswerByPress,
+  useGuideLine,
+  useHighlight,
+  usePopupPause,
+  usePraise,
+  useStagedHud,
+  useTip,
+} from './useCardEffects';
 import { heldAt } from './heldAt';
 import { useGuidance } from './useGuidance';
 import type { TutorialView } from './tutorialView';
@@ -40,6 +48,7 @@ export function useTutorialCard(): TutorialView {
   const isDragStep = targets.some((t) => t.startsWith('inv:') || t.startsWith('key:'));
   const tip = useTip({ stepId: step?.id ?? null, isDragStep, cardActive, drag });
   useHighlight(targets, offer, drag);
+  useGuideLine(cardActive ? (step?.todo ?? '') : '');
   const { offscreen, showMe } = useGuidance({ active: cardActive, targets, cardRef, dimRef, svgRef });
   // The welcome (step 1) guides too: its lead runs from "Next" to the inventory button.
   useStagedHud(Boolean(s) && welcome && !holdForLevelUp);

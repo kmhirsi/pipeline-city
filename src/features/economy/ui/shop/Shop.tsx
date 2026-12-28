@@ -4,6 +4,7 @@ import { useState } from 'preact/hooks';
 import { useShopFocus, useShopKeys } from './shopHooks';
 import type { Snapshot } from '@/worker/game/game';
 import { nameInView, several } from '@/app/machinesView';
+import { guideLine, highlight } from '@/app/interaction';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import { PanelHead } from '@/core/ui/kit/Panel';
@@ -165,11 +166,20 @@ function ShopLayout({
 
 /** The Shop's title bar: its name, the line under it and the close button. */
 function ShopHead({ s, all }: { s: Snapshot; all: ReturnType<typeof shopData.shopFor> }) {
+  // (the shop lies over the guide's card: it says what the card asks)
+  const asks = highlight.value.some((x) => x.startsWith('buy:')) ? guideLine.value : '',
+    line = shopSub(all, s.sandbox, s.money);
   return (
     <PanelHead
       icon="shop"
       title="Shop"
-      sub={shopSub(all, s.sandbox, s.money)}
+      sub={
+        asks === '' ? (
+          line
+        ) : (
+          <b class="shop-asks">{`${asks.replace(/^Open the Shop and buy/u, 'Buy')} You have ${fmtMoney(s.money)}.`}</b>
+        )
+      }
       closeLabel="Close shop"
       onClose={closeShop}
     >
