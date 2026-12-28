@@ -56,6 +56,9 @@ export class FastDraw {
     gl.deleteVertexArray = (array) => {
       if (array) {
         this.memory.drop(array);
+        // (WebGL has no array bound once the bound one is gone)
+        this.believed = this.believed === array ? null : this.believed;
+        this.bound = this.bound === array ? null : this.bound;
       }
       drop(array);
     };
