@@ -446,19 +446,21 @@ Client-base thresholds for the early levels were lowered so the network is reach
 
 Simulated players, minutes at 1x, two seeds each. They buy as soon as they can, so a person needs more time. The first three buy the processor that the shop names next; the careless one does not. Level, income in $1,000 a minute (the mean), machines.
 
-| Minute       | Web                 | Compute             | Mixed               | Careless        |
-| ------------ | ------------------- | ------------------- | ------------------- | --------------- |
-| 30           | 7/7, 1.4, 1         | 7/7, 1.4, 1         | 7/7, 1.2, 1         | 5/5, 0.6, 1     |
-| 60           | 10/12, 4.2, 1       | 10/10, 3.3, 1       | 9/9, 2.6, 1         | 8/7, 1.6, 1     |
-| 90           | 14/16, 9.6, 2       | 14/14, 6.5, 2       | 13/13, 4.2, 2       | 10/10, 1.8, 1   |
-| 120          | 17/18, 37.8, 4/5    | 16/16, 24.2, 4/3    | 15/15, 10.5, 2      | 14/12, 3.0, 1   |
-| 150          | 18/18, 166.1, 10/15 | 17/17, 59.8, 9/6    | 17/18, 31.8, 5      | 15/14, 3.9, 2/1 |
-| 160          | 18/18, 258.6, 14/18 | 18/18, 115.8, 13/9  | 18/18, 41.7, 6      |                 |
-| 170          | 18, 70.5, 17        | 18/18, 216.4, 15/13 | 18/18, 69.0, 7/8    |                 |
-| 180          |                     | 18, 275.9, 15       | 18/18, 116.2, 10/12 | 16/15, 5.1, 3   |
-| Room is full | 176 and 153         | 163 and 171         | 190 and 186         | not in 300: 9/8 |
+| Minute       | Web                 | Compute          | Mixed               | Careless        |
+| ------------ | ------------------- | ---------------- | ------------------- | --------------- |
+| 30           | 7/7, 1.4, 1         | 7/7, 1.4, 1      | 7/7, 0.9, 1         | 5/5, 0.6, 1     |
+| 60           | 11/12, 4.1, 1       | 11/11, 3.1, 1    | 10/10, 2.3, 1       | 8/7, 1.6, 1     |
+| 90           | 14/16, 9.4, 2       | 14/15, 9.2, 2    | 14/14, 6.2, 1       | 10/10, 1.8, 1   |
+| 120          | 16/18, 31.2, 3/5    | 16/17, 31.7, 4/5 | 16/16, 24.5, 4/3    | 14/12, 3.0, 1   |
+| 150          | 18/18, 152.5, 9/14  | 17/18, 82.0, 9   | 18/18, 41.0, 7/5    | 15/14, 3.9, 2/1 |
+| 160          | 18/18, 201.3, 12/18 | 18/18, 147.5, 12 | 18/18, 73.4, 9/7    |                 |
+| 170          | 18/18, 282.6, 17/19 | 18/18, 262.5, 15 | 18/18, 130.0, 13/9  |                 |
+| 180          | 18, 348.5, 18       |                  | 18/18, 190.8, 15/14 | 16/15, 5.1, 3   |
+| Room is full | 170 and 157         | 165 and 163      | 173 and 182         | not in 300: 9/8 |
 
-The first three are measured with OS 1's faster key, the friendly clients up to level 5 and `isp2` at level 5. Before those three changes the room was full at 175 and 172 (web), 172 and 179 (compute), 182 and 192 (mixed). The careless player is from before them.
+The first three are measured with OS 1's faster key, the friendly clients up to level 5, `isp2` at level 5 and the ramp of the reputation from level 6 (GAME.md). Before those four changes the room was full at 175 and 172 (web), 172 and 179 (compute), 182 and 192 (mixed). The careless player is from before them.
+
+**The ramp from level 6** (3 seeds, the mean reputation from level 6 to 8): web 0.69 before and 0.87 now, compute 0.72 and 0.88, mixed 0.57 and 0.83, careless 0.65 and 0.82. At level 9 the careless player has 0.77 to 0.89. Level 9 comes 1 to 8 minutes sooner for the first three. The price: more clients come than one PC can serve, more jobs are late, and a late job pays half. At levels 6 to 8 the income a minute is 18% lower (web), 12% (compute), 32% (mixed) and 50% (careless). The room is full at 163 (web, the mean), 165 (compute) and 179 (mixed) minutes; without the ramp it was 162, 167 and 186.
 
 **Level 5** has one decision: `isp2` for $3,000 (four clients at once) or `cpu2` for $4,500 (each job is shorter). With `cpu1` the processor is 80% busy at this level, and with `cpu2` it waits for the line, so the second of the two shows its gain at once. The level takes about 7 minutes. A play test found it long and thin before: 12 to 17 minutes, a reputation of 0.6, and few clients.
 
