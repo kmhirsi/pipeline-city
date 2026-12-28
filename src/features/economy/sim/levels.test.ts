@@ -142,8 +142,10 @@ describe('the level table', () => {
         Object.values(l.mix).reduce((a, b) => a + b, 0),
         `level ${l.level} mix`,
       ).toBe(100);
-      expect(l.payMul).toBeCloseTo(Math.round(1.11 ** Math.min(i, 13) * 100) / 100, 2);
     }
+    expect(LEVELS.map((l) => l.payMul)).toStrictEqual([
+      1, 1.03, 1.06, 1.09, 1.12, 1.15, 1.18, 1.21, 1.24, 1.27, 1.3, 1.34, 1.38, 1.42, 1.42, 1.42, 1.42, 1.42,
+    ]);
     for (const [p, l] of neighbours(LEVELS)) {
       expect(l.threshold).toBeGreaterThan(p.threshold);
       expect(l.patienceMul).toBeLessThanOrEqual(p.patienceMul);
@@ -294,8 +296,8 @@ describe('unlock gating', () => {
   it('opens an item at exactly its level; money and hardware still apply on top', () => {
     const g = buyer(2);
     g.money = 100;
-    expect(g.purchase('board1')).toMatchObject({ ok: false, reason: 'needs $150, have $100' });
-    g.money = 150;
+    expect(g.purchase('board1')).toMatchObject({ ok: false, reason: 'needs $120, have $100' });
+    g.money = 120;
     expect(g.purchase('board1').ok).toBe(true);
     const h = buyer(3);
     h.money = 1000;
@@ -376,12 +378,12 @@ const firstPayout = (level: number): number => {
 describe('patience, payout and demand by level', () => {
   it("payout is the base formula times the level's pay multiplier", () => {
     const cfg = ECONOMY;
-    expect(payout({ cfg, ticks: 30, turnaround: 60, late: false, levelPay: 1 })).toBe(75);
-    expect(payout({ cfg, ticks: 30, turnaround: 60, late: false, levelPay: 1.52 })).toBe(Math.round(75 * 1.52));
+    expect(payout({ cfg, ticks: 30, turnaround: 60, late: false, levelPay: 1 })).toBe(6);
+    expect(payout({ cfg, ticks: 30, turnaround: 60, late: false, levelPay: 1.12 })).toBeCloseTo(6 * 1.12, 2);
     const p1 = firstPayout(1);
     const p5 = firstPayout(5);
-    expect(p5 / p1).toBeGreaterThan(1.35);
-    expect(p5 / p1).toBeLessThan(1.7);
+    expect(p5 / p1).toBeGreaterThan(1.05);
+    expect(p5 / p1).toBeLessThan(1.2);
   });
 
   it('demand follows baseDemandPerTick x reputation; the deadline and target follow the patience', () => {

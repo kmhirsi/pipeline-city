@@ -144,7 +144,7 @@ describe('patience by level', () => {
     }
     const save = parseSave(reload(g.toSave()));
     expect(save.firstBootTick).toBe(0);
-    expect(save.version).toBe(6);
+    expect(save.version).toBe(7);
     expect(Game.fromSave(save).snapshot().patience.sinceFirstBoot).toBe(1000);
     const { firstBootTick: _dropped, ...old } = g.toSave();
     const loaded = Game.fromSave(reload(old));

@@ -190,7 +190,7 @@ describe('sandbox purchases', () => {
     // the Starter board has no M.2
     const nvmeSpare = spare(nvme);
     expect(nvmeSpare.installable).toBe(false);
-    expect(nvmeSpare.reason).toMatch(/m2/u);
+    expect(nvmeSpare.reason).toMatch(/M\.2 slot/u);
     expect(spare(psu).installable).toBe(false); // needs the ATX+ connector
     g.install(buy(g, 'board3'));
     expect(spare(psu).installable).toBe(true); // the big board has it
@@ -282,7 +282,7 @@ describe('sandbox save', () => {
     buy(g, 'board2');
     const save = jsonData(g.toSave());
     expect(save).toHaveProperty('sandbox', true);
-    expect(save).toHaveProperty('version', 6);
+    expect(save).toHaveProperty('version', 7);
     const g2 = Game.fromSave(parseSave(save), { baseDemandPerTick: 0 });
     expect(g2.sandbox).toBe(true);
     expect(g2.snapshot().money).toBe(SANDBOX_MONEY);

@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
 import { getSpec } from '../../features/board/sim';
-import { ECONOMY } from '../../features/economy/sim/economy';
+import { CAMPAIGN_START_MONEY, ECONOMY } from '../../features/economy/sim/economy';
 import * as gameSim from './game';
 import { Operator, play, playEach } from '../../features/economy/sim/operator';
 import { rig } from './testkit';
@@ -63,9 +63,9 @@ function waitForKey(g: gameSim.Game): void {
   advanceWhile(g, 400, () => g.trayKeyIds().length === 0);
 }
 
-/** The first 600 s of a real start: the tick of each event (0: it did not happen) and the first payout. */
+/** The first 600 s of a campaign: the tick of each event (0: it did not happen) and the first payout. */
 function startPacing() {
-  const g = new gameSim.Game({ seed: 1 });
+  const g = new gameSim.Game({ seed: 1, economy: { startMoney: CAMPAIGN_START_MONEY } });
   const op = new Operator(g, 2); // a human needs a couple of seconds per manual step
   let powerOnAt = 0;
   let payAt = 0;
@@ -101,26 +101,27 @@ function startPacing() {
 }
 
 /**
- * One real start, until the first $100 or 600 s: the tick of the $100 (0: not reached) and the first completed job
- * (empty: none).
+ * One start with no money, until the pay reaches the price of the first better RAM or 600 s: the tick of that money (0: not
+ * reached) and the first completed job (empty: none).
  */
 function slowStart(seed: number) {
   const g = new gameSim.Game({ seed });
   const op = new Operator(g, 2);
-  let t100 = 0;
+  const price = getSpec('ram1')?.price ?? Infinity;
+  let tPart = 0;
   const first: { tick: number; payout: number }[] = [];
-  for (let t = 1; t <= 600 && !t100; t++) {
+  for (let t = 1; t <= 600 && !tPart; t++) {
     g.advanceBaseTick();
     op.step();
     if (first.length === 0 && g.completed > 0) {
       assert.exists(g.lastCompleted);
       first.push({ tick: t, payout: g.lastCompleted.payout });
     }
-    if (g.money >= 100) {
-      t100 = t;
+    if (g.money >= price) {
+      tPart = t;
     }
   }
-  return { t100, first };
+  return { tPart, first };
 }
 
 /** The job has finished and its result is on the key. */
@@ -204,32 +205,32 @@ function runUntilBurnt(x: Bench): void {
 }
 
 describe('pacing (real start: bare board, then the bot assembles the crate)', () => {
-  it('first job (power on to payout) is about 15-30 s (POST 3 s, auto-eject), the first payout buys a part soon after', () => {
+  it('first job (power on to payout) is about 15-30 s (POST 3 s, auto-eject), and a better part never waits for its pay', () => {
     const { powerOnAt, payAt, firstPay, firstId, firstAffordable, firstTier } = startPacing();
     expect(powerOnAt).toBeLessThanOrEqual(12); // a few manual steps: install, plug a key, press power
     const firstJob = payAt - powerOnAt;
     expect(firstJob).toBeGreaterThanOrEqual(10); // was 65-95 before the short POST, the firmware boost and the auto-eject
     expect(firstJob).toBeLessThanOrEqual(35);
-    expect(firstPay).toBeGreaterThan(30);
+    expect(firstPay).toBeGreaterThan(4);
+    expect(firstPay).toBeLessThan(8);
     expect(firstId).toBe(1);
-    expect(firstAffordable).toBeLessThanOrEqual(payAt + 60); // the cheapest part ($50 cooler) soon after
-    expect(firstTier).toBeGreaterThanOrEqual(payAt);
-    expect(firstTier).toBeLessThanOrEqual(400);
+    expect(firstAffordable).toBe(1); // the start money pays for upgrades from the first tick
+    expect(firstTier).toBe(1); // a CPU or RAM among them
   });
 
-  it('slow start: across 30 seeds the first $100 lands in a bounded time and the first job is unchanged', () => {
+  it('slow start: across 30 seeds the pay alone buys the first better RAM in a bounded time, the first job is unchanged', () => {
     const runs = Array.from({ length: 30 }, (_, i) => slowStart(i + 1));
     const firsts = runs.flatMap((r) => r.first);
     expect(firsts).toHaveLength(30);
     for (const { tick, payout } of firsts) {
       expect(tick).toBeGreaterThanOrEqual(15);
       expect(tick).toBeLessThanOrEqual(45);
-      expect(payout).toBeGreaterThanOrEqual(30);
-      expect(payout).toBeLessThanOrEqual(150); // the quick first cycle earns the full speed bonus
+      expect(payout).toBeGreaterThanOrEqual(4);
+      expect(payout).toBeLessThanOrEqual(8); // the quick first cycle earns the full speed bonus
     }
-    const times = runs.map((r) => r.t100);
+    const times = runs.map((r) => r.tPart);
     expect(Math.min(...times)).toBeGreaterThan(0);
-    expect(Math.max(...times)).toBeLessThanOrEqual(300); // was 560 with the 30 s cold boot per job
+    expect(Math.max(...times)).toBeLessThanOrEqual(200); // measured 107 to 157
   });
 
   it('the first job leaves its text on the monitor and on the key', () => {
@@ -464,7 +465,7 @@ describe('purchases go to the inventory', () => {
       assert.exists(foundP);
       return foundP;
     };
-    expect(by('ram1')).toMatchObject({ price: 100, affordable: true });
+    expect(by('ram1')).toMatchObject({ price: 30, affordable: true });
     expect(by('cpu1')).toMatchObject({ price: 200, affordable: false });
     expect(by('cpu2').blocked).toBeUndefined(); // whether a part fits is the inventory's business
     expect(by('psu2').blocked).toBeUndefined();
@@ -482,15 +483,15 @@ describe('board upgrade purchase', () => {
     g.money = 1e6;
     const by = (id: string) => g.snapshot().purchases.find((p) => p.id === id);
     g.powerButton(); // a board can only be bought while powered off
-    expect(by('board1')).toMatchObject({ kind: 'board', price: 150, affordable: true });
-    expect(by('board2')).toMatchObject({ kind: 'board', price: 4000 }); // every tier is on sale
+    expect(by('board1')).toMatchObject({ kind: 'board', price: 120, affordable: true });
+    expect(by('board2')).toMatchObject({ kind: 'board', price: 190 }); // every tier is on sale
     const psu2Part = by('psu2');
     assert.exists(psu2Part);
     expect(psu2Part.blocked).toBeUndefined();
     const b1 = buy(g, 'board1');
-    expect(by('board2')).toMatchObject({ kind: 'board', price: 4000, affordable: true });
+    expect(by('board2')).toMatchObject({ kind: 'board', price: 190, affordable: true });
     const b = buy(g, 'board2');
-    expect(g.money).toBe(1e6 - 4150);
+    expect(g.money).toBe(1e6 - 310);
     expect(g.snapshot().boardTier).toBe(0); // owned, not installed
     expect(by('board2')).toBeDefined(); // still on sale: another is a spare
     const psu2Part2 = by('psu2');
@@ -534,7 +535,7 @@ describe('board upgrade purchase', () => {
     const g = new gameSim.Game({ seed: 1 });
     const r = g.purchase('board1');
     assert(!r.ok);
-    expect(r.reason).toMatch(/needs [$]150/u);
+    expect(r.reason).toMatch(/needs [$]120/u);
   });
 
   it('keeps earning after the upgrade', () => {

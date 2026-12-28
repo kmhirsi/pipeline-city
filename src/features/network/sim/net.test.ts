@@ -217,7 +217,7 @@ describe('buying and installing the network parts', () => {
     g.money = 10_000;
     expect(refusal(g.purchase('router1'))).toMatch(/Level 4/u);
     const g4 = new Game({ seed: 3, economy: { ...econ(), levelGating: true }, startLevel: 4 });
-    expect(refusal(g4.purchase('isp1'))).toMatch(/\$150/u);
+    expect(refusal(g4.purchase('isp1'))).toMatch(/needs \$50,/u);
     g4.money = 10_000;
     expect(g4.purchase('isp1').ok).toBe(true);
     expect(refusal(g4.purchase('isp2'))).toMatch(/Level 5/u);
@@ -717,9 +717,9 @@ describe('web jobs: the SLA, the client slots and the admission order', () => {
     tick(g, Math.round((o0.deadlineTick - must(o0.slaTick)) / 2));
     const mid = must(net(g).offers[0]).payoutEstimate;
     expect(mid).toBeLessThan(full);
-    expect(mid).toBeGreaterThan(Math.round(full * ECONOMY.lateFactor));
+    expect(mid).toBeGreaterThan(full * ECONOMY.lateFactor);
     tick(g, o0.deadlineTick - g.snapshot().baseTick - 1);
-    expect(net(g).offers[0]?.payoutEstimate).toBeLessThanOrEqual(Math.round(full * (ECONOMY.lateFactor + 0.02)));
+    expect(net(g).offers[0]?.payoutEstimate).toBeLessThanOrEqual(full * (ECONOMY.lateFactor + 0.02));
   });
 
   it('a web job delivered late pays less than the same job delivered on time', () => {
