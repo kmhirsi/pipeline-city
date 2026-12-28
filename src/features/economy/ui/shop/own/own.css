@@ -261,6 +261,11 @@
   color: var(--k-ink);
 }
 
+/* (the close button stays at the end of the head, also when one kind of part needs no tabs) */
+.inv .inv-head > .inv-drag {
+  margin-left: auto;
+}
+
 /* (the news takes the place of the line that tells how the shelf works) */
 .own-news ~ .inv-drag {
   display: none;
@@ -268,14 +273,16 @@
 
 /* Over the shelf there is less height than beside it: the numbers stand in two columns. */
 @media (width <= 84em) {
+  /* (it goes past the shelf's edge, so that the level bar does not lie over its name) */
   .inv-info {
-    width: 26rem;
+    right: -5.6rem;
+    width: 24rem;
   }
 
   .inv-info .compare {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem 1rem;
+    gap: 0.2rem 1rem;
   }
 
   .own-places {
