@@ -17,7 +17,7 @@ import * as shopData from './shopdata';
 import { AllLists } from './choice/AllLists';
 import type { ChoiceProps } from './choice/ChoiceList';
 import { ChoiceZone } from './choice/ChoiceZone';
-import { idsOf, shownLists } from './choice/shopLists';
+import { firstOf, idsOf, shownLists } from './choice/shopLists';
 import { newCategory } from './choice/state';
 import { PartsNews } from './own/CameOut';
 
@@ -49,7 +49,7 @@ export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
   const here = shownSide === sideOf(s);
   const lists = shownLists({ s, sections, picked, here, single: kind !== null });
   const flat = idsOf(lists);
-  const shown = picked !== null && flat.includes(picked) ? picked : (flat[0] ?? null);
+  const shown = picked !== null && flat.includes(picked) ? picked : firstOf(lists);
   useShopKeys({ open, shown, flat, setPicked });
   if (!open) {
     return null;
