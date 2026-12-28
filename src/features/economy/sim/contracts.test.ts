@@ -86,6 +86,7 @@ function rigWithRawSsd(): { fresh: Game; ssd: string } {
   fresh.diskFor(ssd);
   fresh.powerButton();
   runUntil(fresh, 'idle-os');
+  must(fresh.disks.get(ssd.id)).format(); // (the start has formatted it: raw again)
   return { fresh, ssd: ssd.id };
 }
 

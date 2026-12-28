@@ -49,6 +49,9 @@ export function powerAll(biz: Business, on: boolean): Result {
   for (const g of biz.machines.filter((m) => m.powered)) {
     g.powerButton();
   }
+  for (const g of biz.machines) {
+    g.startsIn = 0; // (one that is off for a swap stays off)
+  }
   biz.site.power.waiting.clear();
   return { ok: true };
 }

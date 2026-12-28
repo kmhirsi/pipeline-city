@@ -18,6 +18,8 @@ export interface Lead {
 export interface LeadIn {
   name: string;
   powered: boolean;
+  /** It is off for a change of parts and starts by itself. */
+  starts: boolean;
   /** It runs and has no job. */
   idle: boolean;
   /** What is wrong, the worst first. */
@@ -90,6 +92,9 @@ export function leadOf(now: LeadIn): Lead {
   const [first] = now.alerts;
   if (first?.level === 'bad') {
     return ofAlert(first);
+  }
+  if (now.starts) {
+    return { tone: 'idle', head: 'Its parts change.', text: 'It starts by itself in a moment.', act: null };
   }
   if (!now.powered) {
     return {

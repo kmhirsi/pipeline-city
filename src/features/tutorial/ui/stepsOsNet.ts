@@ -216,7 +216,7 @@ const NETWORK_STEPS: StepDef[] = [
     flag: 'linkUp',
     text: 'The operating system brings the connection up by itself once everything is in place. Give it a moment: the router lights up when the link is ready.',
     todo: 'Nothing to do: wait for the light on the router.',
-    targets: (s) => (s.powered ? ['router'] : ['power']),
+    targets: whileSwapQueued((s) => (s.powered ? ['router'] : ['power'])),
   },
   {
     id: 'firstNetJob',

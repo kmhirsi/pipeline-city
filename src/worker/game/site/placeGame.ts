@@ -60,6 +60,7 @@ export function placePc(g: Game, place: places.PlaceId | null): Result {
   for (const cord of ROOM_CORDS.filter((c) => g.cables[c] === true)) {
     g.disconnectCable(cord);
   }
+  g.startsIn = 0;
   g.biz.site.power.feeds.delete(g.id);
   g.place = place;
   hangSmall(g.biz);
@@ -96,6 +97,7 @@ export function placeRack(biz: Business, id: racks.RackId, place: places.PlaceId
     }
   }
   for (const g of servers) {
+    g.startsIn = 0;
     power.waiting.delete(g.id); // (one that lost its power stays off: the player has its cords in the hand)
   }
   rack.place = place;

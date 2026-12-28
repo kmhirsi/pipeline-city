@@ -146,6 +146,10 @@ export function remote(this: Game, act: RemoteAct): Result {
     }
     return { ok: true };
   }
+  if (act === 'off' && this.startsIn > 0) {
+    this.startsIn = 0; // (off for a swap: it stays off)
+    return { ok: true };
+  }
   if (this.powered === (act === 'on')) {
     return { ok: false, reason: `${this.name} is ${this.powered ? 'on' : 'off'} already` };
   }

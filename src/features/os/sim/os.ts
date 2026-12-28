@@ -191,6 +191,21 @@ export function formatDrive(this: Game, deviceId: string, confirm = false): Resu
   return { ok: true, wiped };
 }
 
+/**
+ * Formats the drives that hold nothing and were never formatted, with an OS that can do it: at each start, and as a server gets a drive while it runs. Else the
+ * machine must go off once more for it, and nothing says so.
+ */
+export function formatBlank(this: Game): void {
+  for (const d of this.osDrives()) {
+    // (a drive that has just gone in has no disk until the machine starts)
+    const disk = this.disks.get(d.id),
+      blank = !disk || (disk.mount === 'unformatted' && disk.usedBlocks === 0 && disk.fs.list().length === 0);
+    if (blank && this.formatBlock(d.id) === null) {
+      this.formatDrive(d.id);
+    }
+  }
+}
+
 /** Programs the OS runs at once on this machine: the paged OS uses a second core when the CPU has one, the preemptive OS up to two programs per logical core (docs/MULTICORE.md), every other tier its own number. */
 export function osProgramSlots(this: Game, os: osSim.OsSpec): number {
   return osSim.programSlotsOn(os, this.cpuCores(), this.cpuLogicalCores());
@@ -231,8 +246,8 @@ export function refreshBootImage(this: Game): void {
   this.diskFor(dev).poke(0, this.osBootImage(os.spec, this.layoutSpool()));
 }
 
-/** Take the OS off its drive (back to the inventory; the drive is wiped). Only while off. */
-export function uninstallOs(this: Game): Result<{ invId: string }> {
+/** Take the OS off its drive (back to the inventory; the drive is wiped). Only while off. Files of clients on that drive need `confirm`. */
+export function uninstallOs(this: Game, confirm = false): Result<{ invId: string }> {
   if (this.powered) {
     return { ok: false, reason: 'power the machine off first' };
   }
@@ -240,6 +255,11 @@ export function uninstallOs(this: Game): Result<{ invId: string }> {
   if (!os) {
     return { ok: false, reason: 'no OS is installed' };
   }
+  const loses = this.lossOn(os.deviceId);
+  if (loses !== null && !confirm) {
+    return { ok: false, reason: `${loses}. To wipe it all the same, press Uninstall OS on its card` };
+  }
+  this.startsIn = 0;
   this.disks.get(os.deviceId)?.format();
   for (const [id, disk] of this.disks) {
     if (id !== os.deviceId) {

@@ -51,6 +51,7 @@ export {
   ejectKey,
   formatDrive,
   fitParts,
+  hurrySwap,
   ignoreContract,
   install,
   plugKey,

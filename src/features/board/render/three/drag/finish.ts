@@ -10,8 +10,12 @@ import type { Cord, DragEnv, Held, Key, Lifted, Part, Release } from './types';
 
 function finishDevice(c: Lifted, at: Release): void {
   if (!at.cancelled && onInventory(at)) {
+    // (with files of clients on the OS's drive the sim refuses this, and says where the press is that accepts the loss)
     if (c.osDrive) {
       uninstallOs();
+      if ((snapshot.peek()?.storage.find((d) => d.deviceId === c.dev.id)?.format.datasets ?? 0) > 0) {
+        return;
+      }
     }
     uninstall(c.dev.id);
   }

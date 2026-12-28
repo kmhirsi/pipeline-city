@@ -32,6 +32,7 @@ export function overviewNow(s: Snapshot, perf: PerfNow | null): OverviewNow {
     lead = leadModel.leadOf({
       name: nameInView.value,
       powered: s.powered,
+      starts: s.startsIn !== undefined,
       idle: s.phase === 'idle-os' || s.phase === 'waiting-for-key',
       alerts,
       heat: heatSaid(heat),

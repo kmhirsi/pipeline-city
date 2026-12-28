@@ -138,8 +138,11 @@ function idleTitle(s: Snapshot): string {
 /** The chip of each machine phase. */
 const PHASE_CHIP: Record<Snapshot['phase'], (s: Snapshot) => Chip> = {
   off: (s) => ({
-    text: 'Off',
-    title: s.noPowerReason ?? 'The machine is off.',
+    text: s.startsIn === undefined ? 'Off' : 'Changing parts',
+    title:
+      s.startsIn === undefined
+        ? (s.noPowerReason ?? 'The machine is off.')
+        : 'The machine is off for a moment while its parts change. It starts by itself.',
     level: 'idle',
     plain: words.offPlain(s),
   }),

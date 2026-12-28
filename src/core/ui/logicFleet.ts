@@ -30,7 +30,7 @@ function troubleOf(m: MachineSummary, othersRun: boolean): Trouble | null {
     return { m, rank: WORST.indexOf(first.kind), why: first.text };
   }
   // (with the whole fleet off, the player has turned it off; a PC in Parts is not in the room)
-  return !m.powered && m.place !== null && othersRun && m.clients.length > 0
+  return !m.powered && m.starts !== true && m.place !== null && othersRun && m.clients.length > 0
     ? { m, rank: WORST.length, why: 'off' }
     : null;
 }

@@ -68,7 +68,7 @@ function hangOn(board: boardSimTypes.Board, dev: boardSimTypes.InstalledDevice):
 
 /**
  * Take an installed part out; it goes to the inventory (a burnt part is scrapped), and what hangs on it goes with it (`hangOn`). Only while off
- * ("router" comes out any time, and the hot-swap parts of a server). A drive of a server whose data would be lost needs `confirm`.
+ * ("router" comes out any time, and the hot-swap parts of a server). A drive whose data would be lost needs `confirm`.
  */
 export function uninstall(this: Game, deviceId: string, confirm = false): Result<{ invId: string | null }> {
   if (deviceId === 'router') {
@@ -100,6 +100,7 @@ export function uninstall(this: Game, deviceId: string, confirm = false): Result
   if (pull !== null) {
     return { ok: false, reason: pull };
   }
+  this.startsIn = this.powered ? this.startsIn : 0; // (hands in the machine: the player starts it)
   this.releaseOs(dev);
   const along = hangOn(this.board, dev),
     host = deviceSpec(dev).kind === 'cpu' ? 'CPU' : 'radiator',

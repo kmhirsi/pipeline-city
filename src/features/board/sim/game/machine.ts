@@ -44,25 +44,33 @@ export function powerButton(this: Game): Result<{ powered: boolean }> {
     this.note('power', 'powered off');
     return { ok: true, powered: false };
   }
-  const cut = this.cutReason();
-  if (cut !== null && this.biz.site.power.waiting.delete(this.id)) {
+  this.startsIn = 0; // (a press in the moment of a swap starts it at once)
+  if (this.cutReason() !== null && this.biz.site.power.waiting.delete(this.id)) {
     this.note('power', 'stays off when the power is back');
     return { ok: true, powered: false };
   }
-  if (cut !== null) {
-    return { ok: false, reason: `no power: ${cut}` };
+  const block = this.startBlock();
+  if (block !== null) {
+    return { ok: false, reason: block };
   }
-  if (this.fedBays()?.size === 0 && installedSupplies(this.board).length > 0) {
-    return { ok: false, reason: 'no power: no supply has power at its cord' };
-  }
-  const chk = bootCheck(this.board, this.cables);
-  if (chk.noPower !== null) {
-    return { ok: false, reason: `no power: ${chk.noPower}` };
-  }
+  this.formatBlank();
   this.powered = true;
   this.note('power', 'powered on');
   this.coldBoot();
   return { ok: true, powered: true };
+}
+
+/** Why a press on the power button of a machine that is off would do nothing, or null. */
+export function startBlock(this: Game): string | null {
+  const cut = this.cutReason();
+  if (cut !== null) {
+    return `no power: ${cut}`;
+  }
+  if (this.fedBays()?.size === 0 && installedSupplies(this.board).length > 0) {
+    return 'no power: no supply has power at its cord';
+  }
+  const { noPower } = bootCheck(this.board, this.cables);
+  return noPower === null ? null : `no power: ${noPower}`;
 }
 
 /** Clear a PSU hard trip and reboot (the player flips the switch). */

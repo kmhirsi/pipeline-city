@@ -59,6 +59,8 @@ type Command =
   | { type: 'undoDeal' }
   /** Take a part out of the queue of installs waiting for the running job (all of them without `invId`). */
   | { type: 'cancelSwap'; invId?: string | undefined }
+  /** Fit the parts that wait now: the jobs at work start over (`Snapshot.swapWait`). */
+  | { type: 'hurrySwap' }
   | { type: 'setCpuClock'; clock: number }
   | { type: 'setRamClock'; deviceId: string; clock: number }
   | { type: 'powerCycle' }
@@ -66,7 +68,7 @@ type Command =
   | { type: 'install'; invId: string; slotId?: string | undefined }
   /** Several parts in one go: one power cycle for all. */
   | { type: 'fitParts'; parts: FitPart[] }
-  /** `confirm` accepts losing the datasets on a drive of a server. */
+  /** `confirm` accepts losing the datasets on a drive. */
   | { type: 'uninstall'; deviceId: string; confirm?: boolean | undefined }
   /** `port` is for the ethernet cable ("lan"): "board" or a network card's device id (default: the board jack). The lan cable can be plugged while the machine is on. */
   | { type: 'connectCable'; cable: string; port?: string | undefined }
@@ -79,7 +81,7 @@ type Command =
   /** Decline an OS queue row (by key id); the network phase adds offers. */
   | { type: 'declineJob'; id: number }
   // Storage and the OS (docs/OS.md). Installing a drive or an OS uses `install` (an OS takes the storage slot id as slotId).
-  | { type: 'uninstallOs' }
+  | { type: 'uninstallOs'; confirm?: boolean | undefined }
   /** Format a data drive with the OS's filesystem (off only); `confirm` accepts losing datasets. */
   | { type: 'formatDrive'; deviceId: string; confirm?: boolean }
   /** The storage controller of a server (features/storage/STORAGE.md): make a set of the drives in these bays, take one apart (`confirm` accepts losing datasets), keep a bay for a hot spare. */

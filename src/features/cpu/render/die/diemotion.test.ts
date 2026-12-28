@@ -329,6 +329,17 @@ describe('the window handover', () => {
     expect(JSON.stringify(p.update(1500).chips)).toBe(x);
   });
 
+  it('forgets the old CPU when the cycles start over, also when it had run for a short time only', () => {
+    const p = new Player(plan);
+    p.push({ ...a, end: a.end + 200 });
+    p.update(1000);
+    expect(p.update(1100).chips.length).toBeGreaterThan(0);
+    p.push(a);
+    const fr = p.update(1116);
+    expect(fr.fading).toHaveLength(0);
+    expect(Math.floor(fr.cycle)).toBeLessThanOrEqual(a.end);
+  });
+
   it('ignores a trace it already has and an empty one', () => {
     const p = new Player(plan);
     const traces: (snapTypes.TraceSnap | undefined)[] = [a, a, undefined, { end: 5, n: 24, rows: [] }];

@@ -401,6 +401,10 @@ Dark is the only theme (art-style §7, approved v3). There is no theme toggle, n
 
 `npm test` runs the pure logic: `logic.test.ts` (formatting, stats, hints and toasts, HUD status text, queue readout, refusal wording, descriptions for every id the renderer writes), `picker.test.ts` (contents per id: empty socket, installed CPU, spare and upgrade ladder rungs, inventory items, keys, power after a trip, PSU, USB, cables, regions, board; stat values, bar goodness, before/after deltas, clock zones and the estimated temperature), `tutorial.test.ts` (steps from flags, resume mid-way, out-of-order actions, replay, migrated saves, step problems and targets, no step points at the crate, persisted state). Fixtures are in `testdata.ts`. `tutorial.bot.test.ts` is the headless completability test: a bot plays the whole tutorial, storage and OS included, through public Game actions (run with `npm test`, about 1 s).
 
+## Parts that wait (`features/board/ui/status/SwapNote.tsx`, `swapWords.ts`)
+
+A line in the lane under the level, for the machine in view. While a part waits for a job it says what for ("Swapping after this job"), with **Swap now** (beside it, the work that starts over) and **Cancel**. While the machine is off for the change it says "Changing parts" and has nothing to press: the machine starts by itself. The status words, the Machine window, the fleet and the tutorial read the same `startsIn`, so none of them asks for a start.
+
 ## Notices, toasts and modals
 
 A message never lies on an open panel: over a centre window the lane is one wide line between the top tabs and the window, beside the Machine window it keeps to the free part of the screen, over the laptop it takes the top bar's place. While the menu, Settings, Controls, New game or the laptop is open the toasts wait (`toastsWait`), and none ends unseen.

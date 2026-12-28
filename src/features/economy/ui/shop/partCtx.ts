@@ -67,9 +67,11 @@ export function partCtx(id: string, s: Snapshot, kind: SelectedKind): PartCtx {
   };
 }
 
-/** What the drive is in its bay; nothing for a drive of a PC. */
-const bayOf = ({ s, dev }: PartCtx): Snapshot['storage'][number]['bay'] =>
-  dev?.kind === 'storage' ? s.storage.find((x) => x.deviceId === dev.id)?.bay : undefined;
+/** What pulling a drive out would lose, and why it must stay; nothing for another part, or for a drive of a PC with no files of clients on it. */
+function pullOf({ s, dev }: PartCtx): Snapshot['storage'][number]['pull'] {
+  const drive = dev?.kind === 'storage' ? s.storage.find((x) => x.deviceId === dev.id) : undefined;
+  return drive?.bay?.pull ?? drive?.pull;
+}
 
 /** Why a fitted part cannot come out now, if it cannot. */
 function uninstallWhy(c: PartCtx): string | undefined {
@@ -79,7 +81,7 @@ function uninstallWhy(c: PartCtx): string | undefined {
   if (c.hostsOs) {
     return 'The OS is on this drive: uninstall the OS first';
   }
-  const why = bayOf(c)?.pull.why;
+  const why = pullOf(c)?.why;
   return filled(why) ? `${why.charAt(0).toUpperCase()}${why.slice(1)}` : undefined;
 }
 
@@ -102,7 +104,7 @@ function uninstallAction(c: PartCtx): PickerAction[] {
   if (!fitted) {
     return [];
   }
-  const loses = bayOf(c)?.pull.loses,
+  const loses = pullOf(c)?.loses,
     gone = dev.burnt || dev.worn !== undefined;
   return [
     {
@@ -165,9 +167,13 @@ export function partActions(c: PartCtx): PickerAction[] {
   }
   actions.push(...placeActions(c), ...formatAction(c));
   if (c.sec) {
+    const files = s.storage.find((x) => x.deviceId === s.os?.deviceId)?.format.datasets ?? 0;
     actions.push({
       id: 'uninstallOs',
       label: 'Uninstall OS',
+      ...(files > 0
+        ? { ask: `${files} dataset${files === 1 ? '' : 's'} of clients would be lost with the OS. Uninstall it?` }
+        : {}),
       why: s.powered ? 'Power the machine off first' : undefined,
     });
   }
