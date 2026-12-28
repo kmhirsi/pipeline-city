@@ -177,14 +177,20 @@ Measured with copies of today's models in the real room (High, 1600 × 900, one 
 
 Measured with `npm run bench:fleet -- fullest` on a shared computer: 3 full racks, 4 half racks and 6 PCs. Each rack has a switch, so 67 servers fit: **73 machines**.
 
-| Load | A tick | The longest | A page message | A core at 16x |
-| ---- | ------ | ----------- | -------------- | ------------- |
-| idle | 30 ms  | 120 ms      | 24 ms          | 71 %          |
-| busy | 39 ms  | 104 ms      | 39 ms          | 102 %         |
+The message is the time to make it and to post it. "Before" is step 1; "now" sends only what changed (`docs/ARCHITECTURE.md` "The view message"). Both ran in turns in one process, on a shared computer: take the times as a rough size (medians, ms).
 
-- **The tick is cheaper than the estimate** (80 ms). At 1x a tick is a second, so the room takes 4 % of a core. No limit is needed for the campaign: the power of the room ends at about 20 machines that run.
-- Two things grew with the square of the machines and are fixed: each server worked out the cables of the whole room for its link, and the load balancer chose again for each machine that asked.
-- **The page message is the dear part**: ten a second take 24 to 39 % of a core at any speed. About half of it is there with one PC too. The rest is the summaries (6 ms) and the network of the racks (5 ms). To send only the machines that changed is not built: do it before step 7 sells racks without a limit.
+| Machines | Load | A tick, before | now | A page message, before | now |
+| -------- | ---- | -------------- | --- | ---------------------- | --- |
+| 1        | idle | 2.0            | 1.9 | 9.4                    | 5.8 |
+| 1        | busy | 2.3            | 2.4 | 8.9                    | 6.9 |
+| 10       | idle | 4.6            | 4.1 | 8.8                    | 5.8 |
+| 10       | busy | 6.8            | 6.2 | 10.1                   | 8.1 |
+| 73       | idle | 19             | 16  | 21                     | 10  |
+| 73       | busy | 37             | 32  | 41                     | 21  |
+
+- At 3x speed (12 ticks and 10 messages a second) the fullest room takes about 60 % of the worker, busy, where it took 85 %. At 1x it takes a quarter. No limit is needed for the campaign: the power of the room ends at about 20 machines that run.
+- **A machine out of view runs at a learned pace already** (`features/cpu/MULTICORE.md`). To make plain timers of its programs would save about 5 ms of a busy tick, and the money and the jobs would no longer be the same to the dollar. So it is not done.
+- Things that grew with the square of the machines and are fixed: each server worked out the cables of the whole room for its link, the load balancer chose again for each machine that asked, and each machine looked through all clients that wait.
 
 ## The steps
 
