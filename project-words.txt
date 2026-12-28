@@ -1255,6 +1255,7 @@ rvrm
 rwait
 rwarn
 ryzen
+sameshape
 satap
 savedbuilds
 savedisk

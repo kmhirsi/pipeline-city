@@ -276,6 +276,7 @@ export function hostRun(seed: number): string {
     send({ type: 'viewCore', core: 0 });
   };
   send({ type: 'init', seed });
+  must(host.business, 'the business').memoryViews = Infinity; // (the bytes of the memory count too)
   for (const invId of ['inv1', 'inv5', 'inv2', 'inv3', 'inv4', 'inv9']) {
     send({ type: 'install', invId });
   }

@@ -38,6 +38,8 @@ interface BakeGroup {
   kind: 'lamp' | 'sky' | 'city' | 'sun';
   file: string;
   ktx2?: string;
+  /** The PNG's exact bytes in a smaller file, a lossless WebP: the game takes it in the PNG's place. */
+  webp?: string;
   scale: number;
   lead?: number;
   hour?: number;
@@ -153,26 +155,36 @@ async function ktx2Maps(
   }
 }
 
-/** The groups' maps from their PNGs (the bytes as they are: the alpha is RGBM's multiplier). */
-async function pngMaps(base: string, groups: readonly BakeGroup[]): Promise<[string, threeTypes.Texture][]> {
-  return Promise.all(
-    groups.map(async (g): Promise<[string, threeTypes.Texture]> => [g.id, await dataTexture(base + g.file)]),
-  );
+/** A group's exact map: its WebP, or its PNG when it has none or the browser cannot read it. */
+async function exactMap(base: string, { file, webp }: BakeGroup): Promise<threeTypes.Texture> {
+  if (webp === undefined || webp === '') {
+    return dataTexture(base + file);
+  }
+  try {
+    return await dataTexture(base + webp);
+  } catch {
+    return dataTexture(base + file);
+  }
 }
 
-/** The groups' maps: from the KTX2 files when there is a `renderer` and every group has one, else (or when one fails) from the PNGs. */
+/** The groups' maps with the bake's own bytes (the alpha is RGBM's multiplier). */
+async function exactMaps(base: string, groups: readonly BakeGroup[]): Promise<[string, threeTypes.Texture][]> {
+  return Promise.all(groups.map(async (g): Promise<[string, threeTypes.Texture]> => [g.id, await exactMap(base, g)]));
+}
+
+/** The groups' maps: from the KTX2 files when there is a `renderer` and every group has one, else (or when one fails) the exact ones. */
 async function loadMaps(
   base: string,
   groups: readonly BakeGroup[],
   renderer?: threeTypes.WebGLRenderer,
 ): Promise<[string, threeTypes.Texture][]> {
   if (!renderer || !groups.every((g) => g.ktx2 !== undefined && g.ktx2 !== '')) {
-    return pngMaps(base, groups);
+    return exactMaps(base, groups);
   }
   try {
     return await ktx2Maps(base, groups, renderer);
   } catch {
-    return pngMaps(base, groups);
+    return exactMaps(base, groups);
   }
 }
 
@@ -256,7 +268,7 @@ async function loadGrid(base: string, { grid }: BakeManifest): Promise<Uint16Arr
 
 /**
  * Loads the bake under `base` (a URL ending in `/`). With a `renderer` and a KTX2 file for every group, the maps come from those; a file that
- * fails to load or to transcode sends all of them to the PNGs.
+ * fails to load or to transcode sends all of them to the exact ones.
  */
 export async function loadBake(base: string, renderer?: threeTypes.WebGLRenderer): Promise<Bake> {
   const manifest = await loadManifest(base);

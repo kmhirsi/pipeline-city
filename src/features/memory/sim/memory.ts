@@ -22,7 +22,11 @@ export { health } from './health';
 const contextsOf = (g: Game): number => placesFor(true, g.osWide(g.os?.spec.tier ?? 0)).contexts;
 
 export function ramSnap(this: Game, jobs: KernelJob[]): pipesnapTypes.RamMap {
-  const m = ramMapOf(this.installedMemory(), this.ramRegions(jobs));
+  const shown = this.biz.memoryViews > 0;
+  if (shown) {
+    this.biz.memoryViews -= 1;
+  }
+  const m = ramMapOf(this.installedMemory(), this.ramRegions(jobs), shown);
   const { engine } = this.machine;
   const st = isPipeline(engine) ? engine.storedState() : null;
   if (st?.dram) {
