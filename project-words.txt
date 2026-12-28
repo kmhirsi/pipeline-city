@@ -1768,5 +1768,16 @@ sidemains
 skirtruns
 standview
 pcmove
+pclight
+lampsum
+wallpcs
+farpc
+farjob
+heckbert
+xyzw
+beginnormal
+defaultnormal
+glowgain
+powerlights
 buybox
 tfit

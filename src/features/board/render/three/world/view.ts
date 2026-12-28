@@ -9,7 +9,7 @@ import { BOARD_Z, CASE_D, CASE_Z, FLOOR_LANTERN, VIEW_TOP } from '@/features/roo
 import { sideFrom } from '@/features/room/render/three/spots';
 import { CASE, CASE_IN, DIE, ROUTER_SPOT, TRAY } from '../../layout/layout';
 import { FLAT, LOOK_Z, ROOM_ANGLE, TARGET_Z0 } from './consts';
-import { aimBox, eyeBox } from './eyebox';
+import { aimBox, beforeCase, eyeBox } from './eyebox';
 import { atDesk, spotOf } from './pcs';
 import type { Scope } from './world';
 import type { Box, OrbitView, WholeOpts } from './types';
@@ -42,7 +42,9 @@ export const keeping = (s: Scope, restore: boolean, toward?: number): WholeOpts 
   aim: aimBox(s.held),
 });
 export const inRoom = (s: Scope, v: OrbitView, restore = true): OrbitView =>
-  import.meta.env.DEV && s.cam.unclamped ? v : keepInside(v, eyeBox(s.held), keeping(s, restore));
+  import.meta.env.DEV && s.cam.unclamped
+    ? v
+    : beforeCase(s.held, v, (x) => keepInside(x, eyeBox(s.held), keeping(s, restore)));
 /** How a rect is fitted (`fitRect`): its depth, the angles it is seen at, and the share of the free window it fills. */
 export interface Fit {
   z: number;

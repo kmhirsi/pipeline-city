@@ -1,12 +1,12 @@
 // The second PC's lines through the room: they stand while two PCs do, in the room that stands, and the switch box says which PC has the monitor.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it } from 'vitest';
 import type { Group } from 'three';
 import { setLayoutTier, SHELF_Y } from '../../layout/layout';
 import { must } from '@/core/render/must';
 import { benchLine } from '../benchline';
 import { quietCanvas } from '../testutil';
 import { linesFollow } from './lines';
-import { lensRoom } from './pcs';
+import { isFull, lensRoom } from './pcs';
 import { emptyRoom, twoPcs } from './pcs.testkit';
 
 quietCanvas();
@@ -44,7 +44,8 @@ describe('the lines of the second PC', () => {
   it('are there unseen while that PC links, for their programs to link with its own', () => {
     const { held } = two(),
       { others } = held,
-      [pc = null] = others;
+      pc = others.find((x) => isFull(x));
+    assert(pc);
     held.others = [];
     held.coming = { id: 2, state: 'links', pc, programs: [] };
     linesFollow(held);

@@ -124,6 +124,8 @@ export interface Clock extends Watches {
   wasTier: string;
   /** The PC that had the focus on the last frame. */
   wasFocus: number;
+  /** The PC that the eye flies to before its machine stands (`goAhead`). */
+  ahead: number | null;
   /** The boot screen has gone (`onShown` ends the mount's wait); when the last programs linked. */
   revealed: boolean;
   linkedAt: number;

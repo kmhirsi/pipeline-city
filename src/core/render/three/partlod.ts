@@ -75,6 +75,10 @@ export class PartLod {
   get farNow(): readonly boolean[] {
     return this.far;
   }
+  /** Are the stand-ins of the classes that are far all made? */
+  get settled(): boolean {
+    return this.work.done && !(this.owed && this.far[BIG] === true);
+  }
   /** The meshes a stand-in draws for, or none. */
   sourcesOf(standIn: threeTypes.Object3D): readonly threeTypes.Mesh[] {
     return this.built.find((b) => b.mesh === standIn)?.sources ?? [];

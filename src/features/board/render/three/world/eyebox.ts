@@ -3,9 +3,10 @@
 import { Box3, Vector3 } from 'three';
 import { boxOut } from '@/core/render/three/standview';
 import type * as cameraTypes from '@/core/render/three/camera';
-import { clampView } from '@/core/render/three/camera';
+import { clampView, eyeOf } from '@/core/render/three/camera';
 import { CASE_FRONT, CASE_Z, eyeRoom } from '@/features/room/render/three/roomplan';
 import { CASE, FOOT } from '../../layout/layout';
+import type { PcSpot } from '../machine/spot';
 import type { Held } from './held';
 import type { OrbitView } from './types';
 
@@ -14,9 +15,18 @@ type Room = cameraTypes.Room;
 /** How near a PC's own back plane (z) the eye goes, as on the desk; its target goes to the back of the case. */
 const EYE_Z = 3600;
 
+const AT = new Vector3();
+
 const TURN = 2 * Math.PI,
   /** An angle as the nearest one to 0. */
   near0 = (a: number): number => a - TURN * Math.round(a / TURN);
+
+/** The case of the PC in focus, from its own depth `z0` on, in the room. */
+const caseBox = (at: PcSpot['at'], z0: number): Box3 =>
+  boxOut(
+    at,
+    new Box3(new Vector3(CASE.x, -(CASE.y + CASE.h + FOOT), z0), new Vector3(CASE.x + CASE.w, -CASE.y, CASE_FRONT)),
+  );
 
 /** The room, and what the PC in focus adds to it from its own depth `z0` on (away from the desk and the bench alone). */
 function withPc({ machine }: Pick<Held, 'machine'>, z0: number): Room {
@@ -24,11 +34,7 @@ function withPc({ machine }: Pick<Held, 'machine'>, z0: number): Room {
   if (!machine || machine.spot.id === 'desk' || machine.spot.id === 'bench') {
     return room;
   }
-  const own = new Box3(
-      new Vector3(CASE.x, -(CASE.y + CASE.h + FOOT), z0),
-      new Vector3(CASE.x + CASE.w, -CASE.y, CASE_FRONT),
-    ),
-    { min, max } = boxOut(machine.spot.at, own);
+  const { min, max } = caseBox(machine.spot.at, z0);
   return {
     x0: Math.min(room.x0, min.x),
     x1: Math.max(room.x1, max.x),
@@ -51,4 +57,36 @@ export function heldAngles({ machine }: Pick<Held, 'machine'>, v: OrbitView): Or
     about = Math.abs(off) < Math.abs(near0(v.yaw)) ? v.yaw - off : v.yaw - near0(v.yaw);
   const c = clampView({ ...v, yaw: v.yaw - about });
   return { ...c, yaw: c.yaw + about };
+}
+
+/** The least turn between two tries of `beforeCase`, and how many. */
+const TURN_BY = 0.05,
+  TRIES = 24;
+
+/**
+ * `keep(v)`, the view `v` with its eye in the room. By a wall at the side of the case the way out is short, and the eye would come so near that it is in the case: the
+ * view then turns to the front of the case until the eye is before it. A view that is meant to be in the case stays.
+ */
+export function beforeCase(
+  { machine }: Pick<Held, 'machine'>,
+  v: OrbitView,
+  keep: (v: OrbitView) => OrbitView,
+): OrbitView {
+  const kept = keep(v);
+  if (!machine || machine.spot.id === 'desk' || machine.spot.id === 'bench') {
+    return kept;
+  }
+  const box = caseBox(machine.spot.at, CASE_Z),
+    within = (x: OrbitView): boolean => box.containsPoint(AT.copy(eyeOf(x)));
+  if (!within(kept) || within(v)) {
+    return kept;
+  }
+  const off = near0(v.yaw - machine.spot.at.turn);
+  for (let i = 1; i <= TRIES; i++) {
+    const next = keep({ ...v, yaw: v.yaw - Math.sign(off) * Math.min(Math.abs(off), i * TURN_BY) });
+    if (!within(next)) {
+      return next;
+    }
+  }
+  return kept;
 }

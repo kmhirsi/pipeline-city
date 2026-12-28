@@ -5,21 +5,22 @@ import { setLayoutTier } from '../../layout/layout';
 import { cheap } from './build';
 import { dropComing, freePc, startPc } from './pcbuild';
 import { park } from './pcpark';
-import { spotOf, stillOf } from './pcs';
+import { takeSeat } from './far';
+import { isFull, spotOf, stillOf } from './pcs';
 import type * as pcsTypes from './pcs';
 import { DESK_PC } from './places';
 import { serverInView, shownPc } from './serverview';
 import type { Core } from './world';
 
 /** The machine's stand-ins from afar are made a little a frame: all in one frame held it for 140 ms. */
-function atPace({ partLod }: pcsTypes.StillPc['m']): void {
+function atPace({ partLod }: pcsTypes.FullPc['m']): void {
   if (partLod) {
     partLod.pace = LOD_PACE;
   }
 }
 
 /** The PC `pc` is in focus from now on; the snapshot comes next (`rebuild`). */
-function wake(c: Core, pc: pcsTypes.StillPc): void {
+function wake(c: Core, pc: pcsTypes.FullPc): void {
   const { held, live, stage } = c,
     { m, at } = pc;
   held.swapAt = performance.now();
@@ -47,7 +48,8 @@ function standBeside(c: Core): void {
   const { pc } = b,
     old = stillOf(held, pc.id);
   if (old) {
-    freePc(c, old); // (its parts changed: it was built again)
+    takeSeat(held, old.m, pc.m);
+    freePc(c, old); // (its parts changed, or it stood with no machine: it was built again)
   }
   held.coming = null;
   held.others = [...held.others.filter((x) => x !== old), pc];
@@ -59,7 +61,7 @@ function standBeside(c: Core): void {
 }
 
 /** The focus goes to the PC `to`, which stands beside. */
-function swap(c: Core, to: pcsTypes.StillPc): void {
+function swap(c: Core, to: pcsTypes.FullPc): void {
   const { held } = c,
     rest = held.others.filter((pc) => pc !== to),
     was = park(c);
@@ -75,7 +77,7 @@ function home(c: Core): void {
     return;
   }
   const first = stillOf(held, DESK_PC);
-  if (first) {
+  if (first && isFull(first)) {
     swap(c, first);
   } else {
     held.focus = DESK_PC;
@@ -104,7 +106,7 @@ export function followFocus(c: Core): boolean {
     return true;
   }
   const to = stillOf(held, id);
-  if (to) {
+  if (to && isFull(to)) {
     swap(c, to);
     held.snap = s;
     return true;
