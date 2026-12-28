@@ -153,6 +153,7 @@ boardx
 bootcheck
 boxenv
 boxless
+boxshade
 brandsheet
 brask
 brightline
@@ -450,6 +451,7 @@ ffffffdxmw
 fffffffdddxmw
 fffffffdxmw
 fiducials
+finaleview
 finaliser
 fitback
 flatweave
@@ -480,6 +482,7 @@ gesturechange
 gestureend
 gesturestart
 ghead
+givespasses
 glbs
 glsl
 gltf
@@ -723,6 +726,7 @@ levelui
 lframe
 lgrad
 lightblocks
+lightgrid
 lightmap
 lightmapapply
 lightmapbake
@@ -1329,7 +1333,6 @@ smpon
 softpipe
 softplus
 soic
-sourcehands
 sparkline
 speedctl
 spherewide
@@ -1748,3 +1751,5 @@ menustills
 menuview
 roomshade
 airclick
+buybox
+tfit

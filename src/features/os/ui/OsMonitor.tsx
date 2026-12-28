@@ -69,7 +69,7 @@ function Banner({ powered, b }: { powered: boolean; b: ReturnType<typeof osui.bo
   return (
     <div class={`os-banner ${b ? b.level : 'ok'}`}>
       <span class="os-pulse" />
-      <b>{b ? `Bottleneck: ${b.label}` : 'Nothing holds the machine back'}</b>
+      <b>{b ? `${b.level === 'bad' ? 'Problem' : 'Worth a look'}: ${b.label}` : 'Every part is fine'}</b>
       {b && <span>{b.text}</span>}
     </div>
   );

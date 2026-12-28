@@ -8,10 +8,18 @@ import type { Level } from './logicFormat';
 
 const STALL_CAUSES: { key: string; label: string; hint: string }[] = [
   { key: 'stallData', label: 'Waiting on data', hint: 'An instruction waited for an earlier result.' },
-  { key: 'stallLoad', label: 'Load-use', hint: 'An instruction needed a value that was still being loaded.' },
-  { key: 'stallFlush', label: 'Flush', hint: 'Wrong-path instructions thrown away after a mispredicted branch.' },
-  { key: 'stallStruct', label: 'Structural', hint: 'Two stages wanted the memory port at once.' },
-  { key: 'stallCache', label: 'Cache miss', hint: 'Pipeline frozen while memory answered a cache miss.' },
+  { key: 'stallLoad', label: 'Waiting on a load', hint: 'An instruction needed a value that was still being loaded.' },
+  {
+    key: 'stallFlush',
+    label: 'Wrong guesses',
+    hint: 'The processor guessed the next step wrong and threw the work away.',
+  },
+  { key: 'stallStruct', label: 'One memory port', hint: 'Two steps wanted the memory port at once.' },
+  {
+    key: 'stallCache',
+    label: 'Waiting on the RAM',
+    hint: 'The value was not in the cache, so the processor waited for the RAM.',
+  },
 ];
 
 export function stallsByCause(
@@ -36,21 +44,6 @@ export function cacheHitRate(counters: Record<string, number>): number | null {
   const h = counters['cacheHits'] ?? 0;
   const m = counters['cacheMisses'] ?? 0;
   return h + m > 0 ? h / (h + m) : null;
-}
-
-/** Temperature level from the device's own thermal spec. */
-export function tempLevel(tempC: number, spec: specs.DeviceSpec | undefined): Level {
-  if (!spec) {
-    return 'ok';
-  }
-  const { throttleC, unstableC } = spec.thermal;
-  if (tempC >= unstableC) {
-    return 'bad';
-  }
-  if (tempC >= throttleC - 5) {
-    return 'warn';
-  }
-  return 'ok';
 }
 
 export function powerLevel(totalW: number, budgetW: number): Level {

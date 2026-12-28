@@ -1,0 +1,241 @@
+/* The Overview tab of the Machine window (Overview.tsx). Sizes in rem (docs/UI.md "Scaling"); no text is under 0.8rem. */
+
+.ov-none {
+  margin: 0;
+  font: 400 0.93rem/1.3 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.ov ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- The raw numbers ---------- */
+
+.ov-more {
+  margin-top: 1.1rem;
+  border-top: 1px solid var(--k-line);
+}
+
+.ov-more > summary {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  height: 2.6rem;
+  font: 500 0.93rem/1 var(--f-sans);
+  color: var(--k-ink-2);
+  cursor: pointer;
+  list-style: none;
+}
+
+.ov-more > summary:hover {
+  color: var(--k-ink);
+}
+
+.ov-more > summary .ico {
+  transition: transform var(--d-fast);
+}
+
+.ov-more[open] > summary .ico {
+  transform: rotate(90deg);
+}
+
+/* ---------- The parts ---------- */
+
+.ov-parts {
+  display: grid;
+  gap: 1px;
+}
+
+.ov-parts button {
+  display: grid;
+  grid-template-columns: 1.2rem 7.4rem minmax(0, 1fr) 6rem 2.4rem;
+  gap: 0.55rem;
+  align-items: center;
+  width: 100%;
+  height: 2.15rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--k-cell);
+  text-align: left;
+  color: var(--k-ink-2);
+}
+
+.ov-warns button {
+  display: flex;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--k-cell);
+  text-align: left;
+  white-space: normal;
+  color: var(--k-ink-2);
+}
+
+.ov-parts button:disabled {
+  opacity: 1;
+}
+
+.ov :is(.ov-parts, .ov-warns) button:hover:not(:disabled) {
+  background: var(--k-cell-2);
+}
+
+.ov-parts .ov-name {
+  overflow: hidden;
+  font: 500 0.93rem/1.2 var(--f-sans);
+  color: var(--k-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ov-use i {
+  display: block;
+  height: 0.35rem;
+  background: var(--k-line);
+}
+
+.ov-use u {
+  display: block;
+  height: 100%;
+  background: var(--k-cyan);
+}
+
+.ov-parts .slow :is(.ov-name, .ov-num) {
+  color: var(--k-gold);
+}
+
+.ov-parts .slow .ov-use u {
+  background: var(--k-gold);
+}
+
+.ov-num,
+.ov-temp {
+  font: 500 0.9rem/1 var(--f-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--k-ink);
+  white-space: nowrap;
+}
+
+.ov-num.rest {
+  color: var(--k-ink-3);
+}
+
+.ov-num small {
+  font-size: 0.8rem;
+  color: var(--k-ink-2);
+}
+
+.ov-temp.ok {
+  color: var(--k-ink-2);
+}
+
+.ov-temp.warn {
+  color: var(--c-warn);
+}
+
+.ov-temp.bad {
+  color: var(--c-bad);
+}
+
+/* ---------- The other warnings ---------- */
+
+.ov-warns {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.ov-warns button > :first-child {
+  flex: none;
+  color: var(--c-warn);
+}
+
+.ov-warns .bad > :first-child {
+  color: var(--c-bad);
+}
+
+.ov-warns span {
+  flex: 1;
+  font: 400 0.93rem/1.3 var(--f-sans);
+}
+
+.ov-warns b {
+  display: block;
+  font-weight: 500;
+  color: var(--k-ink);
+}
+
+.ov-warns small {
+  font-size: 0.87rem;
+}
+
+/* ---------- The processor's time ---------- */
+
+.ov-time {
+  display: flex;
+  gap: 1px;
+  height: 1.1rem;
+}
+
+.ov-time i {
+  flex-basis: 0;
+  min-width: 0.2rem;
+  background: var(--ov-c);
+}
+
+.ov .ov-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-top: 0.55rem;
+}
+
+.ov .ov-key li {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  font: 400 0.9rem/1.2 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.ov .ov-key li::before {
+  content: '';
+  width: 0.7rem;
+  height: 0.7rem;
+  background: var(--ov-c);
+}
+
+.ov-key b {
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+/* (the work is cyan, as every good thing that runs; the waits go from amber to grey) */
+.ov [data-time] {
+  --ov-c: #6f7da3;
+}
+
+.ov [data-time='time.working'] {
+  --ov-c: var(--k-cyan);
+}
+
+.ov [data-time='time.ram'] {
+  --ov-c: var(--k-gold);
+}
+
+.ov [data-time='time.caches'] {
+  --ov-c: #c98f3a;
+}
+
+.ov [data-time='time.results'] {
+  --ov-c: #a68bff;
+}
+
+.ov [data-time='time.guesses'] {
+  --ov-c: #e0719a;
+}

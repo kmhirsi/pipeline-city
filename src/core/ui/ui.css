@@ -35,7 +35,7 @@
   --veil: rgb(255 255 255 / 6%); /* a hairline inside a panel; the faint fill of a quiet chip or hover */
   --ui: 'Plex Sans', var(--f-sans), sans-serif;
   --mono: 'Plex Mono', var(--f-mono), monospace; /* IBM Plex, from tokens.css */
-  --fs-label: 0.667rem;
+  --fs-label: 0.78rem;
   --fs-body: 0.8rem;
   --fs-title: 1rem;
   --r-tile: 0.7rem; /* one scale for the panels: titles, section labels, tiles */
@@ -874,7 +874,7 @@ button.buy.more {
   grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr);
   gap: 0.4rem;
   align-items: baseline;
-  font-size: 0.733rem;
+  font-size: 0.8rem;
   padding: 0.2rem 0;
 }
 
@@ -1985,7 +1985,8 @@ button.buy {
 
 .stat-fold > summary {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  min-height: 1.9rem;
   justify-content: space-between;
   gap: 0.6rem;
   cursor: pointer;
@@ -2005,10 +2006,6 @@ button.buy {
 
 .stat-fold[open] > summary h3::before {
   transform: rotate(90deg);
-}
-
-.dev {
-  margin-bottom: 0.4rem;
 }
 
 .spark {
@@ -2424,7 +2421,7 @@ button.buy {
 }
 
 .ms-sub {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   margin-top: 0.133rem;
 }
 
@@ -2455,7 +2452,7 @@ button.buy {
 }
 
 .ms-foot {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   text-align: center;
 }
 
@@ -2521,7 +2518,7 @@ button.buy {
 }
 
 .ms-thr {
-  font: 600 0.667rem var(--mono);
+  font: 600 0.8rem var(--mono);
   color: var(--mute);
 }
 
@@ -2559,7 +2556,7 @@ button.buy {
 }
 
 .ms-arrow {
-  font-size: 0.5rem;
+  font-size: 0.8rem;
   margin-left: 0.15rem;
 }
 
@@ -2583,7 +2580,7 @@ button.buy {
   flex-direction: column;
   align-items: center;
   gap: 0.1rem;
-  width: 4.9rem;
+  width: 6rem;
   padding: 0.3rem 0.2rem;
   border-radius: 0.55rem;
   border: 1px solid var(--glass-line);
@@ -2599,7 +2596,7 @@ button.buy {
 }
 
 .ut-name {
-  font-size: 0.633rem;
+  font-size: 0.8rem;
   font-weight: 600;
   text-align: center;
   line-height: 1.15;
@@ -2896,7 +2893,7 @@ button.buy {
 
 .bill-msg {
   color: var(--mute);
-  font-size: 0.733rem;
+  font-size: 0.87rem;
 }
 
 /* Reduced motion (SPEC section 8): every motion stops or shortens on every screen. Each transition and animation
@@ -2956,10 +2953,8 @@ button.buy {
 
 .net-limit {
   margin-left: 0.45rem;
-  font: 700 0.6rem var(--ui);
+  font: 500 0.8rem var(--ui);
   font-style: normal;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .net-ladder {
@@ -2969,19 +2964,9 @@ button.buy {
 }
 
 /* the head: the state, then what the link does; the flow: a count for each leg a job goes */
-.net-clients {
-  font-size: 0.75rem;
-  color: var(--mute);
-}
-
-.net-clients b {
-  color: var(--ink);
-  font-family: var(--mono);
-}
-
 .net-speed {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.4rem;
   margin-top: 0.5rem;
 }
@@ -2996,9 +2981,7 @@ button.buy {
 }
 
 .net-speed small {
-  font-size: 0.6rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  font-size: 0.8rem;
   color: var(--mute);
 }
 
@@ -3031,7 +3014,7 @@ button.buy {
 }
 
 .net-step small {
-  font-size: 0.58rem;
+  font-size: 0.8rem;
   line-height: 1.2;
   text-align: center;
   color: var(--mute);
@@ -3039,8 +3022,8 @@ button.buy {
 
 .net-more summary {
   cursor: pointer;
-  padding: 0.2rem 0;
-  font-size: 0.72rem;
+  padding: 0.4rem 0;
+  font-size: 0.8rem;
   color: var(--mute);
 }
 
@@ -3050,7 +3033,7 @@ button.buy {
 }
 
 .netpanel .sub {
-  font-size: 0.667rem;
+  font-size: 0.8rem;
   margin: 0.133rem 0;
 }
 
@@ -3078,7 +3061,7 @@ button.buy {
 }
 
 .ospanel .sub {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   margin: 0.133rem 0;
 }
 
@@ -3092,7 +3075,7 @@ button.buy {
 
 .os-tabs > button {
   font-family: var(--ui);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   padding: 0.25rem 0.8rem;
 }
 
@@ -3166,13 +3149,13 @@ button.buy {
   flex-direction: column;
   gap: 0.15rem;
   padding: 0.4rem 0.55rem;
-  font-size: 0.68rem;
+  font-size: 0.8rem;
   font-family: var(--mono);
 }
 
 .os-tile-txt b {
   font-family: var(--ui);
-  font-size: 0.74rem;
+  font-size: 0.8rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3195,7 +3178,7 @@ button.buy {
   padding: 0.5rem 0.75rem;
   border-radius: 0.7rem;
   background: color-mix(in srgb, var(--ok) 10%, transparent);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
 }
 
 .os-banner.warn {
@@ -3284,7 +3267,7 @@ button.buy {
 .os-axis {
   display: flex;
   justify-content: space-between;
-  font-size: 0.62rem;
+  font-size: 0.8rem;
   color: var(--mute);
   margin-top: -0.3rem;
 }
@@ -3338,7 +3321,7 @@ button.buy {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  font-size: 0.74rem;
+  font-size: 0.8rem;
 }
 
 .os-stats b {
@@ -3348,11 +3331,11 @@ button.buy {
 .os-stats span {
   color: var(--mute);
   font-family: var(--mono);
-  font-size: 0.68rem;
+  font-size: 0.8rem;
 }
 
 .os-advice {
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   padding: 0.4rem 0.6rem;
   border-radius: 0.3rem;
   border-left: 0.2rem solid var(--warn);
@@ -3386,7 +3369,7 @@ button.buy {
   grid-template-columns: minmax(0, 2fr) 1fr 0.6fr 0.6fr;
   gap: 0.5rem;
   padding: 0.5rem 0.8rem;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   border-bottom: 1px solid var(--hair);
 }
 
@@ -3399,7 +3382,7 @@ button.buy {
 }
 
 .os-th {
-  font-size: 0.64rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--mute);
@@ -3411,7 +3394,7 @@ button.buy {
   gap: 0.8rem;
   padding: 0.6rem 0.8rem;
   border-bottom: 1px solid var(--hair);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--mute);
 }
 
@@ -3465,7 +3448,7 @@ button.buy {
   align-items: center;
   gap: 0.5rem;
   padding: 1.2rem 0.8rem;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--mute);
 }
 
@@ -3505,7 +3488,7 @@ button.buy {
   display: flex;
   flex-wrap: wrap;
   gap: 0.15rem 0.8rem;
-  font-size: 0.66rem;
+  font-size: 0.8rem;
   color: var(--mute);
   font-family: var(--mono);
 }
@@ -3613,7 +3596,7 @@ button.buy {
 }
 
 .netpanel .sla {
-  font-size: 0.667rem;
+  font-size: 0.8rem;
   color: var(--ok);
   font-family: var(--mono);
 }
@@ -3623,7 +3606,7 @@ button.buy {
 }
 
 .netpanel b.limit {
-  font-size: 0.667rem;
+  font-size: 0.8rem;
   font-family: var(--mono);
 }
 
@@ -4015,7 +3998,7 @@ button.buy {
 }
 
 .shop-detail .showcase-host {
-  height: clamp(14rem, 42vh, 28rem);
+  height: clamp(9rem, 32vh, 24rem);
   border-radius: 0;
   background: none;
 }
@@ -4225,7 +4208,13 @@ button.buy {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  font-size: 0.74rem;
+  font-size: 0.8rem;
+}
+
+.tracedock .trace-what {
+  margin: 0.6rem 0;
+  font: 400 0.93rem/1.35 var(--f-sans);
+  color: var(--k-ink-2);
 }
 
 .tracedock .trace-head {
@@ -4244,7 +4233,7 @@ button.buy {
   align-items: flex-start;
   gap: 0.1rem;
   padding: 0.2rem 0.3rem;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   border-width: 0.0625rem;
   border-left: 0.25rem solid var(--core, var(--line));
 }
@@ -4258,7 +4247,7 @@ button.buy {
   opacity: 0.55;
 } /* the core's own colour, the same as its badge on the die */
 .tracedock .tcore .trate {
-  font-size: 0.6rem;
+  font-size: 0.8rem;
   white-space: nowrap;
 }
 
@@ -4309,7 +4298,7 @@ button.buy {
   display: flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
 }
 
 .tracedock .trace-scrub input[type='range'] {
@@ -4514,7 +4503,7 @@ button.buy {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font: 700 0.75rem var(--mono);
+  font: 700 0.8rem var(--mono);
   color: var(--mute);
 }
 
@@ -4594,7 +4583,7 @@ button.buy {
 }
 
 .dx-ghead .cnt {
-  font: 0.68rem var(--mono);
+  font: 0.8rem var(--mono);
   color: var(--mute);
 }
 
@@ -4628,14 +4617,14 @@ button.buy {
 }
 
 .dx-tile .no {
-  font: 700 0.62rem var(--mono);
+  font: 700 0.8rem var(--mono);
   color: var(--g);
   width: 1.1rem;
 }
 
 .dx-tile .nm {
   flex: 1;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -4655,7 +4644,7 @@ button.buy {
 }
 
 .dx-tile .lk .lv {
-  font: 700 0.62rem var(--mono);
+  font: 700 0.8rem var(--mono);
   letter-spacing: 0.02em;
 }
 
@@ -4754,7 +4743,7 @@ button.buy {
   position: absolute;
   top: 0.35rem;
   left: 0.55rem;
-  font: 700 0.65rem var(--mono);
+  font: 700 0.8rem var(--mono);
   color: var(--g);
   letter-spacing: 0.08em;
 }
@@ -4787,7 +4776,7 @@ button.buy {
   border-radius: 99rem;
   background: color-mix(in srgb, var(--g) 16%, transparent);
   color: var(--ink);
-  font-size: 0.66rem;
+  font-size: 0.8rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -4841,7 +4830,7 @@ button.buy {
 }
 
 .dx-ring b small {
-  font-size: 0.6rem;
+  font-size: 0.8rem;
   color: var(--mute);
 }
 
@@ -4849,7 +4838,7 @@ button.buy {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  font-size: 0.66rem;
+  font-size: 0.8rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -4869,7 +4858,7 @@ button.buy {
   padding: 0.15rem 0.6rem;
   border-radius: 99rem;
   background: var(--veil);
-  font-size: 0.68rem;
+  font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -4928,7 +4917,7 @@ button.buy {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.68rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   font-weight: 700;
@@ -4951,7 +4940,7 @@ button.buy {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.66rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--mute);
@@ -4962,7 +4951,7 @@ button.buy {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font: 0.68rem var(--mono);
+  font: 0.8rem var(--mono);
   color: var(--mute);
 }
 
@@ -4975,7 +4964,7 @@ button.buy {
 }
 
 .dx-preview .mute {
-  font-size: 0.68rem;
+  font-size: 0.8rem;
   margin-left: auto;
 }
 
@@ -5008,7 +4997,7 @@ button.buy {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.68rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--mute);
@@ -5030,7 +5019,7 @@ button.buy {
   border-color: transparent;
   color: var(--ink);
   background: color-mix(in srgb, var(--g) 16%, transparent);
-  font-size: 0.74rem;
+  font-size: 0.8rem;
   font-weight: 600;
 }
 
@@ -5101,7 +5090,7 @@ button.buy {
 
 .alm-tabs button {
   padding: 0.2rem 0.6rem;
-  font-size: 0.74rem;
+  font-size: 0.8rem;
   color: var(--mute);
   display: inline-flex;
   align-items: center;
@@ -5125,12 +5114,12 @@ button.buy {
 
 .alm-note {
   margin: 0 0 0.35rem;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
 }
 
 .alm-out {
   margin-top: 0.35rem;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
 }
 
 .alm-mix {
@@ -5154,7 +5143,7 @@ button.buy {
   flex-wrap: wrap;
   gap: 0.15rem 0.7rem;
   margin: 0.3rem 0;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   color: var(--mute);
 }
 
@@ -5202,7 +5191,7 @@ button.buy {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
-  font-size: 0.68rem;
+  font-size: 0.8rem;
   color: var(--mute);
 }
 
@@ -5238,7 +5227,7 @@ button.buy {
 
 .alm-code {
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   line-height: 1.45;
   padding: 0.35rem 0.1rem;
   max-height: 28rem;
@@ -5268,7 +5257,7 @@ button.buy {
 
 .dx-isa {
   padding: 0.4rem 0.6rem;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
 }
 
 .dx-isa summary {
@@ -5283,7 +5272,7 @@ button.buy {
 
 .isa-group h4 {
   margin: 0.5rem 0 0.15rem;
-  font-size: 0.66rem;
+  font-size: 0.8rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--mute);
@@ -7633,7 +7622,7 @@ button.buy {
 }
 
 .bld-door em {
-  font: normal var(--m-xs) var(--mono);
+  font: normal 0.8rem var(--mono);
   padding: 0.05rem 0.45rem;
   border-radius: var(--m-r-pill);
   background: rgb(255 255 255 / 8%);
@@ -7668,7 +7657,7 @@ button.buy {
 }
 
 .bld-os em {
-  font: normal var(--m-xs) var(--mono);
+  font: normal 0.8rem var(--mono);
   padding: 0.05rem 0.45rem;
   border-radius: var(--m-r-pill);
   background: rgb(255 255 255 / 8%);
@@ -7759,7 +7748,7 @@ button.buy {
 }
 
 .stat-fold > summary .mute {
-  font: 0.667rem var(--mono);
+  font: 0.8rem var(--mono);
 }
 
 .bld-cstats {
@@ -8503,7 +8492,7 @@ button.buy {
 }
 
 .os-cores-head {
-  font-size: var(--fs-label, 0.7rem);
+  font-size: var(--fs-label, 0.8rem);
   color: var(--mute);
 }
 
@@ -8769,17 +8758,17 @@ button.decline.armed {
 
 .tracedock .trace-scrub button {
   padding: 0.1rem 0.4rem;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
 }
 
 .tracedock .trace-steps button {
   padding: 0.15rem 0.5rem;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
 }
 
 .tracedock .trace-filter button {
   padding: 0.15rem 0.5rem;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   color: var(--mute);
 } /* (a phone or a short landscape screen: the HUD bar and the dock keep their rows) */
 .almanac.alm-edge button {
@@ -8787,14 +8776,16 @@ button.decline.armed {
 }
 
 .dx-codebar .seg button {
+  min-height: 1.6rem;
   padding: 0.15rem 0.6rem;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   color: var(--mute);
 }
 
 .dx-scale .seg button {
+  min-height: 1.6rem;
   padding: 0.12rem 0.5rem;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   color: var(--mute);
   text-transform: none;
 }
@@ -8806,14 +8797,16 @@ button.decline.armed {
 }
 
 .alm-ctl .seg button {
-  padding: 0.12rem 0.5rem;
-  font-size: 0.7rem;
+  min-height: 1.7rem;
+  padding: 0.12rem 0.6rem;
+  font-size: 0.8rem;
   color: var(--mute);
 }
 
 .dx-kstats .seg button {
+  min-height: 1.7rem;
   padding: 0.15rem 0.5rem;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   color: var(--mute);
 }
 

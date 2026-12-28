@@ -3,6 +3,7 @@ import { Icon } from '@/core/ui/kit/Icons';
 import { DriveBays } from '@/features/storage/ui/DriveBays';
 import type * as driveBays from '@/features/storage/ui/DriveBays';
 import type { Snapshot } from '@/worker/game/game';
+import { NoSystem } from './NoSystem';
 import { Monitor, Procs } from './OsMonitor';
 import type { OsHistory, OsTab } from './ostabs';
 import * as osui from './osui';
@@ -269,7 +270,7 @@ function Apps() {
   );
 }
 
-/** The page of one tab, for a machine with an OS (the caller says what a machine without one shows). */
+/** The page of one tab, or what to do for a machine with no OS. */
 export function OsBody({
   tab,
   s,
@@ -281,6 +282,9 @@ export function OsBody({
   act: OsActions;
   history: OsHistory;
 }): JSX.Element {
+  if (!s.os) {
+    return <NoSystem />;
+  }
   return (
     <>
       {tab === 'monitor' && <Monitor s={s} history={history} />}

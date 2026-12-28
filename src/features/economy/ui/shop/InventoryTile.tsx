@@ -2,16 +2,10 @@ import type { JSX } from 'preact';
 import type { InventorySnap } from '@/worker/game/game';
 import { selected } from '@/app/hover';
 import * as uiLogic from '@/core/ui/logic';
-import { Icon } from '@/core/ui/kit/Icons';
-import { minutesOf } from '@/features/board/sim/usedParts';
-import { PartArt } from './PartArt';
-import { tierOfSpec } from './shopdata';
 import { beginPartDrag } from '@/core/ui/worldDrag';
-import { TileQueue, TileSell } from './TileActions';
-
-function shortName(name: string): string {
-  return name.split(' (')[0] ?? name;
-}
+import type { FitPlan } from './own/own';
+import { TileQueue } from './TileActions';
+import { TileFace } from './TileFace';
 
 function toggleSelect(id: string): void {
   selected.value = selected.value === `inv:${id}` ? null : `inv:${id}`;
@@ -25,51 +19,8 @@ function tileTitle(st: uiLogic.Stack<InventorySnap>, why: string, waiting: boole
   }
   const n = st.items.length;
   const plain = uiLogic.describeId(it.spec)?.plain ?? '';
-  const how = why === '' ? ' Drag it onto a socket.' : ` ${why}.`;
+  const how = why === '' ? ' Drag it onto a socket, or press Fit.' : ` ${why}.`;
   return `${it.name}${n > 1 ? ` x${n}` : ''}. ${plain}${how}`;
-}
-
-/** The picture and the labels of a tile: name, tier, stack count and the lock or the drag hint. */
-function TileFace({
-  st,
-  why,
-  active,
-}: {
-  st: uiLogic.Stack<InventorySnap>;
-  why: string;
-  active: boolean;
-}): JSX.Element {
-  const it = st.rep;
-  const n = st.items.length;
-  const tier = tierOfSpec(it.spec);
-  const price = it.sellPrice ?? 0;
-  return (
-    <>
-      <div class="tart">
-        <PartArt id={it.spec} size={112} />
-      </div>
-      <span class="tname">{shortName(it.name)}</span>
-      <span class="tmeta">
-        {tier !== null && <span class="ttier">Tier {tier}</span>}
-        {it.used !== undefined && <span class="ttier">{minutesOf(it.used.ticks)} min left</span>}
-      </span>
-      {active && price !== 0 && <TileSell id={it.id} name={shortName(it.name)} price={price} />}
-      {n > 1 && (
-        <b class="tcount" aria-label={`${n} of them`}>
-          x{n}
-        </b>
-      )}
-      {why === '' ? (
-        <span class="tgrab" aria-hidden="true">
-          drag
-        </span>
-      ) : (
-        <span class="tlock" aria-label={why}>
-          <Icon name="lock" size={12} />
-        </span>
-      )}
-    </>
-  );
 }
 
 interface TileProps {
@@ -77,6 +28,9 @@ interface TileProps {
   pulse: boolean;
   queued: number;
   queuedId: string | undefined;
+  /** The parts of the stack that wait for the running job. */
+  waits: ReadonlySet<string>;
+  plan: FitPlan | null;
   active: boolean;
   onHover: (id: string | null) => void;
 }
@@ -88,7 +42,8 @@ function tileClass({ pulse, active, queued }: TileProps, locked: boolean): strin
 
 /** Enter and Space select the tile, as a click does. */
 function selectByKey(e: KeyboardEvent, id: string): void {
-  if (e.key === 'Enter' || e.key === ' ') {
+  // (a key on one of the tile's own buttons is that button's)
+  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
     toggleSelect(id);
   }
@@ -96,7 +51,7 @@ function selectByKey(e: KeyboardEvent, id: string): void {
 
 /** One spare part, or a stack of identical ones (count badge): big illustration, short name, tier. Pressing it starts a drag; clicking it selects it for the picker. */
 export function Tile(props: TileProps): JSX.Element {
-  const { st, queued, queuedId, active, onHover } = props;
+  const { st, queued, queuedId, waits, plan, onHover } = props;
   const it = st.rep;
   const why = it.installable ? '' : (it.reason ?? 'Nothing to fit it to right now');
   const waiting = queued > 0;
@@ -131,7 +86,7 @@ export function Tile(props: TileProps): JSX.Element {
       }}
     >
       {waiting && <TileQueue place={queued} invId={queuedId} />}
-      <TileFace st={st} why={why} active={active} />
+      <TileFace st={st} why={why} plan={plan} loose={st.items.filter((x) => !waits.has(x.id))} />
     </div>
   );
 }

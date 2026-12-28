@@ -2,6 +2,7 @@
 // (the meshes' arrays), written for a new bake and read back for `--only` and `--pack`.
 import { spawn } from 'node:child_process';
 import { createWriteStream, readFileSync, writeFileSync } from 'node:fs';
+import { constants, setPriority } from 'node:os';
 import path from 'node:path';
 
 /** @import { BakeLight, BakeScene } from './blender' */
@@ -130,6 +131,7 @@ export function writeWork(scene, { atlas, receivers, settings }) {
       height: atlas.height,
       meshes,
       groups,
+      grid: scene.points,
     }),
   );
   return groups;
@@ -195,6 +197,10 @@ export async function blender({ exe, root, work }, only) {
     work,
     ...only,
   ]);
+  // (it runs for an hour: what else the computer does comes first; at the lowest priority a busy computer gives it no turn at all, and the card stands idle)
+  if (b.pid !== undefined) {
+    setPriority(b.pid, constants.priority.PRIORITY_BELOW_NORMAL);
+  }
   let tail = '';
   /** @param {Buffer} d */
   const line = (d) => {

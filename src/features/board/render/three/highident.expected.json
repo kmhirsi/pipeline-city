@@ -585,7 +585,7 @@
     "draws": 10,
     "verts": 5672,
     "instances": 0,
-    "sum": "3352dcf5"
+    "sum": "4ac0a303"
   },
   "room/bed": {
     "meshes": 4,
@@ -713,6 +713,13 @@
     "instances": 0,
     "sum": "0f70a823"
   },
+  "room/fig set": {
+    "meshes": 9,
+    "draws": 9,
+    "verts": 41072,
+    "instances": 0,
+    "sum": "b47a47f9"
+  },
   "room/floor lamp": {
     "meshes": 3,
     "draws": 3,
@@ -726,13 +733,6 @@
     "verts": 3008,
     "instances": 16,
     "sum": "512cd238"
-  },
-  "room/floor plant": {
-    "meshes": 2,
-    "draws": 2,
-    "verts": 176,
-    "instances": 0,
-    "sum": "33956afa"
   },
   "room/keyboard": {
     "meshes": 5,
@@ -770,11 +770,11 @@
     "sum": "4dd67a51"
   },
   "room/merged": {
-    "meshes": 58,
-    "draws": 58,
-    "verts": 283878,
+    "meshes": 52,
+    "draws": 52,
+    "verts": 242982,
     "instances": 0,
-    "sum": "9f72c0e9"
+    "sum": "9522b6d4"
   },
   "room/monitor": {
     "meshes": 12,
@@ -840,11 +840,11 @@
     "sum": "096a7b2a"
   },
   "room/rack wall set": {
-    "meshes": 7,
+    "meshes": 5,
     "draws": 0,
-    "verts": 14276,
+    "verts": 13372,
     "instances": 0,
-    "sum": "f48aaa3a"
+    "sum": "266bf3f4"
   },
   "room/router": {
     "meshes": 21,
@@ -866,6 +866,13 @@
     "verts": 900,
     "instances": 0,
     "sum": "11ade38b"
+  },
+  "room/shade sheets": {
+    "meshes": 1,
+    "draws": 1,
+    "verts": 4,
+    "instances": 5,
+    "sum": "d023d216"
   },
   "room/socket": {
     "meshes": 1,

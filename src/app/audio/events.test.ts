@@ -543,7 +543,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ['economy/sim/keysDecline.ts', 'decline', 'declined job {}{}', 'declined job 5', 'job_declined'],
   ['economy/sim/keysLog.ts', 'job', 'key {} holds its result: {}', 'key 3 holds its result: 42', 'job_fulfilled'],
   ['economy/sim/shop.ts', 'purchase', 'bought {} {}', 'bought Cache for $40', 'purchase'],
-  ['economy/sim/shop.ts', 'purchase', 'bought {} {}', 'bought Second PC for $65000', 'purchase'],
+  [
+    'economy/sim/deals.ts',
+    'purchase',
+    'kind === buy ? {} went back to the shop : {} came back from the shop',
+    'DDR4 128K went back to the shop',
+    'purchase',
+  ],
   ['economy/sim/shop.ts', 'purchase', 'sold {} for ${}', 'sold Cache for $40', 'sell'],
   [
     'economy/sim/shop.ts',

@@ -63,6 +63,19 @@ interface BakeDirect {
   lead: number;
 }
 
+/**
+ * The room's light at a grid of points, for what no map holds (`lightgrid.ts`): how many points along each axis, the first one's place and the way to the next
+ * (world), and the groups in the file's order. The file: for each group each side of a point (`GRID_SIDES`), for each side the points (x first, then y, then z), a colour as three
+ * half floats each.
+ */
+export interface BakeGrid {
+  file: string;
+  size: [number, number, number];
+  from: [number, number, number];
+  step: [number, number, number];
+  groups: string[];
+}
+
 /** `manifest.json` (`tools/bake/bake.mjs`): the atlas's size, the groups, the sun frames with no light (`dark`), the receivers. */
 export interface BakeManifest {
   version: number;
@@ -75,6 +88,7 @@ export interface BakeManifest {
   dark: string[];
   meshes: BakeMesh[];
   direct?: { files: string[]; groups: BakeDirect[] };
+  grid?: BakeGrid;
   /** `meshes.bin` gzipped (a third of the size; the game unzips it as it reads it), when the bake has it: `meshes.packed`. */
   uvs?: string;
 }
@@ -88,6 +102,8 @@ export interface Bake {
   maps: Map<string, Texture>;
   uvs: Uint16Array;
   direct?: Texture[];
+  /** The grid's light, as its file holds it (`BakeGrid`). */
+  grid?: Uint16Array;
 }
 
 /** The file at `url`; throws when the server does not give it. */
@@ -268,6 +284,19 @@ async function loadManifest(base: string): Promise<BakeManifest> {
   return json;
 }
 
+/** The grid's light; null when the bake has none or its file cannot be read (what stands in the room keeps the probe's light). */
+async function loadGrid(base: string, { grid }: BakeManifest): Promise<Uint16Array | null> {
+  if (!grid) {
+    return null;
+  }
+  try {
+    const r = await fetchFile(base + grid.file);
+    return new Uint16Array(await r.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Loads the bake under `base` (a URL ending in `/`). With a `renderer` and a KTX2 file for every group, the maps come from those; a file that
  * fails to load or to transcode sends all of them to the PNGs.
@@ -275,6 +304,7 @@ async function loadManifest(base: string): Promise<BakeManifest> {
 export async function loadBake(base: string, renderer?: threeTypes.WebGLRenderer): Promise<Bake> {
   const manifest = await loadManifest(base);
   const uvs = loadUvs(base, manifest),
-    maps = loadMaps(base, manifest.groups, renderer);
-  return { manifest, uvs: await uvs, maps: new Map(await maps) };
+    maps = loadMaps(base, manifest.groups, renderer),
+    grid = await loadGrid(base, manifest);
+  return { manifest, uvs: await uvs, maps: new Map(await maps), ...(grid ? { grid } : {}) };
 }

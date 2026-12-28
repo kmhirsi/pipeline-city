@@ -1,8 +1,8 @@
 {
  "version": 1,
  "encoding": "rgbm-sqrt",
- "width": 1142,
- "height": 1400,
+ "width": 920,
+ "height": 1422,
  "texelsPerMetre": 50,
  "samples": 16384,
  "groups": [
@@ -11,7 +11,7 @@
    "kind": "lamp",
    "file": "desk.png",
    "ktx2": "desk.ktx2",
-   "scale": 3.2334671020507812,
+   "scale": 8.95239543914795,
    "lead": 223047328.25021774
   },
   {
@@ -19,7 +19,7 @@
    "kind": "lamp",
    "file": "downlight.png",
    "ktx2": "downlight.ktx2",
-   "scale": 0.14677627384662628,
+   "scale": 0.1314009428024292,
    "lead": 924849525.4452969
   },
   {
@@ -27,7 +27,7 @@
    "kind": "lamp",
    "file": "floor.png",
    "ktx2": "floor.ktx2",
-   "scale": 0.3375113904476166,
+   "scale": 0.2245822548866272,
    "lead": 31166739.54789073
   },
   {
@@ -35,7 +35,7 @@
    "kind": "lamp",
    "file": "bedside.png",
    "ktx2": "bedside.ktx2",
-   "scale": 2.8564629554748535,
+   "scale": 2.7077369689941406,
    "lead": 31166739.54789073
   },
   {
@@ -43,7 +43,7 @@
    "kind": "lamp",
    "file": "strips.png",
    "ktx2": "strips.ktx2",
-   "scale": 0.7399798035621643,
+   "scale": 0.7342490553855896,
    "lead": 18.750043845656187
   },
   {
@@ -51,7 +51,7 @@
    "kind": "lamp",
    "file": "picture.png",
    "ktx2": "picture.ktx2",
-   "scale": 0.14567823708057404,
+   "scale": 0.13746464252471924,
    "lead": 13.105280390932647
   },
   {
@@ -59,7 +59,7 @@
    "kind": "lamp",
    "file": "wall.png",
    "ktx2": "wall.ktx2",
-   "scale": 49.19453811645508,
+   "scale": 50,
    "lead": 168.468862421031
   },
   {
@@ -67,7 +67,7 @@
    "kind": "lamp",
    "file": "sconce.png",
    "ktx2": "sconce.ktx2",
-   "scale": 0.0792134553194046,
+   "scale": 0.07947563380002975,
    "lead": 286418197.70789385
   },
   {
@@ -75,7 +75,7 @@
    "kind": "lamp",
    "file": "led.png",
    "ktx2": "led.ktx2",
-   "scale": 0.033747248351573944,
+   "scale": 0.028494928032159805,
    "lead": 0.48
   },
   {
@@ -83,7 +83,7 @@
    "kind": "lamp",
    "file": "screen.png",
    "ktx2": "screen.ktx2",
-   "scale": 0.07134350389242172,
+   "scale": 0.03448393568396568,
    "lead": 0.168
   },
   {
@@ -91,21 +91,21 @@
    "kind": "sky",
    "file": "sky.png",
    "ktx2": "sky.ktx2",
-   "scale": 7.275437355041504
+   "scale": 9.16737174987793
   },
   {
    "id": "city",
    "kind": "city",
    "file": "city.png",
    "ktx2": "city.ktx2",
-   "scale": 15.486981391906738
+   "scale": 9.849367141723633
   },
   {
    "id": "sun-20",
    "kind": "sun",
    "file": "sun-20.png",
    "ktx2": "sun-20.ktx2",
-   "scale": 0.10780966281890869,
+   "scale": 0.1695118248462677,
    "hour": 20
   }
  ],
@@ -360,378 +360,351 @@
    "offset": 220986
   },
   {
-   "name": "mesh-1d1e22-900-1",
-   "hash": "900-98f19189",
-   "corners": 900,
-   "offset": 222138
-  },
-  {
-   "name": "mesh-1f6678-3240",
-   "hash": "637-e6ff8e92",
-   "corners": 3240,
-   "offset": 223038
-  },
-  {
-   "name": "mesh-1f6678-3240-1",
-   "hash": "637-19e2ea9b",
-   "corners": 3240,
-   "offset": 226278
-  },
-  {
-   "name": "mesh-2a2d32-3240",
-   "hash": "637-66626f2f",
-   "corners": 3240,
-   "offset": 229518
-  },
-  {
-   "name": "mesh-1f6678-3240-2",
-   "hash": "637-9d4fcdc9",
-   "corners": 3240,
-   "offset": 232758
-  },
-  {
-   "name": "merged-4e5360-3912",
-   "hash": "3912-0612449d",
-   "corners": 3912,
-   "offset": 235998
-  },
-  {
-   "name": "front wall-33384e-4",
-   "hash": "4-4bf42b28",
-   "corners": 6,
-   "offset": 239910
-  },
-  {
-   "name": "mesh-4e5360-900",
-   "hash": "900-a9b8410d",
-   "corners": 900,
-   "offset": 239916
-  },
-  {
-   "name": "merged-4e5360-432",
-   "hash": "432-2be9f1f5",
-   "corners": 432,
-   "offset": 240816
-  },
-  {
-   "name": "merged-b9babf-6132",
-   "hash": "6132-696b936f",
-   "corners": 6132,
-   "offset": 241248
-  },
-  {
    "name": "mesh-050608-36-1",
-   "hash": "24-d42f2985",
+   "hash": "24-81204015",
    "corners": 36,
-   "offset": 247380
+   "offset": 222138
   },
   {
    "name": "merged-1d1e22-1872",
    "hash": "1872-479515f1",
    "corners": 1872,
-   "offset": 247416
+   "offset": 222174
   },
   {
-   "name": "mesh-4e5360-900-1",
-   "hash": "900-0f7db765",
+   "name": "mesh-4e5360-900",
+   "hash": "900-9e12e755",
    "corners": 900,
-   "offset": 249288
+   "offset": 224046
   },
   {
    "name": "merged-4e5360-1872",
-   "hash": "1872-3e6ec9cd",
+   "hash": "1872-088c6d7d",
    "corners": 1872,
-   "offset": 250188
+   "offset": 224946
   },
   {
    "name": "merged-d6d1c2-432",
-   "hash": "432-5f3eda35",
+   "hash": "432-37d82ad5",
    "corners": 432,
-   "offset": 252060
+   "offset": 226818
   },
   {
    "name": "merged-33384e-180",
    "hash": "180-7f2df415",
    "corners": 180,
-   "offset": 252492
+   "offset": 227250
   },
   {
    "name": "merged-33384e-78",
    "hash": "78-2cd5c3a9",
    "corners": 78,
-   "offset": 252672
+   "offset": 227430
   },
   {
    "name": "merged-4e5360-4500",
    "hash": "4500-641edbe5",
    "corners": 4500,
-   "offset": 252750
+   "offset": 227508
   },
   {
    "name": "merged-ffffff-map-5832",
    "hash": "5832-2e2e2015",
    "corners": 5832,
-   "offset": 257250
+   "offset": 232008
   },
   {
    "name": "merged-ffffff-map-12384",
    "hash": "12384-3e5fd845",
    "corners": 12384,
-   "offset": 263082
+   "offset": 237840
   },
   {
    "name": "merged-ffffff-map-12384-1",
    "hash": "12384-606906cc",
    "corners": 12384,
-   "offset": 275466
+   "offset": 250224
   },
   {
    "name": "merged-ffffff-map-5832-1",
    "hash": "5832-ba4b6dfd",
    "corners": 5832,
-   "offset": 287850
+   "offset": 262608
   },
   {
    "name": "merged-ffffff-map-2700",
    "hash": "2700-8f7d0425",
    "corners": 2700,
-   "offset": 293682
+   "offset": 268440
   },
   {
    "name": "merged-1d1e22-map-29160",
    "hash": "29160-e9bde34d",
    "corners": 29160,
-   "offset": 296382
+   "offset": 271140
   },
   {
    "name": "merged-1d1e22-1836",
    "hash": "1836-0268ce0d",
    "corners": 1836,
-   "offset": 325542
+   "offset": 300300
   },
   {
    "name": "merged-ffffff-map-9072",
    "hash": "9072-c5ea4df1",
    "corners": 9072,
-   "offset": 327378
+   "offset": 302136
   },
   {
    "name": "merged-ffffff-map-18432",
    "hash": "18432-d195a8f7",
    "corners": 18432,
-   "offset": 336450
+   "offset": 311208
   },
   {
    "name": "ceiling-4e5360-36",
    "hash": "24-0c342ae9",
    "corners": 36,
-   "offset": 354882
+   "offset": 329640
   },
   {
    "name": "merged-131518-2700",
    "hash": "2700-92dded75",
    "corners": 2700,
-   "offset": 354918
+   "offset": 329676
   },
   {
    "name": "bench slab-4e5360-900",
    "hash": "900-a7e0634d",
    "corners": 900,
-   "offset": 357618
+   "offset": 332376
   },
   {
    "name": "bench plinth-4e5360-900",
    "hash": "900-f2a180d5",
    "corners": 900,
-   "offset": 358518
+   "offset": 333276
   },
   {
    "name": "mesh-e6e2d8-36",
    "hash": "24-02f76335",
    "corners": 36,
-   "offset": 359418
+   "offset": 334176
   },
   {
-   "name": "mesh-1d1e22-900-2",
+   "name": "mesh-1d1e22-900-1",
    "hash": "900-622d167d",
    "corners": 900,
-   "offset": 359454
+   "offset": 334212
   },
   {
    "name": "mesh-131518-9060",
    "hash": "1685-1cd5eafd",
    "corners": 9060,
-   "offset": 360354
+   "offset": 335112
   },
   {
    "name": "merged-1d1e22-8676",
    "hash": "8676-9dbe4015",
    "corners": 8676,
-   "offset": 369414
+   "offset": 344172
   },
   {
    "name": "merged-4e5360-2700",
    "hash": "2700-e61045e7",
    "corners": 2700,
-   "offset": 378090
+   "offset": 352848
   },
   {
    "name": "merged-1d1e22-15900",
    "hash": "15900-db8c61da",
    "corners": 15900,
-   "offset": 380790
+   "offset": 355548
   },
   {
    "name": "merged-b9babf-2040",
    "hash": "2040-bdcda207",
    "corners": 2040,
-   "offset": 396690
+   "offset": 371448
   },
   {
    "name": "merged-131518-4896",
    "hash": "4896-62ca110b",
    "corners": 4896,
-   "offset": 398730
+   "offset": 373488
   },
   {
    "name": "mesh-050608-36-2",
    "hash": "24-332b3c09",
    "corners": 36,
-   "offset": 403626
+   "offset": 378384
   },
   {
    "name": "mesh-e6e2d8-36-1",
    "hash": "24-de7e34b9",
    "corners": 36,
-   "offset": 403662
+   "offset": 378420
   },
   {
    "name": "mesh-2a2d32-900-3",
    "hash": "900-bdec7215",
    "corners": 900,
-   "offset": 403698
+   "offset": 378456
   },
   {
    "name": "mesh-050608-900",
    "hash": "900-5749dd8d",
    "corners": 900,
-   "offset": 404598
+   "offset": 379356
   },
   {
    "name": "merged-1d1e22-6300",
    "hash": "6300-0f89461d",
    "corners": 6300,
-   "offset": 405498
+   "offset": 380256
   },
   {
-   "name": "mesh-1d1e22-900-3",
+   "name": "mesh-1d1e22-900-2",
    "hash": "900-5dd74705",
    "corners": 900,
-   "offset": 411798
+   "offset": 386556
   },
   {
    "name": "mesh-2a2d32-900-4",
    "hash": "900-a6814a15",
    "corners": 900,
-   "offset": 412698
+   "offset": 387456
   },
   {
    "name": "merged-2a2d32-72",
    "hash": "72-99845755",
    "corners": 72,
-   "offset": 413598
+   "offset": 388356
   },
   {
    "name": "merged-1d1e22-2352-1",
    "hash": "2352-67c7d195",
    "corners": 2352,
-   "offset": 413670
+   "offset": 388428
   },
   {
    "name": "mesh-131518-36",
    "hash": "24-bcce1569",
    "corners": 36,
-   "offset": 416022
+   "offset": 390780
   },
   {
    "name": "mesh-2a2d32-900-5",
    "hash": "900-b3d60795",
    "corners": 900,
-   "offset": 416058
+   "offset": 390816
   },
   {
-   "name": "mesh-1d1e22-900-4",
+   "name": "mesh-1d1e22-900-3",
    "hash": "900-993eb99d",
    "corners": 900,
-   "offset": 416958
+   "offset": 391716
   },
   {
    "name": "merged-4e5360-2700-1",
    "hash": "2700-2da44b8d",
    "corners": 2700,
-   "offset": 417858
+   "offset": 392616
   },
   {
    "name": "merged-1d1e22-3840",
    "hash": "3840-76db8695",
    "corners": 3840,
-   "offset": 420558
+   "offset": 395316
   },
   {
    "name": "mesh-e6e2d8-900-1",
    "hash": "900-fba89abd",
    "corners": 900,
-   "offset": 424398
+   "offset": 399156
   },
   {
    "name": "mesh-2a2d32-900-6",
    "hash": "900-15fd43fd",
    "corners": 900,
-   "offset": 425298
+   "offset": 400056
   },
   {
-   "name": "mesh-131518-900-17",
+   "name": "mesh-131518-900-11",
    "hash": "900-79ba1df5",
    "corners": 900,
-   "offset": 426198
+   "offset": 400956
   },
   {
-   "name": "mesh-131518-900-18",
+   "name": "mesh-131518-900-12",
    "hash": "900-bafb2abd",
    "corners": 900,
-   "offset": 427098
+   "offset": 401856
   },
   {
    "name": "mesh-1d1e22-240",
    "hash": "124-8939e20d",
    "corners": 240,
-   "offset": 427998
+   "offset": 402756
   },
   {
    "name": "mesh-1d1e22-240-1",
    "hash": "124-af1d12cd",
    "corners": 240,
-   "offset": 428238
+   "offset": 402996
   },
   {
    "name": "merged-1d1e22-1872-1",
    "hash": "1872-d6a08fe9",
    "corners": 1872,
-   "offset": 428478
+   "offset": 403236
   },
   {
    "name": "merged-1d1e22-8100",
    "hash": "8100-009ae6b5",
    "corners": 8100,
-   "offset": 430350
+   "offset": 405108
   },
   {
    "name": "merged-2a2d32-1800",
    "hash": "1800-f26e1c55",
    "corners": 1800,
-   "offset": 438450
+   "offset": 413208
   }
  ],
+ "grid": {
+  "file": "grid.bin",
+  "size": [
+   7,
+   4,
+   5
+  ],
+  "from": [
+   -47220,
+   -15500,
+   5000
+  ],
+  "step": [
+   15536.666666666666,
+   12500,
+   15250
+  ],
+  "groups": [
+   "desk",
+   "downlight",
+   "floor",
+   "bedside",
+   "strips",
+   "picture",
+   "wall",
+   "sconce",
+   "led",
+   "screen",
+   "sky",
+   "city",
+   "sun-20"
+  ]
+ },
  "uvs": "meshes.packed",
  "direct": {
   "files": [
@@ -744,11 +717,11 @@
     "id": "desk",
     "map": 0,
     "channel": 0,
-    "scale": 32.27037811279297,
+    "scale": 32.090057373046875,
     "colour": [
-     0.9997036820204086,
-     0.659723285634278,
-     0.3037784806228364
+     0.9999863162950747,
+     0.6621051374338189,
+     0.3032917596744253
     ],
     "lead": 223047328.25021774
    },
@@ -756,11 +729,11 @@
     "id": "floor",
     "map": 0,
     "channel": 1,
-    "scale": 3.5110483169555664,
+    "scale": 3.036381959915161,
     "colour": [
-     0.9999987084662468,
-     0.5716394571187843,
-     0.1971299867298768
+     0.9999776688529872,
+     0.5725979496083659,
+     0.19701422767212054
     ],
     "lead": 31166739.54789073
    },
@@ -768,11 +741,11 @@
     "id": "bedside",
     "map": 0,
     "channel": 2,
-    "scale": 3.406390428543091,
+    "scale": 2.8911163806915283,
     "colour": [
-     0.9999984905906053,
-     0.5702264638689946,
-     0.19720019279126727
+     0.9999986223951284,
+     0.5706055389683033,
+     0.19678093000107727
     ],
     "lead": 31166739.54789073
    },
@@ -780,11 +753,11 @@
     "id": "strips",
     "map": 1,
     "channel": 0,
-    "scale": 3.968358039855957,
+    "scale": 4.221517562866211,
     "colour": [
-     0.999999657864896,
-     0.5733340330116375,
-     0.1980149979312026
+     0.9999996558240639,
+     0.5733367627803153,
+     0.1979740225862888
     ],
     "lead": 18.750043845656187
    },
@@ -792,11 +765,11 @@
     "id": "picture",
     "map": 1,
     "channel": 1,
-    "scale": 1.0449292659759521,
+    "scale": 1.165606141090393,
     "colour": [
-     0.999999103210256,
-     0.6605124158916654,
-     0.3047926264489982
+     0.9999991088474982,
+     0.6604482947112151,
+     0.3050056853624227
     ],
     "lead": 13.105280390932647
    },
@@ -804,11 +777,11 @@
     "id": "sconce",
     "map": 1,
     "channel": 2,
-    "scale": 5.347278594970703,
+    "scale": 5.209612846374512,
     "colour": [
-     0.9999899426766692,
-     0.5727223833582161,
-     0.19781703120545197
+     0.9999908178191454,
+     0.5730868540184693,
+     0.19772422195478
     ],
     "lead": 286418197.70789385
    },
@@ -816,11 +789,11 @@
     "id": "led",
     "map": 2,
     "channel": 0,
-    "scale": 1.2068630456924438,
+    "scale": 1.2701634168624878,
     "colour": [
-     0.3461219159559906,
-     0.8775600404729875,
-     0.9999731515714102
+     0.3463364081943561,
+     0.87786611703704,
+     0.9999638298299275
     ],
     "lead": 0.48
    },
@@ -828,11 +801,11 @@
     "id": "screen",
     "map": 2,
     "channel": 1,
-    "scale": 0.2573417127132416,
+    "scale": 0.2581880986690521,
     "colour": [
-     0.383272876383187,
-     0.6702021196637191,
-     0.9999968058159137
+     0.38258713028310176,
+     0.6734798420146215,
+     0.9999970265109471
     ],
     "lead": 0.168
    }

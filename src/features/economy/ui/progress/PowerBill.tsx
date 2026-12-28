@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import type { Snapshot } from '@/worker/game/game';
 import { fmtNum, fmtTicks } from '@/core/ui/logic';
+import { Fold } from '@/core/ui/panels/StatsFold';
 
 // The power bill (docs/GAME.md "The power bill"): the rate and the figures behind it. The Machine drawer shows it on its Power tab
 // (`billOpen`); the Stats tab of the HUD has the short read-out that opens it (`HudChips.tsx`). Styles are in ui.css (the power bill section).
@@ -32,6 +33,25 @@ export function BillDetails({ s }: { s: Snapshot }): JSX.Element {
   return (
     <section id="bill-pop" class="bill-pop" aria-label="Power bill">
       <h3>Power bill</h3>
+      <p class="bill-next">
+        {b.nextTick === null ? (
+          'The first bill comes some time after the first start.'
+        ) : (
+          <>
+            <b>${b.accruedCost}</b> so far. The next bill comes in <b>{fmtTicks(b.nextTick - s.baseTick)}</b>.
+          </>
+        )}
+      </p>
+      {(b.cut || b.unpaid > 0) && <div class="bill-msg">{billMessage(b, s.baseTick)}</div>}
+      <BillFigures b={b} s={s} />
+    </section>
+  );
+}
+
+/** What the bill is made of, folded. */
+function BillFigures({ b, s }: { b: Bill; s: Snapshot }): JSX.Element {
+  return (
+    <Fold title="The figures" note={`$${fmtNum(b.ratePerWh, 2)} per Wh`}>
       <dl>
         <dt>Rate</dt>
         <dd>${fmtNum(b.ratePerWh, 2)} per Wh</dd>
@@ -41,8 +61,6 @@ export function BillDetails({ s }: { s: Snapshot }): JSX.Element {
         <dd>
           {fmtNum(b.accruedWh, 1)} Wh = ${b.accruedCost}
         </dd>
-        <dt>Next bill</dt>
-        <dd>{b.nextTick === null ? 'after the first power-on' : `in ${fmtTicks(b.nextTick - s.baseTick)}`}</dd>
         <dt>Bills come every</dt>
         <dd>{fmtTicks(b.periodTicks)}</dd>
         <dt>Last bill</dt>
@@ -56,7 +74,7 @@ export function BillDetails({ s }: { s: Snapshot }): JSX.Element {
           </>
         )}
       </dl>
-      <div class="bill-msg">{billMessage(b, s.baseTick)}</div>
-    </section>
+      {!b.cut && b.unpaid <= 0 && <div class="bill-msg">{billMessage(b, s.baseTick)}</div>}
+    </Fold>
   );
 }

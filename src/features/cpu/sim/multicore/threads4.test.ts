@@ -245,6 +245,19 @@ describe('threaded programs on the multicore OS 4', { timeout: 120_000 }, () => 
     expect(framesInUse(r.dv)).toBe(0);
   });
 
+  it.each([
+    ['cpu3t', [0, 1]], // a second thread runs only while the first one waits for memory: it leaves programs to the first
+    ['cpu5h', [0, 1, 2, 3]], // both threads are in the pipeline at once
+  ])('gives plain jobs on %s to the cores %j', (cpu, cores) => {
+    const r = run(
+      cpu,
+      [11, 12, 13, 14, 15, 16].map((seed) => ['cli.sort', seed]),
+      10,
+    );
+    expect(r.texts).toStrictEqual(r.expected);
+    expect([...ran].toSorted((a, b) => a - b)).toStrictEqual(cores);
+  });
+
   it('time-shares more threads than cores', () => {
     const r = run('cpu2d', [
       ['test.par4', 16],

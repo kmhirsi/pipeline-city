@@ -40,10 +40,12 @@ function Meter({ f }: { f: Forecast }): JSX.Element | null {
           <i class="in" />
           <b>{fmt.rate(f.served)}</b> done
         </span>
-        <span>
-          <i class="over" />
-          <b>{fmt.rate(f.adds - f.served)}</b> not done
-        </span>
+        {f.adds - f.served >= 0.005 && (
+          <span>
+            <i class="over" />
+            <b>{fmt.rate(f.adds - f.served)}</b> not done
+          </span>
+        )}
         <span>
           <i class="lim" />
           PC has time for <b>{fmt.rate(f.room)}</b>
@@ -85,7 +87,10 @@ export function Result({
   return (
     <section class="lap-res" aria-label="What it should bring">
       <h3>
-        What {CLIENT_TYPES[t.id].name} for {CAMPAIGN.lengths[pick.length]} min should bring
+        What this campaign should bring{' '}
+        <small>
+          {CLIENT_TYPES[t.id].name}, {CAMPAIGN.lengths[pick.length]} min
+        </small>
       </h3>
       <div class="lap-figs">
         <Figure value={fmt.moreRate(f.adds)} label="requests a minute" />

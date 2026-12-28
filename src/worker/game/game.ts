@@ -79,6 +79,7 @@ import { TRACE_CYCLES } from '../../features/cpu/sim/pipesnap';
 import * as sandbox from '../../features/sandbox/sim/sandbox';
 import * as saveFormat from './save';
 import * as rackGame from './site/rackGame';
+import * as deals from '../../features/economy/sim/deals';
 import * as shop from '../../features/economy/sim/shop';
 import * as snapshot from './snapshot';
 import * as summary from './summary';
@@ -99,6 +100,7 @@ type Features = typeof parts &
   typeof partsInventory &
   typeof partsPlace &
   typeof shop &
+  typeof deals &
   typeof sandbox &
   typeof machine &
   typeof machineBoot &
@@ -363,6 +365,7 @@ Object.assign(
   partsInventory,
   partsPlace,
   shop,
+  deals,
   sandbox,
   machine,
   machineBoot,

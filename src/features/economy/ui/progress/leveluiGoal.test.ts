@@ -32,7 +32,10 @@ const rackOffer = (id: string): Snapshot['purchases'][number] => ({
 /** The goal of a player with two strong PCs and $20,000; `next` is null at the last level. */
 function goalAt(next: number | null, purchases: Snapshot['purchases'], full = {}): LevelGoal | null | undefined {
   const s = snap({ level: { ...snap().level, level: 16, next }, purchases, money: 20_000 });
-  const power = { ...s.site.power, full: { meanW: 1860.7, goalW: 3000, at: null, ...full } };
+  const power = {
+    ...s.site.power,
+    full: { meanW: 1860.7, goalW: 3000, minutes: 0, goalMinutes: 5, at: null, ...full },
+  };
   const at = { ...s, site: { ...s.site, power } };
   return next === null ? levelBar(at).goal : projectOf(at, [machineAccount(), machineAccount({ id: 2 })]);
 }
@@ -66,16 +69,16 @@ describe('the next goal', () => {
       id: 'pc2',
       name: 'Second PC',
       kind: 'pc',
-      price: 65_000,
+      price: 50_000,
       affordable: false,
     };
     const goalWith = (purchases: Snapshot['purchases'], money: number) =>
       projectOf(snap({ level, purchases, money }), []);
     expect(goalWith([offer], 12_300)).toStrictEqual({
       need: 'Save for a second PC',
-      gain: '$12,300 of $65,000',
+      gain: '$12,300 of $50,000',
       at: 'pc2',
-      price: 65_000,
+      price: 50_000,
       ready: false,
     });
     expect(goalWith([{ ...offer, affordable: true }], 70_000)?.need).toBe('You can buy a second PC');
@@ -90,7 +93,11 @@ describe('the next goal', () => {
     expect(goalAt(1700, [rackOffer('rack1')])).toMatchObject(half);
     expect(goalAt(1700, [rackOffer('rack2')])).toBeNull();
     expect(goalAt(null, [rackOffer('rack2')])?.need).toBe('Save for the full rack');
-    expect(goalAt(null, [])).toStrictEqual({ need: 'Fill the room with servers', gain: '1,860 W of 3,000 W' });
+    expect(goalAt(null, [])).toStrictEqual({ need: 'Fill the room', gain: '1,860 W of 3,000 W' });
+    expect(goalAt(null, [], { meanW: 3010, minutes: 2 })).toStrictEqual({
+      need: 'Earn a steady profit',
+      gain: '2 of 5 minutes',
+    });
     expect(goalAt(null, [], { at: 9 })?.need).toBe('The room is full');
   });
 

@@ -2,6 +2,7 @@
 // A drawer, the shelf and a centre window all use it, so every panel opens, reads and closes the same way.
 import type { ComponentChildren, JSX } from 'preact';
 import { Icon } from './Icons';
+import { focusPanel } from './panelFocus';
 
 type IconId = Parameters<typeof Icon>[0]['name'];
 
@@ -20,7 +21,7 @@ interface HeadProps {
 /** The head of a panel. Esc closes the panel too: the cap on the close button says so. */
 export function PanelHead({ icon, title, sub, closeLabel, onClose, children }: HeadProps): JSX.Element {
   return (
-    <header class="k-head">
+    <header ref={focusPanel} class="k-head">
       <span class="k-head-ico" aria-hidden="true">
         <Icon name={icon} size={20} />
       </span>

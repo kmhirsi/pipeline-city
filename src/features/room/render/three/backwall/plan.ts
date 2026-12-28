@@ -13,7 +13,7 @@ export const RACK_REACH = 14_490;
 /** A world x on this wall, for a thing `w` wide: its west side as the wall's own x (the wall looks the other way, so its x runs west). */
 export const along = (x: number, w = 0): number => -x - w;
 
-/** The rubber mat under the rack: as wide as the low cabinet that stands there first, so the floor does not keep the shade of what is gone. */
+/** The rubber mat under the rack, wide enough for its duct and its strips. */
 export const MAT = { x: -300, w: 23_600, z0: FRONT_Z - 25_400, h: 90 } as const;
 /** The low cabinet that stands there before the rack: its body, its legs' height. */
 export const CABINET = { x: 1000, w: 21_000, z: 7200, h: 7600, legs: 1300 } as const;
@@ -26,8 +26,8 @@ export const PICTURE = { x: 5000, y: -19_100, w: 13_000, h: 17_000 } as const;
  */
 export const RACK_LAMP = { x: 4000, z: 24_000, r: 1600, aim: { x: 9500, y: 0, z: 56_000 }, cone: 0.72 } as const;
 
-/** The breaker panel: at eye height by the door, clear of the door's swing. */
-export const BREAKERS = { x: -29_600, y: -15_600, w: 6800, h: 9200, d: 420 } as const;
+/** The breaker panel: at eye height by the door, clear of the door's swing and of the first place for a rack or a shelf (docs/ROOM_PLACES.md). */
+export const BREAKERS = { x: -35_000, y: -15_600, w: 6800, h: 9200, d: 420 } as const;
 /** The rack's own outlet, on the plain wall beside it (its middle), and the conduit's height along the wall. */
 export const OUTLET = { x: 2600, y: FLOOR_Y - 9000 } as const;
 export const CONDUIT = { y: FLOOR_Y - 2100, r: 190, z: 260 } as const;

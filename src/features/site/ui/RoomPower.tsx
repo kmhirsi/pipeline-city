@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the window joins its cards, each in its own module */
 // Room power: the breaker panel of the room as a window. The circuits with what is on them, the air, and the bill in one line (SITE.md "The panel").
 // It opens from the Machine drawer's Power tab, from the read-out in the top bar when there is trouble, and from the breaker panel in the room.
 import type { JSX } from 'preact';
@@ -9,6 +10,7 @@ import { AirCard } from './AirCard';
 import { BatteryCard } from './BatteryCard';
 import { BillLine } from './BillLine';
 import { CircuitCard } from './CircuitCard';
+import { GoalCard } from './GoalCard';
 import { fmtWatts } from './roomWords';
 // oxlint-disable-next-line import/no-unassigned-import -- the notices of the room run from the start of the game
 import './roomAlerts';
@@ -49,6 +51,7 @@ function Page({ site }: { site: Site }): JSX.Element {
         ))}
       </div>
       <div class="rp-col">
+        <GoalCard power={site.power} />
         <AirCard climate={site.climate} wall={circuits.some((c) => c.id === 'rack' && c.owned)} />
         {circuits
           .filter((c) => !c.owned)
@@ -82,6 +85,7 @@ export function RoomPower(): JSX.Element | null {
       }}
     >
       <div
+        tabIndex={-1}
         class="card room-power k-win k-plate lit"
         data-cue="ui_panel_open"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box and open state

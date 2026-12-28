@@ -6,10 +6,12 @@ It reads the room that `bake.mjs` wrote (`scene.json`, `scene.bin`), bakes each 
 (the window's sky and city: all their light) into one float lightmap with Cycles (the receivers share one atlas),
 denoises it, and writes `<group>.f32` (RGB float32, rows from the bottom) back into the work dir.
 
-The room has two states (`BakeMesh.state`): without the server racks, and with both of them. Each group bakes in the
-first one (the meshes of both states, and those that go with a rack), then in the second one only what comes with the
-racks, with the racks in the way of the light. The two share the atlas: the game shows and hides meshes, no more.
-`--racks` bakes the second state alone and leaves the first one's light in `<group>.f32` as it is.
+The room bakes empty: a pass for all that never leaves. The decor that makes way for a machine (`BakeMesh.state`: the
+name of its set) bakes in a pass of its own for each set, in that empty room, so it leaves no shade on it. The passes
+share the atlas: the game shows and hides meshes, no more.
+
+What can stand anywhere has no map. For it each lamp group also bakes at a grid of points (`grid`), on six small faces
+at each, into `<group>.grid.f32`; `grid.valid` says which points are in the open air.
 
 The light reaches the lightmaps in the game's units: the irradiance its shader adds (a lamp's: what its real-time
 light would give once it bounced; the sky's and the city's: for a radiance of 1 in their half of the sky; the sun's:
@@ -35,11 +37,14 @@ import bpy
 import numpy as np
 import numpy.typing as npt
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
 WORK, ONLY, PREVIEW = ARGS[0], {a for a in ARGS[1:] if not a.startswith("--")}, "--preview" in ARGS
 SOFT = 0.15  # metres: the half-size of a ceiling lamp that no live light stands for; its shadows have no hard edge
-RACKS = "--racks" in ARGS  # only the second state: the first one's texels keep the light in the work dir
+# the sides of a grid point's faces, in the file's order: the game's +x, -x, +y, -y, +z, -z (Blender's z is up)
+SIDES = ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, -1, 0), (0, 1, 0))
+FACE = 3  # texels a side of such a face
 with Path(WORK, "scene.json").open(encoding="utf-8") as f:
     CFG: dict[str, Any] = json.load(f)
 BLOB = Path(WORK, "scene.bin").read_bytes()
@@ -482,30 +487,89 @@ def one_object(name: str, meshes: list[dict[str, Any]], image: Any) -> Any:
 
 
 def build_passes(width: int, height: int, t0: float) -> list[Pass]:
-    """Build the passes from the scene blob: the room without the racks, then with them (when it has any)."""
+    """Build the passes from the scene blob: the empty room, then each set of the decor in it."""
     meshes = CFG["meshes"]
-    states = {k: [m for m in meshes if m.get("state") == k] for k in (None, "none", "racks")}
-    lit = {k: [m for m in v if m["receiver"]] for k, v in states.items()}
-    dark = {k: [m for m in v if not m["receiver"]] for k, v in states.items()}
-    first, second = float_image("lm", width, height), float_image("lm-racks", width, height)
+    room = [m for m in meshes if m.get("state") is None]
     passes: list[Pass] = []
-    if not RACKS:
-        lit_room, dark_room = lit[None] + lit["none"], dark[None] + dark["none"]
-        passes.append(
-            Pass("room", first, one_object("receivers", lit_room, first), one_object("blockers", dark_room, None))
-        )
-    if lit["racks"]:
+    for name in ("room", *sorted({m["state"] for m in meshes if m.get("state") is not None})):
+        own = room if name == "room" else [m for m in meshes if m.get("state") == name]
+        image = float_image(f"lm-{name}", width, height)
+        dark = [m for m in own if not m["receiver"]] + ([] if name == "room" else room)
         passes.append(
             Pass(
-                "racks",
-                second,
-                one_object("racks-receivers", lit["racks"], second),
-                one_object("racks-blockers", states[None] + dark["racks"], None),
+                name,
+                image,
+                one_object(f"{name}-receivers", [m for m in own if m["receiver"]], image),
+                one_object(f"{name}-blockers", dark, None),
             )
         )
-    n_recv = sum(len(v) for v in lit.values())
+    n_recv = sum(1 for m in meshes if m["receiver"])
     log(f"{len(meshes)} meshes ({n_recv} receivers), {len(passes)} passes, built in {time.time() - t0:.0f} s")
     return passes
+
+
+@final
+class Grid:
+    """The grid of points: a small face to each side at each of them, all in one object with an image of its own."""
+
+    def __init__(self, room: Pass) -> None:
+        """Build the faces and find the points that lie in the open air of `room`."""
+        points = np.array(CFG["grid"], np.float32)
+        n = len(points)
+        self.room = room
+        self.image = float_image("grid", FACE * n, FACE * len(SIDES))
+        pos, nrm, uv = [], [], []
+        square = np.array([(-1, -1), (1, -1), (1, 1), (-1, -1), (1, 1), (-1, 1)], np.float32)
+        for k, side in enumerate(SIDES):
+            out = np.array(side, np.float32)
+            x = np.roll(out, 1)
+            y = np.cross(out, x)
+            corners = 0.01 * (square[:, :1] * x + square[:, 1:] * y) + 0.011 * out
+            pos.append((points[:, None, :] + corners[None]).reshape(-1, 3))
+            nrm.append(np.tile(out, (6 * n, 1)))
+            cell = (square + 1) / 2 + np.stack((np.arange(n), np.full(n, k)), axis=1)[:, None, :]
+            uv.append(cell.reshape(-1, 2) / np.array((n, len(SIDES))))
+        part = {
+            "pos": np.concatenate(pos).astype(np.float32).ravel(),
+            "nrm": np.concatenate(nrm).astype(np.float32).ravel(),
+            "idx": np.arange(6 * n * len(SIDES), dtype=np.uint32),
+            "mat": 0,
+            "uv": np.concatenate(uv).astype(np.float32).ravel(),
+            "chart": np.zeros(6 * n * len(SIDES), np.uint32),
+        }
+        self.faces = joined("grid", [part], [material("grid", (1, 1, 1), 0.5, 0.0, self.image)])
+        self.show(on=False)
+        deps = bpy.context.evaluated_depsgraph_get()
+        self.trees = [BVHTree.FromObject(o, deps) for o in (room.receivers, room.blockers)]
+        in_air = np.array([self.is_open(Vector(p)) for p in points.tolist()], np.uint8)
+        in_air.tofile(str(Path(WORK) / "grid.valid"))
+        log(f"grid: {n} points, {int(in_air.sum())} in the open air")
+
+    def show(self, *, on: bool) -> None:
+        """Show the faces, or hide them."""
+        self.faces.hide_render = not on
+        self.faces.hide_set(not on)
+
+    def is_open(self, at: Any) -> bool:
+        """Tell if `at` is outside every solid thing: from inside one, most ways meet the back of its surface."""
+        backs = 0
+        ways = [Vector((x, y, z)) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if (x, y, z) != (0, 0, 0)]
+        for way in ways:
+            hits = [h for h in (t.ray_cast(at, way.normalized()) for t in self.trees) if h[0] is not None]
+            if hits:
+                first = min(hits, key=lambda h: h[3])
+                backs += first[1].dot(way) > 0
+        return backs * 3 < len(ways)
+
+    def bake(self, passes: list[Pass], g: dict[str, Any]) -> None:
+        """Bake the light of group `g` on the faces, in the empty room. What stands there works out the lamps itself."""
+        for q in passes:
+            q.show(on=q is self.room)
+        self.show(on=True)
+        bake([self.faces], group_passes({**g, "whole": False}))
+        self.show(on=False)
+        px = pixels(self.image)[..., :3].reshape(len(SIDES), FACE, -1, FACE, 3).mean(axis=(1, 3))
+        px.astype("<f4").tofile(str(Path(WORK) / f"{g['id']}.grid.f32"))
 
 
 def bake_passes(passes: list[Pass], covers: list[npt.NDArray[np.bool_]], what: set[str]) -> npt.NDArray[np.float32]:
@@ -627,6 +691,7 @@ def main() -> None:
     log("devices", devices, "samples", CFG["samples"])
     width, height = CFG["width"], CFG["height"]
     passes = build_passes(width, height, t0)
+    grid = Grid(passes[0])
     albedo, normal, covers = guides(passes, width, height)
     atlas = float_image("atlas", width, height)
     dn, ins = denoiser(width, height)
@@ -641,15 +706,9 @@ def main() -> None:
         raw = bake_passes(passes, covers, group_passes(g))
         atlas.pixels.foreach_set(raw.ravel())
         out = denoise(dn, ins, atlas) if CFG["denoise"] else raw
-        path = Path(WORK) / f"{g['id']}.f32"
-        light_map = out[..., :3].astype("<f4")
-        if RACKS:  # (the atlas may have grown at its top: rows count from the bottom)
-            kept = np.fromfile(path, "<f4").reshape(-1, width, 3)[:height]
-            grown = np.zeros_like(light_map)
-            grown[: len(kept)] = kept
-            grown[covers[0]] = light_map[covers[0]]
-            light_map = grown
-        light_map.tofile(str(path))
+        out[..., :3].astype("<f4").tofile(str(Path(WORK) / f"{g['id']}.f32"))
+        if g["kind"] != "direct":
+            grid.bake(passes, g)
         if PREVIEW:
             show = bpy.data.images.get("show") or float_image("show", width, height)
             show.pixels.foreach_set(out.ravel())

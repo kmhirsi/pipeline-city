@@ -1,0 +1,35 @@
+// The press that fits a part of Parts, the same in the shop, in Parts and on a part's card.
+// oxlint-disable-next-line import/no-unassigned-import -- the styles of the buy box, the counts, the news and the tiles' buttons
+import './own.css';
+import type { JSX } from 'preact';
+import { fitParts } from '@/app/store';
+import { fitWord } from './own';
+import type * as own from './own';
+import { keepFromTile } from './keepFromTile';
+
+/** What the press does, for the button's hover text. */
+function fitTitle({ parts, out }: own.FitPlan): string {
+  if (out !== null) {
+    return `It takes the place of ${out}, which goes to Parts`;
+  }
+  return parts.length === 1 ? 'It goes in its free place' : `They go in ${parts.length} free places`;
+}
+
+/** `kind`: the classes of the button; a part that is no better than the one it replaces is a quiet button. */
+export function FitButton({ plan, kind }: { plan: own.FitPlan; kind: string }): JSX.Element {
+  return (
+    <button
+      type="button"
+      class={`${kind} ${plan.isDown ? '' : 'primary'}`}
+      data-cue="ui_confirm"
+      title={fitTitle(plan)}
+      onPointerDown={keepFromTile}
+      onClick={(e) => {
+        keepFromTile(e);
+        fitParts(plan.parts);
+      }}
+    >
+      {fitWord(plan)}
+    </button>
+  );
+}

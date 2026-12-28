@@ -1,0 +1,329 @@
+/* What the player has of a part, how many he buys, and the press that fits or sells them: the shop, Parts and a part's card (docs/UI.md). */
+/* stylelint-disable no-descending-specificity -- each block of rules stands on its own part of the shop or the shelf */
+.buybox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.8rem 0.9rem 0.9rem;
+  background: var(--k-cell);
+  box-shadow: inset 0 0 0 1px var(--k-line);
+}
+
+.buybox p {
+  margin: 0;
+}
+
+.bb-own {
+  font: 600 0.93rem/1.2 var(--f-sans);
+  color: var(--k-ink);
+}
+
+.bb-many {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.bb-many .bb-n {
+  display: grid;
+  place-items: center;
+  min-width: 2.2rem;
+  font: 600 1rem/1 var(--f-mono);
+  color: var(--k-ink);
+}
+
+.bb-many .k-seg > button {
+  font: 500 0.86rem/1 var(--f-sans);
+}
+
+.bb-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.8rem;
+  font: 400 0.86rem/1.2 var(--f-sans);
+}
+
+.bb-short {
+  color: var(--warn);
+}
+
+.bb-why {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: 400 0.86rem/1.35 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.bb-why > svg {
+  flex: none;
+}
+
+/* The foot of a tile: what he has of it on the first line, the presses under it. Too dear is the price in ink and what is missing; a level lock is grey with its lock. */
+.rung .rfoot {
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  margin-top: 0.15rem;
+}
+
+.rung .rfoot .need {
+  gap: 0.3rem;
+  font: 600 0.76rem/1.2 var(--f-sans);
+}
+
+.rung .rfoot button.buy {
+  justify-content: center;
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0 0.4rem;
+  text-align: center;
+  font: 650 0.8rem/1 var(--f-sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* (the press that fits it is the next step: another copy is a quiet offer beside it) */
+.shop .rung button.primary + button.buy.more:not(:hover) {
+  background: var(--veil);
+  color: var(--ink);
+}
+
+.rung .rfoot .need.dear {
+  flex-direction: column;
+  gap: 0.2rem;
+  font-weight: 500;
+  color: var(--warn);
+}
+
+.need.dear b {
+  font: 650 0.86rem/1 var(--f-sans);
+  color: var(--k-ink);
+}
+
+.rung .rfoot button.lockbadge {
+  min-height: 1.75rem;
+  padding: 0 0.7rem;
+  font: 600 0.76rem/1 var(--f-sans);
+}
+
+/* What was just bought, sold or taken out, in the head of the shop and of Parts. */
+.own-news {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
+  font: 500 0.88rem/1.2 var(--f-sans);
+  color: var(--k-ink);
+}
+
+.own-news > svg {
+  flex: none;
+  color: var(--ok);
+}
+
+/* (a part that fits nowhere now can still be sold: only its picture and name go dark) */
+.inv .tile.dim {
+  opacity: 1;
+}
+
+.inv .tile.dim :is(.tart, .tname, .tmeta) {
+  opacity: 0.6;
+}
+
+/* A part of Parts: what a press fits, and what it sells for, always in view. */
+.inv .tile {
+  width: 9.4rem;
+}
+
+.tile .tacts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  margin-top: 0.35rem;
+}
+
+.tile .tacts button {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 1.75rem;
+  margin: 0;
+  padding: 0 0.5rem;
+  border: 1px solid var(--k-line-2);
+  border-radius: 0;
+  background: var(--k-cell);
+  font: 600 0.8rem/1 var(--f-sans);
+  color: var(--k-ink);
+  justify-content: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tile .tacts .tfit.primary {
+  border-color: var(--k-cyan-line);
+  background: var(--k-cyan-bg);
+  color: var(--k-cyan);
+}
+
+.tile .tacts .tsell {
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-weight: 500;
+}
+
+.tile .tacts button:hover {
+  border-color: var(--k-line-3);
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
+
+/* Parts and what is fitted, in the head of the shelf. */
+.inv .own-tabs {
+  flex: none;
+}
+
+.inv .own-tabs > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.8rem;
+  font: 600 0.86rem/1 var(--f-sans);
+}
+
+.own-tabs em {
+  font: 500 0.8rem/1 var(--f-mono);
+  color: var(--k-ink-3);
+}
+
+/* What is fitted, or a whole machine, is not dragged from here. */
+.inv .tile.still,
+.inv .tile.still:hover {
+  transform: none;
+  cursor: default;
+}
+
+.tile .tacts button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.own-others {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+/* The places that take the part, on the card of the part that was pressed. */
+.inv-info.picked {
+  pointer-events: auto;
+}
+
+.own-places {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.own-places button {
+  justify-content: flex-start;
+  gap: 0.4rem;
+  min-height: 1.75rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--k-line-2);
+  border-radius: 0;
+  background: var(--k-cell);
+  font: 500 0.76rem/1 var(--f-sans);
+  color: var(--k-ink-2);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.own-places p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: 400 0.76rem/1.2 var(--f-sans);
+}
+
+.own-places button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.own-places button:hover {
+  border-color: var(--k-cyan-line);
+  color: var(--k-ink);
+}
+
+/* (the close button stays at the end of the head, also when one kind of part needs no tabs) */
+.inv .inv-head > .inv-drag {
+  margin-left: auto;
+}
+
+/* (the news takes the place of the line that tells how the shelf works) */
+.own-news ~ .inv-drag {
+  display: none;
+}
+
+/* Over the shelf there is less height than beside it: the numbers stand in two columns. */
+@media (width <= 84em) {
+  /* (it goes past the shelf's edge, so that the level bar does not lie over its name) */
+  .inv-info {
+    right: -5.6rem;
+    width: 24rem;
+  }
+
+  .inv-info .compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.2rem 1rem;
+  }
+
+  .own-places {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* No text of the shop and of Parts is under 12 px on the smallest window (1 rem is 15 px there), and each press is 26 px high at the least. */
+.shop :is(.rtier, .rname, .ch-tags b, .ch-no, .ch-cmp, .ch-more, .sc-vs, .showcase-hint, .sc-3d),
+.shop .shop-sec h3,
+.inv .tile .tmeta,
+.inv .inv-gname,
+.inv .tile .tcount,
+.inv .tile .tgrab,
+.inv .tile .tqueue,
+.statcard :is(.sc-title, .ctop, .delta, .pline) {
+  font-size: 0.8rem;
+}
+
+.shop .shop-rail button em {
+  font-size: 0.8rem;
+}
+
+.shop :is(.rtier, .shop-sec h3),
+.inv :is(.inv-gname, .tmeta, .tgrab) {
+  letter-spacing: 0.04em;
+}
+
+.shop .rname {
+  font-size: 0.86rem;
+}
+
+.shop :is(.ch-cmp, .ch-more, .sc-3d) {
+  min-height: 1.75rem;
+}
+
+/* A part of Parts is taken by the hand; one that fits nowhere can still be pressed. */
+.inv .tile:not(.still) {
+  cursor: grab;
+}
+
+.inv .tile.dim:not(.still) {
+  cursor: pointer;
+}

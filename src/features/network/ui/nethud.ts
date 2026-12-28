@@ -59,7 +59,7 @@ export function netStateChip(s: Snapshot): NetChip | null {
     }
     case 'saturated': {
       return {
-        text: 'Saturated',
+        text: 'Full',
         level: 'warn',
         title: `Every client slot or the spool is full.${why} More bandwidth does not help while the OS or the drive is the limit.`,
       };

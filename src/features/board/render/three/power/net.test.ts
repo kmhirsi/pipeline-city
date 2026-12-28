@@ -452,7 +452,7 @@ describe('a snapshot on the shape', () => {
     expect(d.tags.some((t) => t.id === 'p.monmains.warn')).toBe(false);
   });
 
-  it("says the wall, the supply's load, the monitor and each part kind once, with the scale and the legend under the first", () => {
+  it("says the wall, the supply's load, the monitor and each part kind once, with the scale and the legend under the supply", () => {
     const { d } = draw(running());
     const text = Object.fromEntries(d.tags.map((t) => [t.id, t.text]));
     expect(text['p.wall']).toBe('WALL 60 W');
@@ -462,7 +462,7 @@ describe('a snapshot on the shape', () => {
     expect(text['p.ram']).toBe('RAM 4.0 W');
     expect(text['p.hdd']).toBe('DRIVE 5.0 W');
     const scale = must(d.tags.find((t) => t.id === 'p.scale'));
-    expect(scale).toMatchObject({ unit: 'W', under: 'p.wall', scale: [0, 60] });
+    expect(scale).toMatchObject({ unit: 'W', under: 'p.psu', scale: [0, 60] });
     expect(d.tags.find((t) => t.id === 'p.legend')).toMatchObject({ legend: true, under: 'p.scale' });
     expect(d.tags.every((t) => t.at.every(Number.isFinite))).toBe(true);
     expect(new Set(d.tags.map((t) => t.id)).size).toBe(d.tags.length);

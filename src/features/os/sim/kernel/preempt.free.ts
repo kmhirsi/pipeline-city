@@ -54,7 +54,7 @@ const kfo1Asm = (ctx: PreemptCtx): string[] => {
 };
 
 /** `kmwake`, with the lock: the contexts that wait for memory may try again (clobbers t2-t4). */
-const kmwakeAsm = ({ smp, at }: PreemptCtx): string[] => [
+const kmwakeAsm = ({ smp, thr, at }: PreemptCtx): string[] => [
   'kmwake:',
   `  lw t2, ${POOL3.WAITS}(zero)`,
   '  beq t2, zero, kfo6',
@@ -70,6 +70,7 @@ const kmwakeAsm = ({ smp, at }: PreemptCtx): string[] => [
   '  bne t2, t3, kfo5',
   `  lw t4, ${POOL3.WAITS}(zero)`,
   `  sw zero, ${POOL3.WAITS}(zero)`,
+  ...(thr ? ['kwt4:'] : []), // a job of t4 threads starts (`kstRunAsm`)
   ...(smp ? wakeIdle('t4', 'kfo6') : ['kfo6:']),
   '  ret',
 ];
