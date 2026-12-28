@@ -95,7 +95,7 @@ export const RACK_CARDS: Record<RackStepId, RackCard> = {
   rackClients: {
     topic: 'rackBuild',
     title: 'Send it clients',
-    text: 'No clients come to it by themselves. The port table says which machine gets which clients.',
+    text: 'You split the clients by hand, and it gets none yet. In Traffic, choose Share everything, or press Use it for the suggested split.',
     act: 'ports',
     n: 7,
   },
@@ -129,7 +129,7 @@ export const RACK_CARDS: Record<RackStepId, RackCard> = {
   rackShare: {
     topic: 'rackShare',
     title: 'Share the clients',
-    text: 'A load balancer sends one type of client to several machines. When one stops, the others go on. It is at the top of the port table.',
+    text: 'You split the clients by hand: one machine for each type. In Traffic, Share everything gives them to all machines. A load balancer does it for the types you choose.',
     act: 'ports',
     once: true,
   },

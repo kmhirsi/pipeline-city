@@ -17,7 +17,7 @@ import type { Progress } from './save';
 import type { BoardSnap, CableSnap, DeviceSnap, InventorySnap, NewsSnap, PurchaseSnap, SlotSnap } from './typesBoard';
 import type { CompletedInfo, KeySnap, LevelSnap } from './typesJobs';
 import type { ContractsSnap, DriveSetSnap, HealthItem, OsSnap, StorageSnap } from './typesOs';
-import type { NetSnap } from './typesNet';
+import type { NetSnap, SharingSnap } from './typesNet';
 import type { SnapSite } from './typesSite';
 import type { SnapRackNet } from '../../features/network/sim/rackNetTypes';
 
@@ -135,7 +135,7 @@ export type GpuSnap = GpuView & { slot: string };
 /** An AI card's insides and the PCIe slot it stands in. */
 export type NpuSnap = NpuView & { slot: string };
 
-export interface Snapshot extends LowRep, NewsSnap {
+export interface Snapshot extends LowRep, NewsSnap, SharingSnap {
   money: number;
   /** Sandbox game: money is a constant stand-in for infinity (show a symbol), purchases are free (price 0), the sandbox tools work. */
   sandbox: boolean;

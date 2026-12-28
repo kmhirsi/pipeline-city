@@ -30,7 +30,7 @@ const GUIDE_ACTION: Record<NonNullable<secondPc.PcGuide['act']>, NonNullable<Ste
     }),
   },
   show: { label: 'Go to it', run: withPc(focusMachine) },
-  ports: { label: 'Open the port table', run: openPorts },
+  ports: { label: 'Open Traffic', run: openPorts },
 };
 
 export function pcFace(guide: secondPc.PcGuide): Pick<StepView, 'label' | 'problem' | 'action' | 'skip'> {

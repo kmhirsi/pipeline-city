@@ -12,6 +12,7 @@ import * as levelTable from '../../features/economy/sim/levels';
 import { newOrderBook } from '../../features/economy/sim/orders/book';
 import type { RepParts } from '../../features/economy/sim/repCause';
 import { shareOf } from '../../features/economy/sim/clientShare';
+import { doersOf, partHere } from '../../features/network/sim/doers';
 import { clientTypeOf } from '../../features/network/sim/ports';
 import { UsbTray } from '../../features/jobs/sim/work';
 import { serverDepth } from '../../features/board/sim/specs';
@@ -162,21 +163,25 @@ export class Business {
     return this.machine(this.room.ports[clientTypeOf(cls)]) ?? this.first;
   }
 
-  /** The machines that do the jobs of this class: the one of the port table, or the group that the load balancer shares them out to. */
+  /** The machines that do the jobs of this class: all that can while the router shares; else the one of the port table, or the group that the load balancer shares them out to. */
   serversFor(cls: string): readonly Game[] {
-    const { [clientTypeOf(cls)]: ids } = this.room.balancer.groups;
+    if (this.room.sharing === 'on') {
+      return doersOf(this, cls);
+    }
+    const { [clientTypeOf(cls)]: ids } = this.room.groups;
     return ids ? this.machines.filter((g) => ids.includes(g.id)) : [this.serverFor(cls)];
   }
 
-  /** The clients of this class that the machines beside the first one bring, counted in PCs (`shareOf`): those that take its jobs and are on the network. A group counts while its load balancer runs. */
+  /** The clients of this class that the machines beside the first one bring, counted in PCs (`shareOf`): those that take its jobs, are on the network, and only for the part of
+   * the jobs that they can run. A group counts while its load balancer runs. */
   ownShares(cls: string): number {
-    const { groups, machine } = this.room.balancer;
-    if (groups[clientTypeOf(cls)] && this.machine(machine ?? 0)?.linkUsable !== true) {
+    const { balancer, groups } = this.room;
+    if (groups[clientTypeOf(cls)] && this.machine(balancer.machine ?? 0)?.linkUsable !== true) {
       return 0;
     }
     return this.serversFor(cls)
       .filter((g) => g !== this.first && g.linkUsable)
-      .reduce((sum, g) => sum + shareOf(g, cls), 0);
+      .reduce((sum, g) => sum + shareOf(g, cls) * partHere(g, cls), 0);
   }
 
   /** The machine the page shows. */

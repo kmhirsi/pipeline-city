@@ -3,6 +3,8 @@
 import type { Binding } from '../../features/network/sim';
 import type { KeySnap } from './typesJobs';
 
+export type { SharingSnap } from '../../features/network/sim/sharing';
+
 export type LinkState = 'no-device' | 'no-cable' | 'no-os' | 'link-up' | 'saturated' | 'down';
 
 export interface TransferSnap {

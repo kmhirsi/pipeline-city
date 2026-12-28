@@ -3,10 +3,13 @@ import { REP_CAUSES } from '../sim/repCause';
 import { reputationChip } from './reputation';
 import { snap } from '@/core/ui/testdata';
 
+const split = { everyday: [1], maths: [1], data: [1], web: [1], secure: [1], compute: [2] };
+
 /** The tooltip while a Compute client of PC 2 waits too long. */
-const titleAt = (level: number, cable?: string): string =>
+const titleAt = (level: number, cable?: string, mode: 'on' | 'hand' = 'hand'): string =>
   reputationChip(
     snap({
+      sharing: { mode, split, idle: null },
       reputation: 0.5,
       reputationReason: 'waiting',
       reputationWait: { client: 'compute', machine: 'PC 2', ...(cable === undefined ? {} : { cable }) },
@@ -41,7 +44,8 @@ describe('the reputation read-out', () => {
 
   it('with more than one machine it says who waits, where, and what helps', () => {
     expect(titleAt(14)).toContain('a Compute client of PC 2. You can share this type between more machines');
-    expect(titleAt(11)).toContain('You can send this type to the faster machine');
+    expect(titleAt(11)).toContain('You can let the router share all clients');
+    expect(titleAt(14, undefined, 'on')).toContain('You can make a machine faster or add one');
   });
 
   it('names the cable that holds back the files, and the part that helps', () => {

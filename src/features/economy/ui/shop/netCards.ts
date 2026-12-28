@@ -52,7 +52,7 @@ export function netCard(id: string, kind: 'router' | 'isp', s: Snapshot): Picker
   const actions: PickerAction[] =
     kind === 'router' && id === 'router' && cur
       ? [
-          ...(portTableReady(s) ? ([{ id: 'ports', label: 'Port table', primary: true }] as const) : []),
+          ...(portTableReady(s) ? ([{ id: 'ports', label: 'Traffic', primary: true }] as const) : []),
           { id: 'uninstall', label: 'Take router out', deviceId: 'router' },
         ]
       : [];

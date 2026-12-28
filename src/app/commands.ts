@@ -92,6 +92,9 @@ export const ignoreContract = command((offerId: number) => ({ type: 'ignoreContr
 /** Take a client order from the job log, or give the running one back. */
 export const acceptOrder = command((id: string) => ({ type: 'acceptOrder', id }));
 export const stopOrder = command(() => ({ type: 'stopOrder' }));
+/** The router shares all clients, or the player splits the types by hand; and the suggested split in one press. */
+export const setSharing = command((on: boolean) => ({ type: 'setSharing', on }));
+export const applySplit = command(() => ({ type: 'applySplit' }));
 /** The router's port table: this type of client goes to this machine. */
 export const setPort = command((client: ClientType, machine: number) => ({ type: 'setPort', client, machine }));
 /** The same for several machines: they share the clients through the load balancer. */

@@ -23,9 +23,21 @@ const WEAK: MachineSummary['lacks'] = {
 };
 const pc = (id: number, weak = false): MachineSummary => machineAccount({ id, lacks: weak ? WEAK : {} });
 
-/** The project of a player at level 14 with $700. */
+const sharing = (mode: 'on' | 'hand'): NonNullable<Snapshot['sharing']> => ({
+  mode,
+  split: { everyday: [1], maths: [1], data: [1], web: [1], secure: [1], compute: [1] },
+  idle: null,
+});
+
+/** The project of a player at level 14 with $700, who splits the clients by hand. */
 function project(o: Partial<Snapshot>, machines: MachineSummary[], owned?: boolean): LevelGoal | null {
-  const s = snap({ level: { ...snap().level, level: 14 }, purchases: [RACK], money: 700, ...o });
+  const s = snap({
+    level: { ...snap().level, level: 14 },
+    purchases: [RACK],
+    money: 700,
+    sharing: sharing('hand'),
+    ...o,
+  });
   if (owned === undefined) {
     return projectGoal(s, machines);
   }
@@ -55,6 +67,12 @@ describe('the projects between level 14 and the half rack', () => {
     });
     expect(project({}, [pc(1), pc(2, true)], true)?.need).toBe('8 threads for PC 2');
     expect(project({}, [pc(1), pc(2)], true)).toBeNull();
+  });
+
+  it('names no balancer while the router shares the clients itself', () => {
+    const on = { sharing: sharing('on') };
+    expect(project(on, [pc(1), pc(2, true)], false)?.need).toBe('8 threads for PC 2');
+    expect(project(on, [pc(1), pc(2)], false)).toBeNull();
   });
 
   it('says nothing under level 14, and nothing once the rack can be bought or is there', () => {

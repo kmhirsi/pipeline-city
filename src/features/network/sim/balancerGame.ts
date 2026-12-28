@@ -99,6 +99,7 @@ export function setGroup(this: Game, client: portTypes.ClientType, ids: readonly
     return refuse('the router can send a type to one machine only: more need the load balancer');
   }
   balancer.groups = { ...balancer.groups, [client]: group.map((g) => g.id) };
+  biz.room.sharing = 'hand';
   return { ok: true };
 }
 
@@ -127,7 +128,7 @@ export function balancerTime(this: Game): number {
 
 /** The jobs that this machine has from the load balancer: a connection stays open until its answer is out. */
 export function sharedJobs(this: Game): Key[] {
-  const { groups } = this.biz.room.balancer;
+  const { groups } = this.biz.room;
   return [...this.downloads.map((t) => t.key), ...this.rx, ...this.spool].filter(
     (k) => groups[clientTypeOf(k.cls)] !== undefined,
   );

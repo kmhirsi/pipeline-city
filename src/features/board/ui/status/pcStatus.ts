@@ -31,10 +31,10 @@ const FITTING = {
   ring: null,
 } as const;
 
-/** With several machines a new one gets no clients until the port table sends it some: it would wait for ever. */
+/** Where the player splits the clients by hand a new machine gets none until he sends it some, and one that lacks the parts never does: it would wait for ever. */
 const NO_CLIENTS = {
   word: 'No clients yet',
-  title: 'The port table sends this machine no clients. Press the router beside this to give it some.',
+  title: 'This machine gets no clients. Press the router beside this to see why, and to give it some.',
   tone: 'warn',
   ring: 1,
 } as const;

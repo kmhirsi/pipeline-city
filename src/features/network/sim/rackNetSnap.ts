@@ -22,7 +22,7 @@ function balancerSnap(g: Game): rackNetTypes.SnapBalancer | null {
     machine: balancer.machine,
     live: liveBalancer(g.biz) !== null,
     how: balancer.how,
-    groups: { ...balancer.groups },
+    groups: { ...g.biz.room.groups },
     out: machines.filter((m) => balancer.isOut(m.id)).map((m) => m.id),
     open: balancer.load.open,
     most: BALANCER.connections,

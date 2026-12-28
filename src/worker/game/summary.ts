@@ -3,7 +3,7 @@
 
 import { deviceSpec } from '../../features/board/sim';
 import { cordOf } from '../../features/board/sim/cableList';
-import { CLIENT_PORTS } from '../../features/network/sim/ports';
+import { typesTo } from '../../features/network/sim/doers';
 import { worthOf } from '../../features/economy/sim/whole';
 import * as portNeeds from '../../features/network/sim/portNeeds';
 import { cutWarnings, siteWarnings } from '../../features/site/sim/siteWarnings';
@@ -93,7 +93,7 @@ export function machineSummary(this: Game): MachineSummary {
     ...workOf(this),
     load: this.loadAvg,
     wallW: this.wallW,
-    clients: CLIENT_PORTS.filter((p) => this.biz.serversFor(p.classes[0] ?? '').includes(this)).map((p) => p.id),
+    clients: typesTo(this),
     offline: this.linkUsable ? null : (this.link.reason ?? 'not on the network'),
     lacks: this.biz.machines.length > 1 ? portNeeds.lacksOf(this) : {},
     slow: this.biz.machines.length > 1 ? portNeeds.slowOf(this) : [],

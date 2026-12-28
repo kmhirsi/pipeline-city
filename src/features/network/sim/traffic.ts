@@ -172,10 +172,7 @@ export function hasFabric(first: Game): boolean {
   // (a PC or a server hangs on a switch: a few PCs all have a jack of the router)
   const hangs = pcs < machines.length || pcs >= (routerByTier(room.routerTier)?.ports ?? 0),
     inRacks = site.racks.list.some((r) => r.gear.some((g) => g.kind === 'switch'));
-  return (
-    machines.length > 1 &&
-    (Object.keys(room.balancer.groups).length > 0 || (hangs && (inRacks || site.small.at.size > 0)))
-  );
+  return machines.length > 1 && (Object.keys(room.groups).length > 0 || (hangs && (inRacks || site.small.at.size > 0)));
 }
 
 const megabytes = (list: readonly Flow[]): number =>

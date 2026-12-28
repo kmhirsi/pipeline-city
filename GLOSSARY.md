@@ -52,6 +52,10 @@ _Avoid_: competitor, enemy
 The panel with the Marketing, Market, Accounts and Servers screens. It is also the object on the desk that opens it.
 _Avoid_: computer (alone), PC
 
+**Traffic**:
+The window that says which machine gets which clients: the router shares them all, or the player splits the types by hand.
+_Avoid_: port table (in player text)
+
 **Load balancer**:
 The program that shares one type of client between several machines. It runs on one of them.
 _Avoid_: dispatcher, proxy

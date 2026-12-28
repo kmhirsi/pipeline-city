@@ -1,6 +1,7 @@
 // The guide for the first PC that the player adds: one card at the side, from the day it is bought until clients go to it. It never holds the clock (ADR 0004): it
-// waits for the player's actions. Four cards: put it in the room, build it, connect it, send it clients; while another machine is in view, one that leads there. Pure.
+// waits for the player's actions. Three cards: put it in the room, build it, connect it; a fourth to send it clients where the player splits them by hand; while another machine is in view, one that leads there. Pure.
 
+import { byHand } from '@/features/network/ui/trafficModel';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import { PC_TASKS } from './secondPcTasks';
 import type { PcStepId, StepDef, TutorialState } from './tutorialTypes';
@@ -34,7 +35,7 @@ const CARDS: Record<PcStepId, Card> = {
   },
   pc2away: {
     title: 'Your new PC',
-    text: 'It has a case, a board and two fans, and no clients yet. Go to it to build it, connect it and send it work.',
+    text: 'It has a case, a board and two fans, and no clients yet. Go to it to build it and connect it.',
     n: 0,
     act: 'show',
   },
@@ -52,7 +53,7 @@ const CARDS: Record<PcStepId, Card> = {
   },
   pc2clients: {
     title: 'Send it clients',
-    text: 'Your first PC still gets all clients. Send the new PC Web and Calculation: small jobs that a small PC finishes in time. Clients with a PC of their own come twice as often.',
+    text: 'You split the clients by hand, and the new PC gets none yet. In Traffic, choose Share everything, or press Use it for the suggested split.',
     n: 4,
     act: 'ports',
   },
@@ -68,23 +69,26 @@ const stepOf = (id: PcStepId, targets: string[], goal: string | null): StepDef<P
   ...(goal === null ? {} : { goal: () => goal }),
 });
 
-const guide = (pc: MachineSummary, step: StepDef<PcStepId>, problem = ''): PcGuide => {
+/** The last step, the clients, is there only for a player who splits them by hand: else the router shares them as soon as the PC is on the network. */
+const stepsOf = (s: Snapshot): number => (byHand(s) ? 4 : 3);
+
+const guide = (s: Snapshot, pc: MachineSummary, step: StepDef<PcStepId>): PcGuide => {
   const { n, act } = CARDS[step.id];
-  return { step, label: n === 0 ? pc.name : `${pc.name}, step ${n} of 4`, problem, act };
+  return { step, label: n === 0 ? pc.name : `${pc.name}, step ${n} of ${stepsOf(s)}`, problem: '', act };
 };
 
 /** What to do on the new PC while it is in view. */
 function atThePc(s: Snapshot, pc: MachineSummary): PcGuide {
   if (pc.offline === null) {
-    return guide(pc, stepOf('pc2clients', [], null));
+    return guide(s, pc, stepOf('pc2clients', [], null));
   }
   const task = PC_TASKS.find((t) => !t.done(s));
   if (task === undefined) {
-    return guide(pc, stepOf('pc2connect', [], null), `Waiting for the link: ${pc.offline}`);
+    return { ...guide(s, pc, stepOf('pc2connect', [], null)), problem: `Waiting for the link: ${pc.offline}` };
   }
   const off =
     task.off === true && s.powered ? `${pc.name} is on. Press Power to switch it off, then fit the parts.` : '';
-  return guide(pc, stepOf(task.card, task.targets(s), task.goal(s)), off);
+  return { ...guide(s, pc, stepOf(task.card, task.targets(s), task.goal(s))), problem: off };
 }
 
 const added = (machines: readonly MachineSummary[]): MachineSummary[] =>
@@ -111,9 +115,9 @@ export function pcGuide(
     return null;
   }
   if (pc.place === null) {
-    return guide(pc, stepOf('pc2place', [], null));
+    return guide(s, pc, stepOf('pc2place', [], null));
   }
-  return inView === pc.id ? atThePc(s, pc) : guide(pc, stepOf('pc2away', [], null));
+  return inView === pc.id ? atThePc(s, pc) : guide(s, pc, stepOf('pc2away', [], null));
 }
 
 /** For the test that keeps the pages short. */

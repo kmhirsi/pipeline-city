@@ -611,6 +611,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     null,
   ],
   [
+    'network/sim/sharing.ts',
+    'net',
+    '{} is on the network: the router shares all clients now',
+    'PC 2 is on the network: the router shares all clients now',
+    'ui_notify',
+  ],
+  [
     'network/sim/balancerTick.ts',
     'net',
     'the load balancer leaves {} out: it does not answer',

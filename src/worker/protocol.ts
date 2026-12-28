@@ -104,7 +104,10 @@ type Command =
   | { type: 'setPrice'; client: string; price: string }
   | { type: 'promote'; client: string; budget: number; length: number }
   | { type: 'stopPromotion'; id: number }
-  /** The router's port table: clients of this type go to the machine the message names. */
+  /** Who hands the clients out: the router shares all of them (`on`), or the player splits the types by hand; `applySplit` splits them as the snapshot suggests. */
+  | { type: 'setSharing'; on: boolean }
+  | { type: 'applySplit' }
+  /** The router's port table: clients of this type go to the machine the message names, by hand from now on. */
   | { type: 'setPort'; client: ClientType }
   /** The same for one machine or more: more of them share the clients through the load balancer. Then the program itself: put it on the machine that the message names, take it off, and how it shares. */
   | { type: 'setGroup'; client: ClientType; machines: number[] }

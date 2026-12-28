@@ -137,6 +137,7 @@
 .pt-to {
   display: flex;
   align-items: center;
+  align-self: stretch;
   gap: 0.494rem;
   font: 600 1.049rem/1.2 var(--f-cond);
 }
@@ -173,11 +174,241 @@
 
 #hud .k-win.ports .pt-foot {
   height: auto;
+  flex-wrap: wrap;
+  gap: 0.247rem 0.988rem;
+  justify-content: space-between;
   min-height: 2.963rem;
   padding-block: 0.617rem;
   color: var(--k-ink-2);
   font-size: 0.895rem;
-  text-align: center;
+}
+
+/* ---------- The Traffic window: its two ways, the suggested split, and who takes each type while the router shares ---------- */
+
+.tr-ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.617rem;
+  margin-bottom: 0.494rem;
+}
+
+#hud .tr-way {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.185rem 0.864rem;
+  align-items: center;
+  align-content: center;
+  padding: 0.741rem 0.988rem;
+  border: 1px solid var(--k-line-2);
+  border-radius: 0;
+  background: var(--k-cell);
+  color: var(--k-ink-2);
+  font: 400 0.926rem/1.3 var(--f-sans);
+  letter-spacing: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+#hud .tr-way:hover {
+  border-color: var(--k-line-3);
+  background: var(--k-cell-2);
+}
+
+#hud .tr-way.on {
+  --mark: var(--k-cyan);
+
+  border-color: var(--k-cyan-line);
+  background: var(--k-cyan-bg);
+  box-shadow: inset 0.247rem 0 0 var(--k-cyan);
+}
+
+.tr-way svg {
+  grid-row: 1 / 3;
+  color: var(--mark, var(--k-ink-2));
+}
+
+.tr-way b {
+  color: var(--k-ink);
+  font: 600 1.173rem/1.2 var(--f-cond);
+}
+
+.tr-loads,
+.tr-chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tr-loads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.741rem 1.235rem;
+  padding-block: 0.37rem 0.617rem;
+}
+
+.tr-loads .pt-pc {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding: 0;
+}
+
+.tr-loads b {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.tr-loads .pt-word {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.tr-busy {
+  color: var(--k-ink-2);
+  font: 500 0.864rem/1.2 var(--f-mono);
+}
+
+.tr-bar {
+  grid-column: 1 / -1;
+  height: 0.309rem;
+  margin-top: 0.247rem;
+  background: var(--k-line);
+}
+
+.tr-bar i {
+  display: block;
+  height: 100%;
+  background: var(--k-ink-2);
+}
+
+.tr-row {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  gap: 0.37rem 0.988rem;
+  align-items: center;
+  padding-block: 0.432rem;
+  border-top: 1px solid var(--k-line);
+}
+
+.tr-type {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.123rem 0.864rem;
+  align-content: center;
+}
+
+.tr-type b {
+  align-self: end;
+  color: var(--k-ink);
+  font: 600 1.111rem/1.2 var(--f-cond);
+}
+
+.tr-type .pt-wants {
+  grid-column: 2;
+}
+
+.tr-logo {
+  display: grid;
+  grid-row: 1 / 3;
+  place-items: center;
+  box-sizing: border-box;
+  width: 2.346rem;
+  height: 2.346rem;
+  border: 1px solid var(--k-line-2);
+  background: var(--k-cell);
+  color: var(--k-ink);
+}
+
+.tr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.37rem 0.494rem;
+  justify-content: flex-end;
+}
+
+.tr-chip {
+  display: flex;
+  gap: 0.494rem;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 1.728rem;
+  padding: 0.185rem 0.741rem;
+  border: 1px solid var(--k-cyan-line);
+  background: var(--k-cyan-bg);
+  color: var(--k-ink-2);
+  font: 400 0.864rem/1.2 var(--f-sans);
+}
+
+.tr-chip svg {
+  flex: none;
+  color: var(--mark, var(--k-cyan));
+}
+
+.tr-chip b {
+  color: var(--name, var(--k-ink));
+  font: 600 0.988rem/1.2 var(--f-cond);
+}
+
+/* (why it gets none, or not all) */
+.tr-chip span {
+  color: var(--c-warn);
+}
+
+.tr-chip.no,
+.tr-chip.off {
+  --mark: var(--c-warn);
+  --name: var(--k-ink-2);
+
+  border-color: var(--k-line-2);
+  border-style: dashed;
+  background: none;
+}
+
+.tr-split {
+  display: flex;
+  gap: 0.864rem;
+  align-items: center;
+  margin-bottom: 0.617rem;
+  padding: 0.741rem 0.988rem;
+  border: 1px solid var(--k-line-2);
+  background: var(--k-cell);
+}
+
+.tr-split > svg {
+  flex: none;
+  color: var(--k-cyan);
+}
+
+.tr-split > div {
+  flex: 1;
+}
+
+.tr-split b {
+  color: var(--k-ink);
+  font: 600 1.049rem/1.2 var(--f-cond);
+}
+
+.tr-split p {
+  margin: 0.185rem 0 0;
+  color: var(--k-ink-2);
+  font: 400 0.926rem/1.35 var(--f-sans);
+}
+
+.tr-done {
+  color: var(--c-ok);
+  font: 600 0.926rem/1 var(--f-sans);
+}
+
+.tr-tip {
+  margin-left: auto;
+  padding: 0.123rem 0.309rem;
+  border: 1px solid var(--k-cyan-line);
+  color: var(--k-cyan);
+  font: 500 0.741rem/1.1 var(--f-mono);
+}
+
+.pt-line .pt-cell.tip .pt-dot {
+  outline: 1px dashed var(--k-cyan-line);
+  outline-offset: 0.185rem;
 }
 
 /* ---------- The load balancer over the table ---------- */
@@ -435,8 +666,47 @@
     padding-block: 0;
   }
 
-  .pt-wants {
+  .pt-wants,
+  .tr-way span {
     display: none;
+  }
+
+  .pt-row .pt-to {
+    flex: 1;
+    align-self: center;
+  }
+
+  .tr-type {
+    align-items: center;
+  }
+
+  .tr-type b,
+  .tr-way svg {
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .tr-logo {
+    grid-row: 1;
+    width: 1.975rem;
+    height: 1.975rem;
+  }
+
+  #hud .tr-way {
+    padding-block: 0.494rem;
+  }
+
+  .tr-row {
+    padding-block: 0.247rem;
+  }
+
+  .tr-split {
+    margin-bottom: 0.247rem;
+    padding-block: 0.494rem;
+  }
+
+  .pt-body {
+    gap: 0.37rem;
   }
 }
 
@@ -480,6 +750,57 @@
     flex: 1;
   }
 
+  .pt-row .pt-to {
+    flex: 1 1 100%;
+  }
+
+  /* (the type goes over its cells, and over its machines) */
+  .pt-row > .tr-type {
+    grid-column: 1 / -1;
+    padding-top: 0.37rem;
+  }
+
+  .tr-ways {
+    gap: 0.37rem;
+  }
+
+  #hud .tr-way {
+    gap: 0.37rem 0.494rem;
+    padding: 0.494rem 0.617rem;
+  }
+
+  .tr-way span {
+    display: none;
+  }
+
+  .tr-way svg {
+    grid-row: 1;
+  }
+
+  .tr-loads {
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  }
+
+  .tr-loads .pt-pc {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .tr-busy {
+    display: none;
+  }
+
+  .tr-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tr-chips {
+    justify-content: flex-start;
+  }
+
+  .tr-split {
+    flex-wrap: wrap;
+  }
+
   .pt-heads > .pt-type {
     display: none;
   }
@@ -510,6 +831,11 @@
 
   .pt-word {
     grid-column: 1 / -1;
+  }
+
+  .tr-loads .pt-word {
+    grid-column: 2;
+    text-align: right;
   }
 
   .pt-pay {

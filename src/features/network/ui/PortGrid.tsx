@@ -3,31 +3,43 @@
 import type { JSX } from 'preact';
 import { fmtMoney } from '@/core/ui/logic';
 import { machineWord } from '@/core/ui/logicMachine';
+import { TYPE_ICON } from '@/features/business/ui/glyphs';
+import { Glyph } from '@/features/business/ui/parts';
 import type { MachineSummary } from '@/worker/protocol';
+import type { Split } from '../sim/split';
 import type * as model from './portTableModel';
+import { isSuggested } from './trafficModel';
 
 interface Props {
   rows: readonly model.PortRow[];
   machines: readonly MachineSummary[];
   /** A type can go to several machines. */
   shared: boolean;
+  split: Split | undefined;
   onPick: (row: model.PortRow, machine: number) => void;
 }
 
-function Mark({ row, at, shared, onPick }: { row: model.PortRow; at: number } & Omit<Props, 'rows' | 'machines'>) {
+function Mark({
+  row,
+  at,
+  shared,
+  split,
+  onPick,
+}: { row: model.PortRow; at: number } & Omit<Props, 'rows' | 'machines'>) {
   const cell = row.cells[at];
   if (!cell) {
     return null;
   }
-  const { on, name, lacks, fit, machine } = cell;
+  const { on, name, lacks, fit, machine } = cell,
+    tip = isSuggested(split, row.client, machine);
   return (
     <button
       type="button"
-      class={`pt-cell ${on ? 'on' : ''} ${shared ? 'many' : ''}`}
+      class={`pt-cell ${on ? 'on' : ''} ${shared ? 'many' : ''} ${tip ? 'tip' : ''}`}
       data-cue="ui_tab_switch"
       aria-pressed={on}
-      aria-label={`${row.name} clients to ${name}. ${fit}`}
-      title={fit}
+      aria-label={`${row.name} clients to ${name}. ${fit}${tip ? ', suggested' : ''}`}
+      title={tip ? `${fit}. Suggested` : fit}
       onClick={() => {
         onPick(row, machine);
       }}
@@ -49,15 +61,15 @@ function Machine({ m }: { m: MachineSummary }) {
   );
 }
 
-export function PortGrid({ rows, machines, shared, onPick }: Props): JSX.Element {
+export function PortGrid({ rows, machines, shared, split, onPick }: Props): JSX.Element {
   return (
     <div class="pt-grid">
       <div class="pt-line pt-tops">
         <span class="pt-pay">Last minute</span>
         {rows.map((r) => (
-          <span key={r.client} title={r.wants}>
+          <span key={r.client} title={`${r.wants}. Port ${r.port} of the router`}>
+            <Glyph name={TYPE_ICON[r.client]} size={18} />
             <b>{r.name}</b>
-            <small>port {r.port}</small>
             <em class={r.to.startsWith('Shared') ? 'on' : ''}>{r.to}</em>
           </span>
         ))}
@@ -66,7 +78,7 @@ export function PortGrid({ rows, machines, shared, onPick }: Props): JSX.Element
         <div class="pt-line" key={m.id}>
           <Machine m={m} />
           {rows.map((row) => (
-            <Mark key={row.client} row={row} at={at} shared={shared} onPick={onPick} />
+            <Mark key={row.client} row={row} at={at} shared={shared} split={split} onPick={onPick} />
           ))}
         </div>
       ))}

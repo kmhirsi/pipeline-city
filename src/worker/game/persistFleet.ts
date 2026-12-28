@@ -18,5 +18,7 @@ export function restoreFleet(g: Game, s: Save): void {
   biz.focus = s.fleet.focus ?? biz.focus;
   biz.marketRng = s.fleet.clientRng === null ? null : new Prng(s.fleet.clientRng);
   biz.room.ports = { ...s.fleet.ports };
+  // (a save from before the sharing with more than one machine has a split that the player made: it stays)
+  biz.room.sharing = s.fleet.sharing ?? ((s.machines ?? []).length > 0 ? 'hand' : 'wait');
   restoreBalancer(biz.room.balancer, s.fleet.balancer);
 }

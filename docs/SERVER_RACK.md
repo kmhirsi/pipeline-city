@@ -217,15 +217,21 @@ Code: `src/features/network/sim/cabling.ts` (who hangs where), `switches.ts` (th
 
 ## Sharing the work
 
-The router reads the port of a client and nothing else, so a type of client goes to one machine. The **load balancer** (`balancer.ts`) is a program that shares a type between several machines.
+**The router shares all clients** (`sharing.ts`, `Room.sharing` is `on`), for nothing, from the moment that a second machine is on the network. A note and a toast say so once. Each client goes to the next machine in turn (`turns.ts`). A machine is passed over when it has no link, lacks a part for the job, or has no free place. A server gets as many turns in a round as the PCs that it counts for (`clientShare`). Nothing depends on one machine.
+
+**The player can split the types by hand** (`hand`), in the Traffic window. Then the router reads the port of a client and nothing else, so a type goes to one machine. The first time the split starts as suggested; later his own one comes back. "Use it" sets the suggestion at any time (`applySplit`). A save from before the sharing with more than one machine opens in this way, with its table and groups as they were.
+
+The advice is in `split.ts`, pure, and in `Snapshot.sharing`: `suggestedSplit` gives each type to a machine that can do it, with about the same work for each machine; `idleWork` finds jobs that wait at one machine (or at the router) while another that can do them has time.
+
+The **load balancer** (`balancer.ts`) is a program that shares a type between several machines in a split by hand. While the router shares, its groups wait and it has no work.
 
 - $900, once, from level 14. It runs on one machine that the player picks, beside the jobs: OS 3 or later, 96K of memory free beside the OS, and processor time for each open connection and each megabyte. A move or a removal starts the machine again.
 - Every client of a shared type goes through its machine, in and out. Is that machine off the network, then no client of a shared type comes in.
 - **Fewest open**: the machine with the fewest open connections gets the next client. **In turn**: one after the other, a busy one too.
 - It asks each machine of its groups every 5 seconds. Two missed answers leave a machine out, two good ones take it back. It carries 64 connections at the most.
-- The player makes the groups in the port table: with the program installed the marks are boxes, and two or more in one type share it.
+- The player makes the groups in the Traffic window, under "Split by hand": with the program installed the marks are boxes, and two or more in one type share it.
 
-**The clients grow with what the fleet can serve** (`economy/sim/ownMachine.ts`, `clientShare.ts`). Every machine beside the first one that takes a type of client brings more of it, counted in PCs:
+**The clients grow with what the fleet can serve** (`economy/sim/ownMachine.ts`, `clientShare.ts`). Every machine beside the first one that takes a type of client brings more of it, for the part of its jobs that the machine can run (`doers.ts`: a PC with no TPM brings no Secure clients). It is counted in PCs:
 
 - a PC: one, whatever is in it (with one or two PCs nothing changed);
 - a server: one for each two cores, six at the most: about the work that it can do. `cpus1` 2, `cpus2` 3, `cpus3` 4, two `cpus1` 4, two `cpus3` 6. With an OS before OS 3 it is one, because its other cores sleep.
