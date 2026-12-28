@@ -66,6 +66,7 @@ export function moveFocused(c: Core): void {
     if (m && s && room && spot) {
       held.movedFrom = m === held.machine ? m.spot.at : held.movedFrom;
       standAt(m, spot, { s, geo: room.geo });
+      carrySeat(held, m); // (its far model may still fade out over it)
       ownsRouter(c, m);
       moved(c, m);
     }

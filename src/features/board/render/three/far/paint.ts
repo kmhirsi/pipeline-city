@@ -111,8 +111,8 @@ function* inksLinked(
   yield* linkedSteps(programs);
 }
 
-/** The corners go to the card a list at a time: all in the first picture would hold the page. */
-function* sentSteps(r: threeTypes.WebGLRenderer, { scene, mesh, cam }: Stand): Generator<undefined> {
+/** The corners go to the card a list at a time: all in the first picture would hold the page. (On the raw pictures: a draw on the canvas would link one more program.) */
+function* sentSteps(r: threeTypes.WebGLRenderer, { scene, mesh, cam }: Stand, atlas: Atlas): Generator<undefined> {
   const { geometry, material } = mesh,
     probe = new BufferGeometry();
   probe.setDrawRange(0, 3);
@@ -121,6 +121,7 @@ function* sentSteps(r: threeTypes.WebGLRenderer, { scene, mesh, cam }: Stand): G
   for (const list of Object.values(geometry.attributes)) {
     probe.setAttribute('position', list);
     step(r, () => {
+      atlas.clear(r);
       r.render(scene, cam);
     });
     yield;
@@ -175,7 +176,7 @@ export function* paintSteps(
   scene.add(mesh);
   try {
     yield* inksLinked(r, { scene, mesh, cam }, atlas.filters);
-    yield* sentSteps(r, { scene, mesh, cam });
+    yield* sentSteps(r, { scene, mesh, cam }, atlas);
     step(r, () => {
       atlas.clear(r);
     });

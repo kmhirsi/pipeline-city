@@ -52,6 +52,7 @@ function standBeside(c: Core): void {
     freePc(c, old); // (its parts changed, or it stood with no machine: it was built again)
   }
   held.coming = null;
+  pc.cameAt = performance.now();
   held.others = [...held.others.filter((x) => x !== old), pc];
   atPace(pc.m);
   stage.scene.add(pc.m.root);

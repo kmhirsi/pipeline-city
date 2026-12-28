@@ -1,7 +1,7 @@
 // Which triangles each picture is taken of.
 import type * as packTypes from './pack';
 import type * as soupTypes from './soup';
-import { at, axisOf, LOOK, sides } from './types';
+import { at, axisOf, isPlain, sides } from './types';
 import type * as types from './types';
 
 type Body = soupTypes.Body;
@@ -38,7 +38,7 @@ export class Shots {
       lo = Math.min(c.near, c.far),
       hi = Math.max(c.near, c.far),
       near =
-        g.rotor > 0 || g.look === LOOK.swatch
+        g.rotor > 0 || isPlain(g.look)
           ? []
           : this.paint.filter(
               (x) =>

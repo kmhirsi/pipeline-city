@@ -44,6 +44,20 @@ function joined(all: readonly Body[]): Body | null {
   return out;
 }
 
+/** The fins of a stack: their thin axis, where the first starts on it, their pitch and how thick they are. Null: it is no stack. */
+export function finsOf({ fins }: Body): { axis: number; start: number; pitch: number; thick: number } | null {
+  const first = fins?.[0],
+    last = fins?.at(-1);
+  if (!fins || !first || !last) {
+    return null;
+  }
+  const size = [0, 1, 2].map((k) => at(first.hi, k) - at(first.lo, k)),
+    thick = Math.min(...size),
+    axis = size.indexOf(thick),
+    start = at(first.lo, axis);
+  return { axis, start, pitch: (at(last.lo, axis) - start) / (fins.length - 1), thick };
+}
+
 /** So many bodies of one part, between the same two planes, whose boxes take this many times the space of one box round them all, cross each other. */
 const RING = 12,
   OVERLAP = 2;

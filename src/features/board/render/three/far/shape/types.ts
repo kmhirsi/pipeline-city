@@ -22,6 +22,8 @@ export interface ShapePart {
   lamp: number;
   /** It gives light. */
   lit: boolean;
+  /** It gives light by a picture of its own (a row of small lamps). */
+  dots: boolean;
   /** The rotor it turns with (an index of `ShapeJob.rotors`), or -1. */
   rotor: number;
 }
@@ -69,9 +71,16 @@ export interface Chart {
   shots: Shot[];
 }
 
-/** How a corner takes its picture: a body with no hole, one with the picture's holes, one colour for all of it with its own round normals, or a stack of fins (no hole, and the dark between the fins). */
-export const LOOK = { whole: 0, cut: 1, swatch: 2, fins: 3 } as const;
+/** How a corner takes its picture: a body with no hole, one with the picture's holes, one colour for all of it with its own round normals, a stack of fins (no hole, and the dark between the fins), or one of fins thinner than a texel, which the shader draws (`Comb`). */
+export const LOOK = { whole: 0, cut: 1, swatch: 2, fins: 3, comb: 4 } as const;
 export type Look = (typeof LOOK)[keyof typeof LOOK];
+
+/** The fins of a run of corners: where the first starts on their thin axis, their pitch, the share of it that a fin takes, and how deep the gaps are (pitches). */
+export interface Comb {
+  first: number;
+  count: number;
+  fins: [number, number, number, number];
+}
 
 export interface ShapeOut {
   pos: Float32Array;
@@ -82,6 +91,7 @@ export interface ShapeOut {
   /** Of each corner: its way, its lamp, its look (`LOOK`), and its rotor plus one. */
   kind: Uint8Array;
   index: Uint32Array;
+  combs: Comb[];
   charts: Chart[];
   /** Corners of the parts (as `index` counts them), by run (`Shot`). */
   picks: Uint32Array;
@@ -106,6 +116,9 @@ export function sides(way: Way): [number, number] {
     q = (a + 2) % 3;
   return signOf(way) > 0 ? [p, q] : [q, p];
 }
+
+/** Is a piece of this look one colour, with normals of its own? */
+export const isPlain = (look: Look): boolean => look === LOOK.swatch || look === LOOK.comb;
 
 /** An entry of a list of numbers that is known to be there. */
 export const at = (list: ArrayLike<number>, i: number): number => list[i] ?? 0;

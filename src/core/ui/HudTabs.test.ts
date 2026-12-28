@@ -225,6 +225,7 @@ describe('HUD speed rail keeps its controls', () => {
 
   // The switch left the rail: Settings, Interface holds it (panels/settingsRows.test.ts). Zoomed in, the note keeps a "Turn off" link.
   it('the slow motion note, shown while zoomed in, turns zoomSlowOn off with its Turn off link', () => {
+    store.snapshot.value = { ...base, powered: true }; // (a machine that is off has nothing to slow down)
     store.zoomSlowdown.value = 0.5;
     const before = store.zoomSlowOn.value;
     click(button(mount('SlowNote'), titleStarts('Slow motion when zoomed in')));

@@ -29,10 +29,58 @@ function box(lo: V3, hi: V3, own: Partial<types.ShapePart> = {}): types.ShapePar
     both: false,
     lamp: 0,
     lit: false,
+    dots: false,
     rotor: -1,
     ...own,
   };
 }
+
+/** Boxes as one mesh. */
+function many(all: types.ShapePart[]): types.ShapePart {
+  const index = all.flatMap((b, i) => [...(b.index ?? [])].map((v) => v + 24 * i));
+  return {
+    ...box([0, 0, 0], [1, 1, 1]),
+    pos: Float32Array.from(all.flatMap((b) => [...b.pos])),
+    index: Uint32Array.from(index),
+    count: index.length,
+  };
+}
+
+/** A torus round z at `mid`, as a mesh. */
+function torus([x, y, z]: V3, r: number, own: Partial<types.ShapePart> = {}): types.ShapePart {
+  const N = 32,
+    M = 10,
+    at = (i: number): [number, number] => [(2 * Math.PI * (i % N)) / N, (2 * Math.PI * Math.floor(i / N)) / M],
+    pos = Array.from({ length: N * M }, (_, i) => at(i)).flatMap(([a, b]) => {
+      const d = r + 35 * Math.cos(b);
+      return [x + d * Math.cos(a), y + d * Math.sin(a), z + 35 * Math.sin(b)];
+    }),
+    index = Array.from({ length: N * M }, (_, i) => {
+      const k = N * Math.floor(i / N),
+        [here, next, up, over] = [i, k + ((i + 1) % N), (i + N) % (N * M), ((k + N) % (N * M)) + ((i + 1) % N)];
+      return [here, next, up, next, over, up];
+    }).flat();
+  return {
+    ...box([0, 0, 0], [1, 1, 1]),
+    pos: Float32Array.from(pos),
+    index: Uint32Array.from(index),
+    count: index.length,
+    lit: true,
+    ...own,
+  };
+}
+
+/** The normal of each triangle, times how far it looks from the ring's middle line at `mid`. */
+const outward = (o: types.ShapeOut, of: number[], { mid, r }: { mid: V3; r: number }): number[] =>
+  of.map((t) => {
+    const p = [0, 1, 2].map((c) => [0, 1, 2].map((a) => o.pos[3 * (o.index[3 * t + c] ?? 0) + a] ?? 0)),
+      e = (i: number, a: number): number => (p[i]?.[a] ?? 0) - (p[0]?.[a] ?? 0),
+      n = [0, 1, 2].map((a) => e(1, (a + 1) % 3) * e(2, (a + 2) % 3) - e(1, (a + 2) % 3) * e(2, (a + 1) % 3)),
+      m = [0, 1, 2].map((a) => ((p[0]?.[a] ?? 0) + (p[1]?.[a] ?? 0) + (p[2]?.[a] ?? 0)) / 3 - (mid[a] ?? 0)),
+      far = Math.hypot(m[0] ?? 0, m[1] ?? 0),
+      off = [((m[0] ?? 0) * (far - r)) / far, ((m[1] ?? 0) * (far - r)) / far, m[2] ?? 0];
+    return n.reduce((sum, x, a) => sum + x * (off[a] ?? 0), 0);
+  });
 
 const LO: V3 = [0, 0, 0],
   HI: V3 = [10_000, 10_000, 4000];
@@ -112,6 +160,46 @@ describe('the shape of a far PC', () => {
     expect(lamps.filter((x) => x === FAN_LAMP)).not.toHaveLength(0);
     // (the case's front, with the small one in its picture)
     expect(fronts).toContainEqual([0, 2]);
+  });
+
+  // (one run for the three: a run looks at the case from many ways)
+  describe('with a small light, a lit ring and thin fins', () => {
+    const at = { mid: [7000, 5000, 5000] as V3, r: 1500 },
+      o = run([
+        box(LO, HI),
+        box([4000, 4000, 3990], [4024, 4024, 3998], { dots: true }),
+        torus(at.mid, at.r, { lamp: FAN_LAMP }),
+        many(Array.from({ length: 20 }, (_, i) => box([1000 + 46 * i, 1000, 4500], [1008 + 46 * i, 3000, 5000]))),
+      ]),
+      ofLamp = (lamp: number): number[] =>
+        Array.from({ length: tris(o) }, (_, t) => t).filter((t) => o.kind[4 * (o.index[3 * t] ?? 0) + 1] === lamp);
+
+    const small = Array.from({ length: tris(o) }, (_, t) => t).filter((t) =>
+      [0, 1, 2].every((c) => Math.abs((o.pos[3 * (o.index[3 * t + c] ?? 0)] ?? 0) - 4012) < 13),
+    );
+
+    it('gives the light a face over what it lies on with the sides that hang on it, and leaves it out of the picture', () => {
+      const own = o.charts.filter((c) => c.shots.some((s) => s.part === 1));
+      expect(own.map((c) => c.shots.map((s) => s.part))).toStrictEqual([[1]]);
+      // (a face in the case's front would not be seen)
+      expect([...o.pos].filter((_, i) => i % 3 === 2)).toContain(4006);
+      expect(small).toHaveLength(2 + 8);
+      expect(Math.min(...outward(o, small, { mid: [4012, 4012, 4002], r: 0 }))).toBeGreaterThan(0);
+    });
+
+    it('keeps the ring round and open, with few triangles that look out', () => {
+      const ring = ofLamp(FAN_LAMP);
+      expect(ring).toHaveLength(24 * 8);
+      expect(Math.min(...outward(o, ring, at))).toBeGreaterThan(0);
+    });
+
+    it('draws the fins by their pitch', () => {
+      const [comb] = o.combs;
+      // (the four faces across the fins; the two ends show the side of one)
+      expect(o.combs.map((c) => c.count)).toStrictEqual([4, 4, 4, 4]);
+      expect(comb?.fins.slice(0, 2)).toStrictEqual([1000, 46]);
+      expect(o.combs.map((c) => o.kind[4 * c.first + 2])).toStrictEqual(o.combs.map(() => LOOK.comb));
+    });
   });
 
   it('keeps every rectangle in the atlas and off the others', () => {

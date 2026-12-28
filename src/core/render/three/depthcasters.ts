@@ -100,27 +100,28 @@ function depthKey(kind: DepthKind, mat: Casting, vsm: boolean): DepthKey {
   return { kind, side, test, state };
 }
 
-/** The pool's depth material for a key (made once), set as three sets it before it draws `mat` with it. */
-function depthMaterial(
-  pool: Map<string, DepthMaterial>,
-  mat: Casting,
-  { kind, side, test, state }: DepthKey,
-): DepthMaterial {
-  let dm = pool.get(state);
-  if (!dm) {
-    pool.set(state, (dm = kind === 'depth' ? new MeshDepthMaterial() : new MeshDistanceMaterial()));
-  }
-  return Object.assign(dm, {
+/** Sets a depth material as three sets it before it draws `mat` with it. */
+const setFor = (dm: threeTypes.Material, mat: Casting, { side, test }: DepthKey): unknown =>
+  Object.assign(dm, {
     side,
     map: mat.map ?? null,
     alphaMap: mat.alphaMap ?? null,
     alphaTest: test,
     displacementMap: mat.displacementMap ?? null,
   });
+
+/** The pool's depth material for a key (made once). */
+function depthMaterial(pool: Map<string, DepthMaterial>, mat: Casting, key: DepthKey): DepthMaterial {
+  let dm = pool.get(key.state);
+  if (!dm) {
+    pool.set(key.state, (dm = key.kind === 'depth' ? new MeshDepthMaterial() : new MeshDistanceMaterial()));
+  }
+  setFor(dm, mat, key);
+  return dm;
 }
 
 /** A mesh that draws `m`'s geometry with `dm`, instanced or skinned as `m` is. */
-function casterOf(m: Mesh, dm: DepthMaterial): Mesh {
+function casterOf(m: Mesh, dm: threeTypes.Material): Mesh {
   if (isInstanced(m)) {
     return Object.assign(new InstancedMesh(m.geometry, dm, 1), { instanceColor: m.instanceColor });
   }
@@ -141,9 +142,18 @@ export function depthCasters(
     held = new Set<DepthMaterial>();
   const add = (m: Mesh, mat: Casting, shape: string) => {
     for (const kind of kinds) {
-      const key = depthKey(kind, mat, vsm);
-      if (!seen.has(key.state + shape)) {
-        seen.add(key.state + shape);
+      const key = depthKey(kind, mat, vsm),
+        // (a mesh may bring its own: the far PC's holes)
+        own = kind === 'depth' ? m.customDepthMaterial : undefined,
+        id = key.state + shape + (own?.uuid ?? '');
+      if (seen.has(id)) {
+        continue;
+      }
+      seen.add(id);
+      if (own) {
+        setFor(own, mat, key);
+        meshes.push(casterOf(m, own));
+      } else {
         const dm = depthMaterial(pool, mat, key);
         held.add(dm);
         meshes.push(casterOf(m, dm));
