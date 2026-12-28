@@ -10,22 +10,20 @@ import { Vector2 } from 'three';
 import type * as threeTypes from 'three';
 import { startPassPrograms, startPrograms, startShadowPrograms } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
-import { citySteps } from './citybuild';
+import { citySteps, RAISING } from './citybuild';
 import type * as citybuildTypes from './citybuild';
 import { CityStill } from './citystill';
 import { cityCuts, massDetail } from './detail';
 import type * as detailTypes from './detail';
 import { disposeKit } from './kit';
+import { EarlyMass } from './massworker';
 import { SUN_STEPS, shadowSize } from './sunmap';
-import { seenPlan } from './seen';
 import { heldTint, windowQuad } from './quad';
 import type * as quadTypes from './quad';
 import { outsideDraws } from './sight';
-import type * as signlightTypes from './signlight';
 import { skyUniformsOf } from './sky';
 import type * as skyTypes from './sky';
 import { disposeGeometries } from './parts';
-import { massSteps } from './towers/rings';
 import { EVERY, RAPID_EVERY } from './viewstate';
 import type { Look, MakeOptions, Shot, ViewOptions } from './viewtypes';
 import { cropOf, driftOf, screenBox } from './windowbox';
@@ -82,17 +80,6 @@ export class OutsideView extends CityStill {
   }
 
   /**
-   * The buildings' geometry, which needs no texture, a slice at a time (`massSteps`; a `yield` is a turn for the page): the boot builds it while
-   * the baked textures load (`make`), and `build` takes it in place of building it. The same geometry as `build` makes.
-   */
-  *massing(): Generator<unknown, void> {
-    const plan = seenPlan(),
-      washes: signlightTypes.SignWash[] = [],
-      { blocks, seen } = plan;
-    this.early = { ...plan, washes, rings: yield* massSteps(blocks, washes, { detail: this.mass, seen }) };
-  }
-
-  /**
    * The city's geometry and lights, in steps. Each `yield` names the work that comes next and how far along the city is (0 to 1): a caller may
    * give the page a turn there (`make`); the constructor runs the steps in a row. The city holds the page for about 1.6 s in all
    * (docs/render/load.md).
@@ -116,21 +103,23 @@ export class OutsideView extends CityStill {
   /**
    * The city built a step at a time: `between` runs before each step, told its name and how far along the city is, so the page can paint and
    * answer a click between the long steps (the boot, `prepareCity`). The same city as `new OutsideView(…)`. `early`: the boot builds the
-   * buildings first, in slices with `turn` between, while `until` (the baked textures) loads, and the first step waits for `until`.
+   * buildings beside (`EarlyMass`), while `until` (the baked textures) loads, and the first step waits for `until`.
    */
   static async make(rect: quadTypes.WindowRect, { detail, between, early }: MakeOptions): Promise<OutsideView> {
     const view = new OutsideView(rect, { detail, defer: true });
-    if (early) {
-      // the buildings need no texture: they build in slices while the textures (`until`) load, a turn between for that load to go on
-      const mass = view.massing();
-      for (let step = mass.next(); step.done !== true; step = mass.next()) {
-        // oxlint-disable-next-line no-await-in-loop -- a turn for the page between two slices, in order
-        await early.turn();
-      }
+    const mass = early ? new EarlyMass(view.mass, early.turn) : null;
+    if (early && mass) {
+      // the buildings need no texture: a worker builds them (`massworker.ts`), or this thread in slices while the textures (`until`) load
+      view.early = mass.mass;
+      await mass.start();
       await early.until;
     }
     const run = view.build();
     for (let step = run.next(); step.done !== true; step = run.next()) {
+      if (step.value.label === RAISING) {
+        // oxlint-disable-next-line no-await-in-loop -- the step that comes puts the buildings in the scene
+        await mass?.whole();
+      }
       // oxlint-disable-next-line no-await-in-loop -- each step waits for its turn, in order
       await between(step.value.label, step.value.share);
     }

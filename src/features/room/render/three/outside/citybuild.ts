@@ -56,6 +56,9 @@ export interface Step {
 /** The city's plan, and what the window sees of it. */
 type Plan = ReturnType<typeof seenPlan>;
 
+/** The name of the step that takes the buildings: `early` must be whole before it. */
+export const RAISING = 'Raising the towers';
+
 /** The buildings' geometry, built before the textures are in. */
 export interface Massing extends Plan {
   washes: signlightTypes.SignWash[];
@@ -259,7 +262,7 @@ export function* citySteps(
   const plan = early ?? seenPlan();
   const streets = yield* streetSteps(cuts, detail, plan),
     { kit, still, sweeps, palette, facade } = streets;
-  yield { label: 'Raising the towers', share: 0.4 };
+  yield { label: RAISING, share: 0.4 };
   const towers = raiseTowers(base, { cuts, early, plan, kit, facade, detail });
   const { mass, casters, ground, steam, signLight } = towers;
   sweeps.push(...towers.sweeps);

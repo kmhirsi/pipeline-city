@@ -1,5 +1,7 @@
 // The city in the window, one for every room: built before the room (`prepareCity`), swapped when the graphics cross the Low line.
 import { PRESETS, effective, isLow } from '@/app/graphics';
+import { cityCuts, massDetail } from '../outside/detail';
+import { startMassing } from '../outside/massworker';
 import type { WindowRect } from '../outside/quad';
 import { OutsideView } from '../outside/view';
 import { WINDOW } from '../roomplan';
@@ -39,6 +41,12 @@ export function takeCity(next: OutsideView): void {
   dropOldCity(next.detail);
   city = next;
 }
+
+/** Starts building the city's buildings off the page's thread, for the `prepareCity` that comes: the boot's first call, before the renderer. */
+export const startCity = (): void => {
+  const detail = wantedDetail();
+  startMassing(massDetail(detail, cityCuts(detail)));
+};
 
 const settled = Promise.resolve();
 
