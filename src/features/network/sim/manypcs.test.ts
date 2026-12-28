@@ -124,6 +124,18 @@ describe('switches in a row', () => {
     expect(near.ports.find((p) => p.switch === far.id)?.up).toBe(true);
     expect(near.offers.cable.block).toBe('the small switch has one uplink');
   });
+
+  it('a PC that is off has its cable in a dark port', () => {
+    const g = room(WEST, ['w']),
+      last = must(g.biz.machines[4], 'PC 5'),
+      port = () => g.snapshot().rackNet?.switches[0]?.ports[2];
+    expect(port()).toStrictEqual({ up: false, busy: 0 });
+    fitOut(last);
+    g.advanceBaseTick();
+    expect(port()).toMatchObject({ up: true, machine: last.id });
+    last.powerButton();
+    expect(port()).toStrictEqual({ up: false, busy: 0, machine: last.id });
+  });
 });
 
 describe('the small switch in the shop', () => {

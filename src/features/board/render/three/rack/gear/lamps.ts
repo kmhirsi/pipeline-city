@@ -17,6 +17,14 @@ export interface LampSpot {
 /** The colours of the gear's lights. */
 export const LAMP = { green: LIGHT.ok, amber: LIGHT.wait, red: LIGHT.bad, cyan: LIGHT.work } as const;
 
+/** How long a port's traffic light holds a state (seconds), and how bright a light is. */
+export const BEAT = 0.06,
+  LIT = 1.4;
+
+/** Does the traffic light of port `p` shine in this beat, for a port that is `busy` (0 to 1)? */
+export const blinks = (beat: number, p: number, busy: number): boolean =>
+  ((beat * 37 + p * 53 + ((beat * beat) % 13)) % 16) / 16 < 0.15 + busy * 0.75;
+
 /** A lens that is out: dark glass. */
 const OUT = 0.006;
 const tone = new Color();

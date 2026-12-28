@@ -16,6 +16,7 @@ import type { Held } from './held';
 import { atDesk } from './pcs';
 import { awayPlaces, placeId } from './places';
 import { blocksOf, shownOf, reshaped } from './roomset';
+import { onShelves } from './smallswitches';
 import type { Core } from './world';
 
 type AtWalls = skirtrunsTypes.AtWalls;
@@ -29,12 +30,13 @@ export interface Shelves {
   told: [machines: unknown, snap: unknown];
 }
 
-/** The PCs that stand off the desk and the bench, and the half racks at the walls (their cords go in the trunk too). */
+/** The PCs that stand off the desk and the bench, the half racks at the walls (their cords go in the trunk too), and the shelves with a small switch. */
 const atWalls = ({ snap }: Held): AtWalls => ({
   pcs: awayPlaces(),
   halves: (snap?.site?.racks ?? []).flatMap(({ kind, place }) =>
     kind === 'half' && place !== null && bayOf(place) ? [place] : [],
   ),
+  switches: onShelves(snap).map(({ shelf }) => shelf),
 });
 
 /** The shelves of the bays with a PC, with the trunk and the ducts of the cords. A half rack stands on the floor: its bay has no foot board. */
@@ -46,7 +48,7 @@ function build(at: AtWalls, desk: { x1: number }): Group {
   for (const bay of bays) {
     root.add(pcShelf(BAYS[bay], !floor.has(bay)));
   }
-  root.add(holders([...skirtTrunk(at, desk), ...ducts(at.pcs)]));
+  root.add(holders([...skirtTrunk(at, desk), ...ducts(at)]));
   wallLit(root);
   mergeWithin(root);
   return root;
@@ -80,7 +82,7 @@ export function shelvesFollow(c: Core): void {
     return;
   }
   const walls = atWalls(held),
-    key = [...walls.pcs, NONE, ...walls.halves].join('|');
+    key = [...walls.pcs, NONE, ...walls.halves, ...walls.switches].join('|');
   if (was?.room === room && was.key === key) {
     was.told = [machines, snap];
     openBay(held, room);

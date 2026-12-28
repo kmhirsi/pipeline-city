@@ -50,7 +50,7 @@ export const SHELF = {
 } as const;
 
 /** On a board: the case's side with its ports (every case has it there, whatever its width), and how far its back is off the wall. West of it is the cords' gap. */
-const ON_BOARD = { ports: -5800, back: 640 } as const;
+export const ON_BOARD = { ports: -5800, back: 640 } as const;
 /** A half rack at the foot of a shelf stands on the floor, this far off the wall; a full rack leaves 40 cm behind it. */
 const HALF_OFF = RACK_SPOT.z0,
   FULL_OFF = 7480;

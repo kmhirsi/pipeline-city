@@ -36,9 +36,12 @@ function portsOf({ g, plan, sw }: Seen): rackNetTypes.SnapPort[] {
   }
   for (const m of biz.machines) {
     const [jack, own] = [plan.jacks.get(m.id), plan.managed.get(m.id)];
-    if (jack?.at === 'switch' && jack.sw === sw && m.powered && m.lan !== null) {
+    if (jack?.at === 'switch' && jack.sw === sw && m.lan !== null) {
       const hops = (['down', 'up'] as const).map((way) => biz.room.traffic?.hops.get(cableHop(m.id, way))?.used ?? 0);
       light(jack.port, Math.max(...hops) / jack.mbps, { machine: m.id });
+      if (!m.powered) {
+        ports[jack.port] = { up: false, busy: 0, machine: m.id }; // (its cable is in, and the port is dark)
+      }
     }
     if (own?.at === 'switch' && own.sw === sw) {
       light(own.port, 0, { machine: m.id, managed: true });

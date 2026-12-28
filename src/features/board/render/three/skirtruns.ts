@@ -18,8 +18,8 @@ type BayId = spotTypes.BayId;
 /** The middle of what goes in the trunk, off its wall. */
 const IN = TRUNK.depth / 2;
 
-/** The duct at the shelf's back, in the gap for the cords, in the bay's own frame: its ends (x), its depth, and how far over the top board it goes. */
-export const DUCT = { x0: -6950, x1: -6050, z0: 0, z1: 360, over: 1900 } as const;
+/** The duct at the shelf's back, in the gap for the cords, in the bay's own frame: its ends (x), its depth, how far over the top board it goes, and how high at a small switch. */
+export const DUCT = { x0: -6950, x1: -6050, z0: 0, z1: 360, over: 1900, atSwitch: 24_100 } as const;
 /** Each cord's place in it, and how high over its board it comes out: the plugs of loose ones lie one behind the other on the board. */
 const OUT: Readonly<Record<CordId, { x: number; up: number }>> = {
   video: { x: -6800, up: 1500 },
@@ -83,11 +83,14 @@ function boxIn(at: Stand, [x0, x1]: readonly [number, number], [y0, y1]: readonl
 const topOf = (bay: BayId, places: readonly PlaceId[]): number =>
   Math.max(0, ...places.map((p) => bayOf(p)).map((b) => (b?.bay === bay ? (SHELF.tops[b.board ?? 0] ?? 0) : 0)));
 
-/** The ducts of the bays with a PC, as far up as one stands. */
-export function ducts(places: readonly PlaceId[]): Solid[] {
-  const bays = new Set(places.flatMap((p) => bayOf(p)?.bay ?? [])),
+/** The ducts of the bays with a PC, as far up as one stands, or as the leads of a small switch need. */
+export function ducts({ pcs, switches }: Pick<AtWalls, 'pcs' | 'switches'>): Solid[] {
+  const bays = new Set(pcs.flatMap((p) => bayOf(p)?.bay ?? [])),
     foot = TRUNK.y + TRUNK.half - 40 - BAYS.a.at.y;
-  return [...bays].map((bay) => boxIn(BAYS[bay].at, [DUCT.x0, DUCT.x1], [foot, topOf(bay, places) + DUCT.over]));
+  return [...bays].map((bay) => {
+    const top = Math.max(topOf(bay, pcs) + DUCT.over, switches.includes(bay) ? DUCT.atSwitch : 0);
+    return boxIn(BAYS[bay].at, [DUCT.x0, DUCT.x1], [foot, top]);
+  });
 }
 
 /** Where the trunk ends in a bay: at the far side of its duct, or past the plate of a half rack that stands at its foot (`halves`). */
@@ -99,14 +102,15 @@ function endAt(bay: BayId, halves: readonly PlaceId[]): V3 {
   return outOf(BAYS[bay].at, [halves.some((p) => bayOf(p)?.bay === bay) ? PAST_PLATE : DUCT.x1, 0, 0]);
 }
 
-/** What needs the trunk: the PCs off the desk and the bench, and the half racks at the foot of a wall's bay. */
+/** What needs the trunk and the ducts: the PCs off the desk and the bench, the half racks at the foot of a wall's bay, and the shelves with a small switch. */
 export interface AtWalls {
   pcs: readonly PlaceId[];
   halves: readonly PlaceId[];
+  switches: readonly BayId[];
 }
 
 /** The trunk over the skirting, as far as these need it: the bench's own part is not in it (`benchHolds`). */
-export function skirtTrunk({ pcs, halves }: AtWalls, desk: spotTypes.Desk): Solid[] {
+export function skirtTrunk({ pcs, halves }: Omit<AtWalls, 'switches'>, desk: spotTypes.Desk): Solid[] {
   const [low, high] = [TRUNK.y - TRUNK.half, TRUNK.y + TRUNK.half],
     d = TRUNK.depth,
     bays = [...pcs, ...halves].flatMap((p) => bayOf(p)?.bay ?? []),

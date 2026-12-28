@@ -1321,6 +1321,9 @@ sltiu
 sltu
 smaa
 smain
+smallleads
+smallswitch
+smallswitches
 smclk
 smcore
 smdat

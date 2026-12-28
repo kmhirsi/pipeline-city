@@ -25,6 +25,8 @@ import type * as pcsTypes from './pcs';
 import type * as shelvesTypes from './shelves';
 import { newRacks } from './racks';
 import type * as racksTypes from './racks';
+import { newSmallPlaces } from './smallswitches';
+import type * as smallTypes from './smallswitches';
 import type * as stillglowTypes from './stillglow';
 
 /** A case in the layout: its outside, and its inside (the board hangs at that one's corner). */
@@ -83,6 +85,8 @@ export interface Held {
   racks: racksTypes.Racks;
   /** The air conditioner on the back wall (`aircon.ts`). */
   aircon: airconTypes.AirPlace;
+  /** The small switches on the shelves (`smallswitches.ts`). */
+  small: smallTypes.SmallPlaces;
   /** The room and the machine of a game about to show, built beside what stands (`gameload.ts`). */
   game: shellmoveTypes.ShellBuild | null;
   /** The machine a swap replaced, the room too with a new case, and the steps since: they go once the new ones have drawn (`oldroom.ts`). */
@@ -154,6 +158,7 @@ export const newHeld = (): Held => ({
   build: null,
   racks: newRacks(),
   aircon: newAirPlace(),
+  small: newSmallPlaces(),
   game: null,
   replaced: null,
   oldCase: null,
