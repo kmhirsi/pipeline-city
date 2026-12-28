@@ -15,6 +15,7 @@ import { rackMoves, rackStep } from './racks';
 import { shelvesFollow } from './shelves';
 import { lensRoom, spotOf } from './pcs';
 import type { Graphics, Snapshot } from './types';
+import { wallPcsStep } from './wallpcs';
 import type { World } from './world';
 
 /** What a step of the frame reads: the snapshot, the step (s), the pixel ratio and the settings. */
@@ -74,6 +75,7 @@ export const liveStep = (w: World, p: Step): ReturnType<typeof roomStep> => {
   rackMoves(w, Math.min(0.1, p.dt));
   rackStep(w, w.clock.air / 1000, step);
   shelvesFollow(w);
+  wallPcsStep(w.held);
   airconStep(w, w.clock.air / 1000);
   return hour;
 };

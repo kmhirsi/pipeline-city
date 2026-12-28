@@ -1757,3 +1757,6 @@ sidemains
 skirtruns
 standview
 pcmove
+pclight
+lampsum
+wallpcs
