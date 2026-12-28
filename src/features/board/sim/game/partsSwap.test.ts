@@ -2,7 +2,7 @@
 import { assert, beforeAll, describe, expect, it } from 'vitest';
 import { ECONOMY } from '@/features/economy/sim/economy';
 import { JobState } from '@/core/sim/memmap';
-import { netRig } from '@/worker/game/testkit';
+import { netRig, rig } from '@/worker/game/testkit';
 import { Game } from '@/worker/game/game';
 import type { FitPart } from '@/worker/protocol';
 
@@ -78,5 +78,20 @@ describe('a queued part on a machine with clients online', () => {
     const before = g.netCount.delivered;
     expect(busy(g, 2000, () => g.netCount.delivered > before + 2)).not.toBeNull();
     expect(g.inventory.some((i) => i.id === invId)).toBe(true);
+  });
+});
+
+describe('a new drive', () => {
+  it('that a button fits is formatted while the machine is off for it, so it holds data at once', () => {
+    const g = rig('nvme2', { cpu: 'cpu2', os: false, ram: 'ram2', economy: { baseDemandPerTick: 0 } }),
+      fit = (spec: string) => {
+        g.purchase(spec);
+        return g.fitParts(g.inventory.filter((i) => i.spec === spec).map((i) => ({ invId: i.id })));
+      };
+    expect(fit('os2')).toStrictEqual({ ok: true });
+    expect(g.powerButton().ok).toBe(true);
+    expect(fit('ssd1')).toMatchObject({ ok: true });
+    expect(g.powered).toBe(true);
+    expect(g.osDrives().map((d) => g.disks.get(d.id)?.mount)).toStrictEqual(['clean', 'clean']);
   });
 });
