@@ -17,7 +17,7 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
 import { exportScene } from './export.mjs';
-import { gameMap } from './ktx2.mjs';
+import { gameMaps } from './ktx2.mjs';
 import { readManifest } from './manifest.mjs';
 import { blender, decode, directGroups, readWork, writeWork } from './work.mjs';
 
@@ -206,14 +206,16 @@ for (const g of groups) {
     bytes = rgbm.encode({ ...size, rgb, scale }, keep),
     file = rgbm.png(bytes, size);
   writeFileSync(join(out, `${g.id}.png`), file);
-  // (and the same bytes as the game loads them, KTX2: `ktx2.mjs`; `npm run bake:lm` does it for the files already there)
-  const ktx2 = await gameMap(g.id, { bytes, ...size }, { keep, halve });
+  // (and the same bytes as the game loads them, KTX2: `ktx2.mjs`, and a lossless WebP: `webp.mjs`; `npm run bake:lm` does it for the files already there)
+  const { ktx2, webp } = await gameMaps(g.id, { bytes, ...size }, { keep, halve });
   writeFileSync(join(out, `${g.id}.ktx2`), ktx2);
+  writeFileSync(join(out, `${g.id}.webp`), webp);
   const entry = {
     id: g.id,
     kind: g.kind,
     file: `${g.id}.png`,
     ktx2: `${g.id}.ktx2`,
+    webp: `${g.id}.webp`,
     scale,
     ...(g.kind === 'lamp' ? { lead: leadOf(g) } : {}),
     ...(g.kind === 'sun' && g.hour !== undefined ? { hour: g.hour } : {}),

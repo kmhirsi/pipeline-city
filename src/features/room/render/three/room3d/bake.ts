@@ -16,7 +16,7 @@ const BAKE_URL = `${import.meta.env.BASE_URL}bake/room/`;
 let bakeLoad: Promise<Bake | null> | null = null,
   bakeRenderer: WebGLRenderer | undefined;
 /**
- * From this texture level up (High), the light maps come as the bake's own PNGs, exact; below it as KTX2, a fifth of the download and a
+ * From this texture level up (High), the light maps come with the bake's exact bytes (a lossless WebP, else the PNG); below it as KTX2, a fifth of the download and a
  * quarter of the memory (a phone's). A dim texel's RGBM multiplier is a few levels of 255, and a compressed block keeps its ends to five or six
  * bits: each 4x4 block is off by up to a quarter, and the eye's lift shows the blocks on the bed by day (light.md, "Offline bakes").
  */
@@ -47,7 +47,7 @@ async function roomBake(): Promise<Bake | null> {
 
 /**
  * Starts loading the room's light bake now, before the room is built (its files load while the build holds the page). With the page's
- * renderer and textures under `EXACT_MAPS` the maps come as KTX2 (the formats of its GPU); a call with none, or a load begun before, takes the PNGs.
+ * renderer and textures under `EXACT_MAPS` the maps come as KTX2 (the formats of its GPU); a call with none, or a load begun before, takes the exact ones.
  */
 export const preloadRoomBake = (renderer?: WebGLRenderer): void => {
   bakeRenderer ??= renderer;

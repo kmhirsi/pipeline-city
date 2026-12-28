@@ -5,6 +5,7 @@ import * as pixi from 'pixi.js';
 import type { Rect } from '@/core/render/three/artlod';
 import { collectGradients } from '@/core/render/ink';
 import { initThumbs } from '../thumbs';
+import { redraw, slimArt, whenRested } from './bakespare';
 
 let renderer: pixi.Renderer | null = null;
 let starting = false;
@@ -27,6 +28,11 @@ async function createRenderer(): Promise<void> {
     antialias: true,
   });
   renderer = r;
+  // (Pixi's own listener came first: it has its new context by now)
+  r.canvas.addEventListener('webglcontextrestored', () => {
+    redraw(r);
+    freeBakePools();
+  });
   initThumbs(r);
 }
 
@@ -43,6 +49,17 @@ export function freeBakePools(): void {
   pixi.BigPool.getPool(pixi.BatchableGraphics).clear();
   pixi.TexturePool.clear();
 }
+
+/** The bakes rest: the art baked since the last rest lets go of what only a first bake needs, and so do the pools. */
+const baked = whenRested((all) => {
+  if (!renderer) {
+    return;
+  }
+  for (const art of all) {
+    slimArt(art, renderer);
+  }
+  freeBakePools();
+});
 
 /** A Text draws at its own resolution: raise it to the bake's, so the names stay sharp when the texture is dense. */
 function sharpen(node: pixi.Container, res: number): void {
@@ -146,6 +163,7 @@ export class ArtBaker {
       clear: true,
       clearColor: [0, 0, 0, 0],
     });
+    baked(this.art);
     const out = document.createElement('canvas');
     out.width = w;
     out.height = h;

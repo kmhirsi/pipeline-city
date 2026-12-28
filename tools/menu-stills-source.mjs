@@ -32,12 +32,25 @@ export const hashOf = (data) => createHash('sha1').update(data).digest('hex').sl
 const bare = (text) => text.replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*|\bexport\b|\s+/gu, '');
 
 /**
+ * A file of the bake as the hash takes it: the manifest without the names of the WebPs, which hold the same bytes as the PNGs.
+ * @param {string} dir
+ * @param {string} f
+ */
+function lightOf(dir, f) {
+  const file = readFileSync(path.join(dir, f));
+  return f === 'manifest.json' ? file.toString('utf8').replaceAll(/,\s*"webp": "[^"]*"/gu, '') : file;
+}
+
+/**
  * The hash of what the stills are taken from.
  * @param {string} root the repo's folder
  */
 export function sourceHash(root) {
-  const files = readdirSync(path.join(root, BAKE)).toSorted(),
+  const dir = path.join(root, BAKE),
+    files = readdirSync(dir)
+      .filter((f) => !f.endsWith('.webp'))
+      .toSorted(),
     shot = readFileSync(path.join(root, SHOT), 'utf8');
-  const parts = [hashOf(bare(shot)), ...files.map((f) => `${f}:${hashOf(readFileSync(path.join(root, BAKE, f)))}`)];
+  const parts = [hashOf(bare(shot)), ...files.map((f) => `${f}:${hashOf(lightOf(dir, f))}`)];
   return hashOf(parts.join('\n'));
 }

@@ -12,7 +12,8 @@
    "file": "desk.png",
    "ktx2": "desk.ktx2",
    "scale": 8.95239543914795,
-   "lead": 223047328.25021774
+   "lead": 223047328.25021774,
+   "webp": "desk.webp"
   },
   {
    "id": "downlight",
@@ -20,7 +21,8 @@
    "file": "downlight.png",
    "ktx2": "downlight.ktx2",
    "scale": 0.1314009428024292,
-   "lead": 924849525.4452969
+   "lead": 924849525.4452969,
+   "webp": "downlight.webp"
   },
   {
    "id": "floor",
@@ -28,7 +30,8 @@
    "file": "floor.png",
    "ktx2": "floor.ktx2",
    "scale": 0.2245822548866272,
-   "lead": 31166739.54789073
+   "lead": 31166739.54789073,
+   "webp": "floor.webp"
   },
   {
    "id": "bedside",
@@ -36,7 +39,8 @@
    "file": "bedside.png",
    "ktx2": "bedside.ktx2",
    "scale": 2.7077369689941406,
-   "lead": 31166739.54789073
+   "lead": 31166739.54789073,
+   "webp": "bedside.webp"
   },
   {
    "id": "strips",
@@ -44,7 +48,8 @@
    "file": "strips.png",
    "ktx2": "strips.ktx2",
    "scale": 0.7342490553855896,
-   "lead": 18.750043845656187
+   "lead": 18.750043845656187,
+   "webp": "strips.webp"
   },
   {
    "id": "picture",
@@ -52,7 +57,8 @@
    "file": "picture.png",
    "ktx2": "picture.ktx2",
    "scale": 0.13746464252471924,
-   "lead": 13.105280390932647
+   "lead": 13.105280390932647,
+   "webp": "picture.webp"
   },
   {
    "id": "wall",
@@ -60,7 +66,8 @@
    "file": "wall.png",
    "ktx2": "wall.ktx2",
    "scale": 28.595199584960938,
-   "lead": 168.468862421031
+   "lead": 168.468862421031,
+   "webp": "wall.webp"
   },
   {
    "id": "sconce",
@@ -68,7 +75,8 @@
    "file": "sconce.png",
    "ktx2": "sconce.ktx2",
    "scale": 0.07947563380002975,
-   "lead": 286418197.70789385
+   "lead": 286418197.70789385,
+   "webp": "sconce.webp"
   },
   {
    "id": "led",
@@ -76,7 +84,8 @@
    "file": "led.png",
    "ktx2": "led.ktx2",
    "scale": 0.028494928032159805,
-   "lead": 0.48
+   "lead": 0.48,
+   "webp": "led.webp"
   },
   {
    "id": "screen",
@@ -84,21 +93,24 @@
    "file": "screen.png",
    "ktx2": "screen.ktx2",
    "scale": 0.03448393568396568,
-   "lead": 0.168
+   "lead": 0.168,
+   "webp": "screen.webp"
   },
   {
    "id": "sky",
    "kind": "sky",
    "file": "sky.png",
    "ktx2": "sky.ktx2",
-   "scale": 9.16737174987793
+   "scale": 9.16737174987793,
+   "webp": "sky.webp"
   },
   {
    "id": "city",
    "kind": "city",
    "file": "city.png",
    "ktx2": "city.ktx2",
-   "scale": 9.849367141723633
+   "scale": 9.849367141723633,
+   "webp": "city.webp"
   },
   {
    "id": "sun-20",
@@ -106,7 +118,8 @@
    "file": "sun-20.png",
    "ktx2": "sun-20.ktx2",
    "scale": 0.1695118248462677,
-   "hour": 20
+   "hour": 20,
+   "webp": "sun-20.webp"
   }
  ],
  "dark": [
