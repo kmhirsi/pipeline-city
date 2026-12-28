@@ -24,7 +24,7 @@ export function within(o: threeTypes.Object3D, set: ReadonlySet<threeTypes.Objec
   return false;
 }
 
-/** What a scan found: the casters that changed, and whether a still one is gone from view. */
+/** What a scan found: the casters that moved, and whether a still one came into view or is gone from it. */
 export interface Changes {
   fresh: threeTypes.Object3D[];
   stale: boolean;
@@ -48,7 +48,7 @@ const _bounds = new Sphere();
 export class CasterScan {
   /** Each caster shown at the last scan. */
   private readonly seen = new Map<threeTypes.Object3D, Seen>();
-  /** Each spinning part's fingerprint at the last scan: it does not make a mover, only a change. */
+  /** Each spinning part's fingerprint at the last scan. */
   private spins = new Map<threeTypes.Object3D, number>();
   private nextSpins = new Map<threeTypes.Object3D, number>();
   /** Each spinning part's seat at the last scan: its parent's fingerprint. */
@@ -56,28 +56,36 @@ export class CasterScan {
   private nextSeats = new Map<threeTypes.Object3D, number>();
   /** This scan's changed casters, its number, and how many casters it saw. */
   private fresh: threeTypes.Object3D[] = [];
+  /** Did a caster come into view in this scan, and the movers the scan was asked with. */
+  private came = false;
+  private movers: ReadonlySet<threeTypes.Object3D> = new Set();
   private scans = 0;
   private shown = 0;
-  /** The objects shown now that are always movers (`alwaysMoves`). */
+  /** The objects shown now that are always movers (`alwaysMoves`, and the spinning parts). */
   always: threeTypes.Object3D[] = [];
 
   constructor(private readonly reach: reachTypes.LightReach) {}
 
   /**
-   * Walks `root` (every world matrix set). A spinning part (`userData.spin`, a fan's rotor) is no mover for its turn: it would move every frame. Its
-   * turn counts as a change, so a catch-up redraws. It is one when what carries it moves (`carried`). A mesh whose vertices move under a still matrix (`userData.live`, a held cable) changes on
+   * Walks `root` (every world matrix set). A spinning part (`userData.spin`, a fan's rotor) always is a mover, so no still picture holds it. Its turn
+   * is no move (it would be one on every frame): it only makes the lights dirty, so a catch-up redraws. A move of what carries it is one (`carried`). A mesh whose vertices move under a still matrix (`userData.live`, a held cable) changes on
    * every scan. A caster in `movers` (or under one) may go from view: no still picture holds it.
+   *
+   * A caster that comes into view is a still one until it moves: a PC that gets its machine back shows some 200 parts at once, and as movers they
+   * were drawn into every map on every frame until they settled.
    */
   changes(root: threeTypes.Object3D, movers: ReadonlySet<threeTypes.Object3D>): Changes {
     this.nextSpins.clear();
     this.nextSeats.clear();
     this.fresh = [];
+    this.came = false;
+    this.movers = movers;
     this.scans++;
     this.shown = 0;
     this.always = [];
     this.reach.newScan();
     this.walk(root);
-    const stale = this.lost(movers),
+    const stale = this.lost(movers) || this.came,
       { spins, seats } = this;
     this.seats = this.nextSeats;
     this.nextSeats = seats;
@@ -112,10 +120,11 @@ export class CasterScan {
       this.reach.touch(o, boundsUnder(o, _bounds), layersUnder(o));
     }
     this.nextSpins.set(o, h);
+    this.always.push(o);
     this.carried(o);
   }
 
-  /** A rotor carried by a part that moves is a mover as the part is: the still pictures kept its shadow where the part had come from. */
+  /** A rotor carried by a part that moves, or new in view, is a change that every light catches up with at once. */
   private carried(o: threeTypes.Object3D): void {
     const at = o.parent ? printOf(o.parent) : 0;
     if (this.seats.get(o) !== at) {
@@ -124,9 +133,19 @@ export class CasterScan {
     this.nextSeats.set(o, at);
   }
 
+  /** `o` moved, or it came into view (`isNew`): that is a still caster's, but not under a mover (the still pictures are without it). */
+  private changed(o: threeTypes.Object3D, isNew: boolean): void {
+    if (isNew && !within(o, this.movers)) {
+      this.came = true;
+    } else {
+      this.fresh.push(o);
+    }
+  }
+
   private caster(m: threeTypes.Mesh): void {
     this.shown++;
     let was = this.seen.get(m);
+    const isNew = !was;
     if (!was) {
       this.seen.set(m, (was = { print: Number.NaN, placed: undefined, geometry: m.geometry, scan: this.scans }));
     }
@@ -140,7 +159,7 @@ export class CasterScan {
     was.placed = placedAt(m);
     was.geometry = m.geometry;
     if (!same || m.userData['live'] === true) {
-      this.fresh.push(m);
+      this.changed(m, isNew && m.userData['live'] !== true);
       this.reach.touch(m, boundsOf(m, _bounds), m.layers.mask);
     }
   }

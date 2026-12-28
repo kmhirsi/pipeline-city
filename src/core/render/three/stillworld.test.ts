@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Group, Mesh, Object3D, PerspectiveCamera, Scene } from 'three';
-import { keepWorldStill, syncWorld } from './stillworld';
+import { keepWorldStill, restWorld, syncWorld } from './stillworld';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {
@@ -155,6 +155,22 @@ describe('keepWorldStill', () => {
       expect(s).not.toHaveBeenCalled();
     }
     b.position.y += 3;
+    scene.updateMatrixWorld();
+    expect(worlds(scene)).toStrictEqual(expected(scene));
+  });
+
+  it('leaves what is under a resting object as it is, and brings all of it up to date once it is back', () => {
+    const { scene, a, b, c } = tree();
+    keepWorldStill(scene);
+    scene.updateMatrixWorld();
+    restWorld(a, true);
+    const was = [...c.matrixWorld.elements];
+    a.position.x += 5;
+    b.position.y += 3;
+    scene.updateMatrixWorld();
+    scene.updateMatrixWorld();
+    expect([...c.matrixWorld.elements]).toStrictEqual(was);
+    restWorld(a, false);
     scene.updateMatrixWorld();
     expect(worlds(scene)).toStrictEqual(expected(scene));
   });

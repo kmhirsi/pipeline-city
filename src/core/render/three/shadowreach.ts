@@ -2,7 +2,7 @@
 // both changed since its map's last draw, and each caster's bounds at its last change.
 import { Sphere } from 'three';
 import type * as threeTypes from 'three';
-import { inAScene, isPoint, layersOf, rangeOf } from './shadowbounds';
+import { inAScene, layersOf, rangeOf } from './shadowbounds';
 import type * as boundsTypes from './shadowbounds';
 
 const OWN_MAP = 'shadowOwnMap';
@@ -66,11 +66,11 @@ export class LightReach {
     }
   }
 
-  /** Every map drawn so far is owed a redraw (not a cube map's, nor one its owner redraws: they have no still picture). */
+  /** Every map drawn so far is owed a redraw (not one its owner redraws: it has no still picture). */
   askAll(): void {
     for (const r of this.lights) {
       const sh = r.l.shadow;
-      if (sh?.map && !sh.autoUpdate && !isPoint(r.l) && r.l.userData[OWN_MAP] !== true) {
+      if (sh?.map && !sh.autoUpdate && r.l.userData[OWN_MAP] !== true) {
         sh.needsUpdate = true;
         this.defer(r);
       }

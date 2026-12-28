@@ -1,7 +1,17 @@
 // The still depth pictures of the lights' shadow maps, for the shadow cache (shadows.ts): made, copied into a map, dropped.
-import { DepthFormat, DepthTexture, RedFormat, UnsignedByteType, UnsignedIntType, WebGLRenderTarget } from 'three';
+import {
+  CubeDepthTexture,
+  DepthFormat,
+  DepthTexture,
+  RedFormat,
+  UnsignedByteType,
+  UnsignedIntType,
+  WebGLCubeRenderTarget,
+  WebGLRenderTarget,
+} from 'three';
 import type * as threeTypes from 'three';
 import type { Light } from './shadowbounds';
+import { contextOf } from './threeparts';
 
 interface Still {
   rt: WebGLRenderTarget;
@@ -15,6 +25,34 @@ const sameSize = (a: threeTypes.RenderTarget, b: threeTypes.RenderTarget): boole
 function free(rt: WebGLRenderTarget): void {
   rt.depthTexture?.dispose();
   rt.dispose();
+}
+
+/** A point light's map: a cube of six depth faces. */
+const isCube = (rt: threeTypes.RenderTarget): boolean =>
+  'isWebGLCubeRenderTarget' in rt && rt.isWebGLCubeRenderTarget === true;
+
+/** A target that takes the depth of `map`. (Only the depth is copied: the colour buffer is the smallest that makes the target whole.) */
+function pictureFor(map: threeTypes.RenderTarget): WebGLRenderTarget {
+  const colour = { format: RedFormat, type: UnsignedByteType } as const,
+    cube = isCube(map),
+    depth = cube
+      ? new CubeDepthTexture(map.width, UnsignedIntType)
+      : new DepthTexture(map.width, map.height, UnsignedIntType),
+    rt = cube ? new WebGLCubeRenderTarget(map.width, colour) : new WebGLRenderTarget(map.width, map.height, colour);
+  depth.format = DepthFormat;
+  // (three's types take no cube depth on a cube target; three itself puts one there)
+  Reflect.set(rt, 'depthTexture', depth);
+  return rt;
+}
+
+/** The framebuffers three keeps for a cube target, one a face. */
+function facesOf(r: threeTypes.WebGLRenderer, rt: threeTypes.RenderTarget): readonly WebGLFramebuffer[] {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- three's types call it unknown
+  const { __webglFramebuffer: faces } = r.properties.get(rt) as { __webglFramebuffer?: readonly WebGLFramebuffer[] };
+  if (faces?.length !== 6) {
+    throw new Error('a cube shadow map to copy has no framebuffers');
+  }
+  return faces;
 }
 
 export class StillPictures {
@@ -51,17 +89,7 @@ export class StillPictures {
       if (s) {
         free(s.rt);
       }
-      // only the depth is copied: the colour buffer is the smallest that makes the target whole
-      const depth = new DepthTexture(map.width, map.height, UnsignedIntType);
-      depth.format = DepthFormat;
-      s = {
-        rt: new WebGLRenderTarget(map.width, map.height, {
-          format: RedFormat,
-          type: UnsignedByteType,
-          depthTexture: depth,
-        }),
-        epoch: -1,
-      };
+      s = { rt: pictureFor(map), epoch: -1 };
       this.r.initRenderTarget(s.rt);
       this.pictures.set(l, s);
     }
@@ -82,8 +110,27 @@ export class StillPictures {
     }
     r.state.setScissorTest(false);
     r.state.buffers.depth.setMask(true);
-    r.copyTextureToTexture(source, target);
+    if (isCube(to)) {
+      this.copyFaces(from, to);
+    } else {
+      r.copyTextureToTexture(source, target);
+    }
     r.setRenderTarget(r.getRenderTarget(), r.getActiveCubeFace(), r.getActiveMipmapLevel());
+  }
+
+  /** The six faces' depth, one after the other: `copyTextureToTexture` knows flat pictures only. */
+  private copyFaces(from: threeTypes.RenderTarget, to: threeTypes.RenderTarget): void {
+    const { r } = this,
+      gl = contextOf(r),
+      into = facesOf(r, to),
+      { width: w, height: h } = to;
+    for (const [i, face] of facesOf(r, from).entries()) {
+      r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, face);
+      r.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, into[i] ?? null);
+      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    }
+    r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    r.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
   }
 
   /** `l`'s still picture is out of date. */

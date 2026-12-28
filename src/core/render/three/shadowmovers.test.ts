@@ -1,6 +1,6 @@
 // The movers of the shadow cache: an object that is always one (the side panel), and the maps while the budget defers a light's still picture.
 import { assert, describe, expect, it } from 'vitest';
-import { BoxGeometry, DepthTexture, Mesh, PerspectiveCamera, Scene, SpotLight, WebGLRenderTarget } from 'three';
+import { BoxGeometry, DepthTexture, Group, Mesh, PerspectiveCamera, Scene, SpotLight, WebGLRenderTarget } from 'three';
 import type * as threeTypes from 'three';
 import { alwaysMoves } from './shadowcasters';
 import { Movers } from './shadowmovers';
@@ -75,7 +75,7 @@ function rig() {
     }
     return [...log];
   };
-  return { panel, other, lights, cache, frame, picture, gl };
+  return { scene, panel, other, lights, cache, frame, picture, gl };
 }
 
 /** A rig that has stood still since long: its maps and its still pictures are drawn. */
@@ -109,6 +109,21 @@ describe('an object that is always a mover', () => {
     const { epoch } = m;
     m.join([panel, child], false, 0);
     expect(m.list).toStrictEqual([panel]);
+    expect(m.epoch).toBe(epoch);
+  });
+  it('stays while it is out of view in the scene, and goes when it leaves the scene: no still picture held it', () => {
+    const m = new Movers(),
+      scene = new Scene(),
+      panel = box();
+    scene.add(panel);
+    m.keep([panel]);
+    const { epoch } = m;
+    m.keep([]);
+    expect(m.settle(5000)).toBe(false);
+    expect(m.list).toStrictEqual([panel]);
+    scene.remove(panel);
+    expect(m.settle(6000)).toBe(false);
+    expect(m.list).toStrictEqual([]);
     expect(m.epoch).toBe(epoch);
   });
   it('hides the movers for a draw, and shows them again', () => {
@@ -155,5 +170,23 @@ describe('the maps while a panel swings', () => {
     expect(cache.pending).toBe(true);
     expect(frame(2148)).toStrictEqual(['movers 0', 'whole 1', 'movers 1']);
     expect(cache.pending).toBe(false);
+  });
+  it('draws only the movers for a rotor that turned, and the whole map for a light its owner moved', () => {
+    const { scene, lights, frame } = still(),
+      rotor = new Group();
+    rotor.userData['spin'] = true;
+    rotor.add(box());
+    scene.add(rotor);
+    for (const t of [2100, 2116, 2132, 2148, 4000, 4016, 4032]) {
+      frame(t);
+    }
+    rotor.rotation.z = 1;
+    expect(frame(4100)).toStrictEqual([]);
+    const [lamp] = lights;
+    assert(lamp);
+    catchUp(lamp);
+    expect(frame(4116)).toStrictEqual(['movers 0']);
+    lamp.shadow.needsUpdate = true;
+    expect(frame(4132)).toStrictEqual(['whole 0', 'movers 0']);
   });
 });

@@ -1,6 +1,5 @@
 import { Group } from 'three';
 import type * as threeTypes from 'three';
-import { isPoint } from './shadowbounds';
 import type * as boundsTypes from './shadowbounds';
 import { CasterScan } from './shadowcasters';
 import { Movers } from './shadowmovers';
@@ -11,8 +10,9 @@ import { StillPictures } from './shadowstill';
 // a shadow map is one depth picture: three draws every caster into every map again. Here the casters that move (the movers) are kept
 // out of a still depth picture per light, drawn once; while they move, each map is that picture copied in, with only the movers drawn
 // over it. Depth is a minimum over what is drawn, so the map is the same one a full redraw makes. When nothing has moved for a while the
-// movers are forgotten and the next redraw is a plain one again. The side panel always is a mover (`alwaysMoves`): once the others are forgotten,
-// each light's still picture is drawn again, one a frame, so that the panel's next swing finds them ready.
+// movers are forgotten and the next redraw is a plain one again. The side panel (`alwaysMoves`) and the fans' rotors always are movers: once the
+// others are forgotten, each light's still picture is drawn again, one a frame, so that the panel's next swing and the rotors' next turn find
+// them ready. A point light's map is a cube of six depth faces, and so is its still picture.
 // A still scene draws no map: a catch-up request (`catchUp`) redraws only if a caster changed since the light's last draw. A light at
 // intensity 0 is not seen, so its map is not drawn: its request waits, and the map is drawn on the first frame the light is lit.
 // A change marks only the lights it can reach: a caster outside a light's range (`rangeOf`) is not in its map, before or after. Nor is a
@@ -20,8 +20,7 @@ import { StillPictures } from './shadowstill';
 // Parts: shadowcasters.ts (the casters' scan), shadowmovers.ts, shadowreach.ts (the lights a change reaches), shadowstill.ts, shadowbounds.ts (measures).
 
 /**
- * Whole-scene map draws per frame (a light's map drawn from scratch: the no-movers path, a point light, a light whose still picture is out
- * of date). A `scan` (one per drawn frame) refills the budget. A deferred light waits: its request stays, oldest first; while things move its map
+ * Whole-scene map draws per frame (a light's map drawn from scratch: the no-movers path, a light whose still picture is out of date). A `scan` (one per drawn frame) refills the budget. A deferred light waits: its request stays, oldest first; while things move its map
  * is made from its last still picture meanwhile (`tideOver`), or a panel that shuts would stand in the shadow of where it was a frame ago.
  */
 const MAX_FULL = 1;
@@ -126,8 +125,7 @@ export class ShadowCache {
     }
     for (const l of due) {
       const sh = l.shadow;
-      // (a point light's map is a cube of six depth faces: the still picture is one face's copy, so it redraws whole)
-      if (!sh || sh.autoUpdate || isPoint(l)) {
+      if (!sh || sh.autoUpdate) {
         this.draw([l], scene, camera);
       } else {
         this.redraw(l, sh, view);
@@ -178,13 +176,13 @@ export class ShadowCache {
     if (!sh || sh.autoUpdate) {
       return false;
     }
-    return this.movers.list.length === 0 || isPoint(l) || !this.cheap(l);
+    return this.movers.list.length === 0 || !this.cheap(l);
   }
 
-  /** `l`'s still picture, if its map can be a copy of it now: one of this epoch and the map's size, and a caster moved (a move's redraw). */
+  /** `l`'s still picture, if its map can be a copy of it now: one of this epoch and the map's size. */
   private cheap(l: Light): threeTypes.RenderTarget | undefined {
     const map = l.shadow?.map;
-    return this.moved && map ? this.still.current(l, map, this.movers.epoch) : undefined;
+    return map ? this.still.current(l, map, this.movers.epoch) : undefined;
   }
 
   /** A deferred light's map while things move: its last still picture with the movers where they stand now. Its request stays. */
@@ -210,6 +208,10 @@ export class ShadowCache {
       return true;
     }
     const r = this.reach.of(l);
+    // (asked by the light's owner, not by a catch-up nor the budget: the light moved, so its still picture is of another place)
+    if (sh.needsUpdate && r.since === Infinity) {
+      this.still.expire(l);
+    }
     if (l.userData[CATCH_UP] === true) {
       l.userData[CATCH_UP] = false;
       if (r.dirty) {

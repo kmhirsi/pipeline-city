@@ -6,6 +6,7 @@ import type * as threeTypes from 'three';
 import { machinesView } from '@/app/machinesView';
 import { screenPx } from '@/core/render/three/artlod';
 import { boxOut } from '@/core/render/three/standview';
+import { restWorld } from '@/core/render/three/stillworld';
 import { farKey } from '../far/key';
 import { madeSteps } from '../far/made';
 import { newRow } from '../far/model';
@@ -133,6 +134,7 @@ function whole(m: Standing, seat: Seat, on: boolean): void {
   if (seat.whole !== on) {
     seat.whole = on;
     m.root.visible = !on;
+    restWorld(m.root, on);
     seat.model.close(seat.slot, on);
   }
 }
@@ -162,6 +164,7 @@ export function takeSeat(held: Held, from: Standing, to: Standing): void {
     seats.delete(from);
     seats.set(to, seat);
     to.root.visible = !seat.whole;
+    restWorld(to.root, seat.whole);
   }
   if (rest) {
     rests.delete(from);

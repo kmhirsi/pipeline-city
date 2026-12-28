@@ -9,6 +9,17 @@ interface Kept {
   _trs?: Float64Array;
   _in?: Object3D | null;
   _placed?: number;
+  /** What is under it is left as it is (`restWorld`), and whether the object moved meanwhile. */
+  _rests?: boolean;
+  _behind?: boolean;
+}
+
+/**
+ * What is under `o` draws nothing for a while (a machine whose far model stands for it), so `syncWorld` leaves it out: a maxed machine is some
+ * 2,300 objects to look at on every frame. Once it is back (`on` false), the next sync brings all of it up to date.
+ */
+export function restWorld(o: Object3D & Kept, on: boolean): void {
+  o._rests = on;
 }
 
 /** three's own update: an object that has another one does more than the matrices. */
@@ -137,7 +148,15 @@ function syncTree(o: Object3D, force: boolean): void {
     }
     o.matrixWorldNeedsUpdate = false;
   }
+  if (kept._rests === true) {
+    kept._behind = moved || kept._behind === true;
+    return;
+  }
+  const all = moved || kept._behind === true;
+  if (kept._behind === true) {
+    kept._behind = false;
+  }
   for (const c of o.children) {
-    syncWorld(c, moved);
+    syncWorld(c, all);
   }
 }

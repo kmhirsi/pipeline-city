@@ -5,16 +5,24 @@ import { Refresh } from './graphicsRefresh';
 const FRAMES = 40;
 /** Over this share of late frames the pace is one the machine does not hold. */
 const LATE = 0.2;
-/** The wait before a faster pace is tried again (ms): the first, and the longest. It doubles at each try that fails. */
-const TRY_MS = 10_000,
-  TRY_MOST_MS = 160_000;
+/**
+ * The wait before a faster pace is tried again (ms): the first, and the longest. It doubles at each try that fails within `HELD_MS`, and starts
+ * over after a pace that held: what is slow then (a room that loads, a part that is built) soon ends.
+ */
+const TRY_MS = 3000,
+  TRY_MOST_MS = 160_000,
+  HELD_MS = 30_000;
 /** No pace is slower than this for being late (ms a frame). */
 const SLOWEST_MS = 34;
 
+/** The most refreshes of `screen` ms for a frame that do not go under `fps`. (A hundredth over counts as even: a clock is never exact.) */
+const stepAt = (fps: number, screen: number): number => Math.max(1, Math.floor(1000 / fps / screen + 0.05));
+
 /**
- * Holds a frame loop to `fps` with an even step: each drawn frame stays up for the same number of the screen's refreshes, the number that comes
- * nearest to the limit (60 on a 160 Hz screen: 3 of them, 53 a second; on 144 Hz: 2, 72 a second). A step that varies between 2 and 3 looks
- * like a stutter with no frame late. When the machine does not hold the step, it takes one refresh more, and tries again later.
+ * Holds a frame loop to `fps` with an even step: each drawn frame stays up for the same number of the screen's refreshes, the slowest step that
+ * is not under the limit (60 on a 160 Hz screen: 2 of them, 80 a second, as 3 would be 53; on 144 Hz: 2, 72 a second). A step that varies
+ * between 2 and 3 looks like a stutter with no frame late. When the machine does not hold the step, it takes one refresh more, and tries again
+ * later.
  */
 export class FrameGate {
   private readonly refresh = new Refresh();
@@ -26,6 +34,8 @@ export class FrameGate {
   private late = 0;
   private tryAt = Infinity;
   private wait = TRY_MS;
+  /** When the faster pace in use was tried. */
+  private triedAt = -Infinity;
 
   /** May this frame draw? */
   ready(now: number, fps: number): boolean {
@@ -43,7 +53,7 @@ export class FrameGate {
     if (!screen) {
       return this.limited(now, gone);
     }
-    const count = Math.max(1, Math.round(1000 / fps / screen)) + this.extra;
+    const count = stepAt(fps, screen) + this.extra;
     if (gone < (count - 0.5) * screen) {
       return false;
     }
@@ -77,11 +87,15 @@ export class FrameGate {
     const slow = this.late > FRAMES * LATE;
     if (slow && (count + 1) * screen <= SLOWEST_MS) {
       this.start(this.extra + 1);
+      // (the try failed at once: the next one waits longer)
+      const failed = now - this.triedAt < HELD_MS;
+      this.wait = failed ? Math.min(this.wait * 2, TRY_MOST_MS) : TRY_MS;
+      this.triedAt = -Infinity;
       this.tryAt = now + this.wait;
-      this.wait = Math.min(this.wait * 2, TRY_MOST_MS);
     } else if (!slow && this.extra > 0 && now >= this.tryAt) {
       this.start(this.extra - 1);
-      this.tryAt = now + this.wait;
+      this.triedAt = now;
+      this.tryAt = now + TRY_MS;
     } else {
       this.start(this.extra);
     }
