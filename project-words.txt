@@ -1762,3 +1762,12 @@ standview
 pcmove
 buybox
 tfit
+pclight
+lampsum
+wallpcs
+farpc
+farjob
+heckbert
+xyzw
+beginnormal
+defaultnormal

@@ -9,6 +9,7 @@ import { axesOf } from '@/core/render/three/freelook';
 import type * as freelookTypes from '@/core/render/three/freelook';
 import { turned } from '@/core/render/three/stand';
 import { COOLER, RACK_PLACE, RACK_REACH } from '@/features/room/render/three/backwall/plan';
+import { rackBlocks } from '@/features/room/render/three/backwall/blocks';
 import { FRONT_Z, eyeRoom } from '@/features/room/render/three/roomplan';
 import { flyBack } from './flights';
 import { eyeBox } from './eyebox';
@@ -111,21 +112,31 @@ function inside(at: number, eye: number, [low, high]: readonly [number, number])
   return end === eye || Math.abs(eye - at) < 1 ? 1 : Math.max(0.05, (end - at) / (eye - at));
 }
 
-/** The same with its eye in the room: where a wall would stop it, a wider lens brings it in. On a narrow screen (a phone held upright) that is not enough: the eye stops at
- * the wall, and the sides of the box are out of the picture. `open`: the back wall gives way. */
-export function fitted(s: Scope, box: Box3, { look, open }: { look: Look; open: boolean }): OrbitView {
+/** How a view is fitted: `open`: the back wall gives way; `place`: the rack in it, which its eye may come over. */
+interface Fit {
+  look: Look;
+  open: boolean;
+  place?: rackstandTypes.RackRow['place'];
+}
+/** Is this point of the floor in the box, seen from over it? */
+const within = ({ x, z }: freelookTypes.P3, r: cameraTypes.Room): boolean =>
+  x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
+/** The same with its eye in the room: where a wall or another rack would stop it, a wider lens brings it in. On a narrow screen (a phone held upright) that is not enough:
+ * the eye stops at the wall, and the sides of the box are out of the picture. */
+export function fitted(s: Scope, box: Box3, { look, open, place }: Fit): OrbitView {
   const room = eyeRoom(),
-    z1 = open ? FRONT_Z + BEHIND : room.z1;
+    free = { ...room, z0: look.from ?? room.z0, z1: open ? FRONT_Z + BEHIND : room.z1 },
+    others = rackBlocks({ racks: standsOf(s.held.racks).filter((r) => r.place !== place) });
   let v = holding(s, box, look);
   for (let fov = look.fov + 2; fov <= WIDEST; fov += 2) {
     const e = eyeOf(v);
-    if (e.x >= room.x0 && e.x <= room.x1 && e.z >= (look.from ?? room.z0) && e.z <= z1) {
+    if (within(e, free) && !others.some((r) => within(e, r))) {
       return v;
     }
     v = holding(s, box, { ...look, fov });
   }
   const e = eyeOf(v),
-    near = Math.min(inside(v.x, e.x, [room.x0, room.x1]), inside(v.z, e.z, [room.z0, z1]));
+    near = Math.min(inside(v.x, e.x, [room.x0, room.x1]), inside(v.z, e.z, [room.z0, free.z1]));
   return { ...v, height: v.height * near };
 }
 
@@ -148,7 +159,7 @@ function viewOf(s: Scope, { stand, unit }: rackidsTypes.Asked, rear: boolean): O
     box = rolled(s, stand, device ? new Box3().setFromObject(device) : rack.shut(new Box3())),
     whole: Look = rear ? LOOKS[kind].rear : { ...LOOKS[kind].front, ...PAST[stand.place] },
     look = device ? { ...DEVICE, yaw: yawsOf(stand)[Number(rear)] ?? 0 } : { ...whole, yaw: at.turn + whole.yaw };
-  return fitted(s, box, { look, open: rear && kind === 'full' });
+  return fitted(s, box, { look, open: rear && kind === 'full', place: stand.place });
 }
 
 /** Flies to the rack or the device an id names; false: it names none that stands. `rear`: to its rear, for which the half rack rolls out; for its front it rolls back. */

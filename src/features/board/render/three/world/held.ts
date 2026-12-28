@@ -16,6 +16,8 @@ import type { Machine3D } from '../machine3d';
 import type * as aheadTypes from './ahead';
 import { newAirPlace } from './aircon';
 import type * as airconTypes from './aircon';
+import { newFar } from './far';
+import type * as farTypes from './far';
 import { newMoves } from './partplay';
 import { DESK_PC } from './places';
 import type * as partplayTypes from './partplay';
@@ -57,6 +59,8 @@ export interface Held {
   lamps: Machine3D | null;
   /** The sheets of light in the cases that have not that pair (`stillglow.ts`). */
   glows: stillglowTypes.Glow[];
+  /** The still PCs that draw as their far models (`far.ts`). */
+  far: farTypes.Far;
   /** The tiers and the detail (`roomAt`) of the room's desk PC, and those of the PC in focus, whose layout it is. */
   roomKey: string;
   desk: pcsTypes.At | null;
@@ -127,8 +131,16 @@ export interface Held {
   eye: eyeTypes.Eye;
 }
 
+/** The gear of the room that is no PC: none stands yet. */
+const noGear = (): Pick<Held, 'racks' | 'aircon' | 'small'> => ({
+  racks: newRacks(),
+  aircon: newAirPlace(),
+  small: newSmallPlaces(),
+});
+
 /** Nothing built yet. */
 export const newHeld = (): Held => ({
+  ...noGear(),
   room: null,
   machine: null,
   focus: DESK_PC,
@@ -142,6 +154,7 @@ export const newHeld = (): Held => ({
   eyeAt: null,
   lamps: null,
   glows: [],
+  far: newFar(),
   roomKey: '',
   desk: null,
   at: null,
@@ -156,9 +169,6 @@ export const newHeld = (): Held => ({
   starting: null,
   shell: null,
   build: null,
-  racks: newRacks(),
-  aircon: newAirPlace(),
-  small: newSmallPlaces(),
   game: null,
   replaced: null,
   oldCase: null,

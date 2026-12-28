@@ -4,6 +4,8 @@
 import { ShaderChunk } from 'three';
 // oxlint-disable-next-line import/no-unassigned-import -- the import adds `roomShade`, which the loop calls, to three's light chunk
 import './roomshade';
+// oxlint-disable-next-line import/no-unassigned-import -- the light of the PCs at the walls, in the same chunks
+import './pclight';
 
 type Chunk = 'lights_fragment_begin' | 'lights_physical_pars_fragment' | 'shadowmap_pars_fragment';
 

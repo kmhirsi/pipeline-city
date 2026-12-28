@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the build of a PC touches the room, the machine and what follows them */
 // The PC that is not in focus comes to stand in the room (pcs.ts). The page has no parts of it: the sim is asked for its snapshot (`readMachine`), or
 // has sent it, when the focus goes to a PC that does not stand yet (one just bought). Its machine is built a slice at a time beside what stands, as a
 // new board is (`shellbuild.ts`), and its programs link before it is drawn.
@@ -5,6 +6,7 @@ import { roomGeo } from '@/features/room/render/shell/room';
 import { Chips3D } from '../chips3d';
 import { Machine3D, machineKey } from '../machine3d';
 import { cheap, roomAt, uncheap } from './build';
+import { leaveFar } from './far';
 import { linesFollow } from './lines';
 import type * as pcsTypes from './pcs';
 import { spotFor } from './places';
@@ -17,6 +19,7 @@ type StillPc = pcsTypes.StillPc;
 
 /** Frees a PC that no longer stands. */
 export function freePc(c: Core, { m, chips }: StillPc): void {
+  leaveFar(c.held, m);
   uncheap(c, m.root);
   c.held.glows.find((g) => g.parent === m.root)?.removeFromParent(); // (it goes on in the next one)
   c.stage.scene.remove(m.root);

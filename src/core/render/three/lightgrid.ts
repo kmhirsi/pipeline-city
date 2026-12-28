@@ -29,6 +29,11 @@ export const ROOM_GRID = {
   on: { value: 0 },
 };
 
+/** The one room's grid as the page reads it (none until a bake with a grid is in). */
+const HERE: { grid: LightGrid | null } = { grid: null };
+/** The grid that is in use. */
+export const roomGrid = (): LightGrid | null => HERE.grid;
+
 type Level = number | threeTypes.Color;
 
 /** The grid's light for the live levels of the groups. */
@@ -69,6 +74,7 @@ export class LightGrid {
     ROOM_GRID.per.value.set(1 / step[0], 1 / step[1], 1 / step[2]);
     ROOM_GRID.size.value.set(...size);
     ROOM_GRID.on.value = 1;
+    HERE.grid = this;
   }
 
   /** Sums the groups by their levels (as `LightmapMix.mix` takes them). */
@@ -84,6 +90,31 @@ export class LightGrid {
       }
     }
     this.texture.needsUpdate = true;
+  }
+
+  /** The light that comes to `at` (world) from one side (its place in the file's order), read as the shader reads it. */
+  side({ x, y, z }: Readonly<threeTypes.Vector3Like>, side: number, out: threeTypes.Color): threeTypes.Color {
+    const { size, from, step } = this.plan,
+      place = [x, y, z].map((v, a) => {
+        const p = Math.min(Math.max((v - (from[a] ?? 0)) / (step[a] ?? 1), 0), (size[a] ?? 1) - 1),
+          i = Math.min(Math.floor(p), Math.max(0, (size[a] ?? 1) - 2));
+        return { i, t: p - i };
+      }),
+      c = [0, 0, 0];
+    for (let corner = 0; corner < 8; corner++) {
+      let share = 1,
+        cell = side * size[2];
+      for (const a of [2, 1, 0]) {
+        const { i, t } = place[a] ?? { i: 0, t: 0 },
+          up = (corner >> a) & 1;
+        share *= up === 1 ? t : 1 - t;
+        cell = a === 2 ? cell + i + up : cell * (size[a] ?? 1) + i + up;
+      }
+      for (const k of share > 0 ? [0, 1, 2] : []) {
+        c[k] = (c[k] ?? 0) + share * (this.sum[3 * cell + k] ?? 0);
+      }
+    }
+    return out.setRGB(c[0] ?? 0, c[1] ?? 0, c[2] ?? 0);
   }
 
   private add(k: number, level: Level, lead: number): void {
@@ -105,6 +136,7 @@ export class LightGrid {
     if (ROOM_GRID.map.value === this.texture) {
       ROOM_GRID.map.value = null;
       ROOM_GRID.on.value = 0;
+      HERE.grid = null;
     }
     this.texture.dispose();
   }
@@ -113,6 +145,7 @@ export class LightGrid {
 /** How far off its surface a point reads the grid (units, 8 cm): so a thing at a wall takes the room's light, not the wall's inside. */
 const OFF = 1500;
 const HEAD = /* glsl */ `#include <common>
+#define GRID_LIT
 uniform highp sampler3D uGrid;
 uniform vec3 uGridFrom, uGridPer, uGridSize;
 uniform float uGridOn;

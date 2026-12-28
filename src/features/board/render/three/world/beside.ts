@@ -9,6 +9,7 @@ import { seenFrom } from '@/core/render/three/stand';
 import type * as standTypes from '@/core/render/three/stand';
 import { boxOut, nearFrom, putAt } from '@/core/render/three/standview';
 import { CASE } from '../../layout/layout';
+import { drawsItself, farStep } from './far';
 import type { Held } from './held';
 import { machineHeight } from './machineview';
 import { spotOf } from './pcs';
@@ -28,9 +29,11 @@ export function placeStep({ stage, held }: Core): void {
   nearFrom(stage.near, stage.camera, spot);
 }
 
-/** The machines' level of detail. */
-export function besideLod({ held, stage }: Core, dpr: number): void {
-  for (const { at, m } of held.others) {
+/** The machines' level of detail, one frame of `dt` seconds on. */
+export function besideLod(c: Core, { dpr, dt }: { dpr: number; dt: number }): void {
+  const { held, stage } = c;
+  farStep(c, dt);
+  for (const { at, m } of held.others.filter((pc) => drawsItself(held, pc.m))) {
     atTiers(at, () => {
       m.lod(stage.camera, stage.H, dpr);
     });

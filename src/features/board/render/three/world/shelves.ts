@@ -10,7 +10,7 @@ import { pcShelf, wallLit } from '@/features/room/render/three/furniture/pcshelf
 import type { RoomEnv } from '@/features/room/render/three/roomenv';
 import { BAYS, bayOf } from '@/features/room/render/three/spots';
 import { holders } from '../cableholds3d';
-import { ducts, skirtTrunk } from '../skirtruns';
+import { ducts, glands, skirtTrunk } from '../skirtruns';
 import type * as skirtrunsTypes from '../skirtruns';
 import type { Held } from './held';
 import { atDesk } from './pcs';
@@ -48,7 +48,7 @@ function build(at: AtWalls, desk: { x1: number }): Group {
   for (const bay of bays) {
     root.add(pcShelf(BAYS[bay], !floor.has(bay)));
   }
-  root.add(holders([...skirtTrunk(at, desk), ...ducts(at)]));
+  root.add(holders([...skirtTrunk(at, desk), ...ducts(at), ...glands(at.pcs)]));
   wallLit(root);
   mergeWithin(root);
   return root;
