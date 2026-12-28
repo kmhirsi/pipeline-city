@@ -3644,6 +3644,17 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   }
 }
 
+/* (five steps reach the dock: the words stay, the icons go) */
+@media (66em < width <= 88em) {
+  .view-steps.five .ico {
+    display: none;
+  }
+
+  .view-steps.five .view-step {
+    padding: 0 0.85rem 0 1rem;
+  }
+}
+
 /* A tablet upright: the two read-outs the drawer also shows go, and the corner tabs keep their icons. */
 @media (width <= 66em) {
   .hud-left > [data-hud='reputation'],
