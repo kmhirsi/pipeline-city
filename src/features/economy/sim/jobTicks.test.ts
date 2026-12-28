@@ -62,7 +62,8 @@ function measure(kind: string, { cards = [], ...pc }: Pc): number {
   const scale = entry?.scale ?? jobClass(entry?.cls ?? '')?.scale ?? 1;
   const taken = [1, 2].flatMap((seed) => {
     const keys = [0, 1].map(() => ({ template: entry?.template ?? '', scale }));
-    const g = rig('ssd1', { ...pc, seed, keys, economy: { memoryFlipRate: 0 } });
+    // The job of a client: the kernel reads it at the pace of the drive.
+    const g = rig('ssd1', { ...pc, seed, keys, economy: { memoryFlipRate: 0, keyLoadBoosted: false } });
     build(g, cards);
     return serve(g, keys.length);
   });

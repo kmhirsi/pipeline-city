@@ -2,7 +2,7 @@
 import type { HealthItem, Snapshot, StorageSnap } from '@/worker/game/types';
 import { SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import { fansOut } from './setup';
-import { atServer, boardOf, cablesNow, ONE_DRIVE_OS, STARTS } from './facts';
+import { atServer, boardOf, cablesNow, filesShare, ONE_DRIVE_OS, roomFor, STARTS } from './facts';
 import { jackAlerts } from './jack';
 import { serverRunAlerts } from './serverRun';
 import type { Alert } from './types';
@@ -36,6 +36,12 @@ function smallSwitch({ purchases }: Snapshot): string {
   return lock ? `The shop has a small switch for a shelf from level ${lock.level}.` : 'Buy a small switch for a shelf.';
 }
 
+const ROOM_FIX: Record<ReturnType<typeof roomFor>, string> = {
+  os: 'Fit a bigger OS.',
+  storage: 'Add a second drive: the OS uses its free room for jobs.',
+  cpu: 'Fit a faster processor, or send some clients to another PC.',
+};
+
 type Words = Pick<Alert, 'id' | 'level' | 'title' | 'text' | 'fix'>;
 
 /** The faults that are alerts of their own (a loose fan is one of the setup's: `setup.ts`). */
@@ -68,16 +74,15 @@ const WORDS: Partial<Record<RunFault, (s: Snapshot) => Words>> = {
     text: 'A new key waits until a job finishes.',
     fix: 'Wait, or install an OS that holds more jobs.',
   }),
-  spoolFull: ({ os }) => ({
+  spoolFull: (s) => ({
     id: 'spool-full',
     level: 'warn',
     title: 'There is no room for new jobs',
-    ...(os?.tier === ONE_DRIVE_OS
-      ? { text: `${os.name} keeps jobs on its own drive only, and that space is full.`, fix: 'Fit a bigger OS.' }
-      : {
-          text: 'The jobs wait on the drive until they run, and that space is full.',
-          fix: 'Fit a bigger drive or a bigger OS.',
-        }),
+    text:
+      s.os?.tier === ONE_DRIVE_OS
+        ? `${s.os.name} keeps jobs on its own drive only, and that space is full.`
+        : 'The jobs wait on the drive until they run, and that space is full.',
+    fix: ROOM_FIX[roomFor(s)],
   }),
   linkDown: (s) => ({
     id: 'link-down',
@@ -95,7 +100,7 @@ const WORDS: Partial<Record<RunFault, (s: Snapshot) => Words>> = {
   }),
 };
 
-/** A drive with less room than this says so. */
+/** A drive whose files take more than this says so. */
 const DRIVE_FULL = 0.9;
 
 function driveAlerts(d: StorageSnap): Alert[] {
@@ -103,7 +108,7 @@ function driveAlerts(d: StorageSnap): Alert[] {
     return [];
   }
   const out: Alert[] = [],
-    used = d.capacityBytes > 0 ? d.usedBytes / d.capacityBytes : 0,
+    used = filesShare(d),
     // (a set reads around bad cells, and a drive of a server that wears out has its own alert)
     minded = d.members !== undefined || d.bay?.state === 'worn',
     on = { part: d.deviceId, at: d.deviceId };
@@ -126,8 +131,8 @@ function driveAlerts(d: StorageSnap): Alert[] {
         id: 'drive-full',
         level: 'warn',
         title: 'Drive is almost full',
-        text: `${d.name} has ${percent(used)} in use. New jobs stop at 100%.`,
-        fix: 'Delete old files, or add a bigger drive.',
+        text: `Files take ${percent(used)} of ${d.name}. Little room is left for jobs.`,
+        fix: 'Add another drive.',
       }),
     );
   }

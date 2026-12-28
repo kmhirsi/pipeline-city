@@ -7,7 +7,7 @@ import { openLaptop } from '@/features/business/ui/laptopState';
 import { SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import type { Snapshot } from '@/worker/game/game';
 import { flyTo } from '../../render/board';
-import { atServer, ONE_DRIVE_OS } from '../../sim/alerts/facts';
+import { atServer, roomFor } from '../../sim/alerts/facts';
 import type { Alert } from '../../sim/alerts/types';
 import { shopFor } from './shopWay';
 
@@ -29,7 +29,8 @@ const PLACES: Record<string, (s: Snapshot) => void> = {
   stopped: restart,
   'os-full': shopFor('os', 'bay'),
   'spool-full': (s) => {
-    shopFor(s.os?.tier === ONE_DRIVE_OS ? 'os' : 'storage', 'bay')(s);
+    const kind = roomFor(s);
+    shopFor(kind, kind === 'cpu' ? 'cpu0' : 'bay')(s);
   },
   'memory-full': shopFor('ram', 'dimm0'),
   'link-down': () => {

@@ -22,9 +22,13 @@ interface EnqueueOpts {
   pick?: boolean | undefined;
 }
 
-/** Turnaround that drives reputation: the average, or the longest wait of a client whose job is not done yet, if that is worse. */
+/**
+ * Turnaround that drives reputation: the average, or the longest wait of a client whose job is not done yet, if that is worse. The first clients do not mind
+ * while they wait: a new player reads the lessons and the shop, and his reputation stays where his last job put it.
+ */
 export function serviceTurnaround(this: Game): number {
-  const ticks = (): number => (this.progress.poweredOn ? seenWait(this) : this.avgTurnaround);
+  const ticks = (): number =>
+    this.progress.poweredOn && !repCause.isFriendly(this) ? seenWait(this) : this.avgTurnaround;
   return repCause.friendTicks(this, this.biz.facts.once('wait', ticks));
 }
 
@@ -207,6 +211,9 @@ export function addClientBase(this: Game, rep: number, cls?: string): void {
 
 /** Feeds the turnaround average behind the reputation, and remembers what for (`reputationReason`). `units` scales the step (a contract counts for more or less than a job). */
 export function countTurnaround(this: Game, cause: repCause.RepCause, fed: { ticks: number; units?: number }): void {
+  if (repCause.isForgiven(this, cause)) {
+    return;
+  }
   const { units = 1 } = fed,
     ticks = repCause.friendTicks(this, fed.ticks);
   this.avgTurnaround += this.cfg.emaAlpha * (ticks - this.avgTurnaround) * units;

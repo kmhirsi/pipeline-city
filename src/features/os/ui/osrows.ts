@@ -3,6 +3,7 @@
 
 import type { Snapshot } from '@/worker/game/game';
 import { fmtMbit, limiterLadder, linkUsable } from '../../network/ui/netui';
+import { filesShare } from '@/features/board/sim/alerts/facts';
 import type { Level } from '@/core/ui/logic';
 import { must } from '../../cpu/sim/must';
 import type { ResRow } from './osui';
@@ -148,7 +149,8 @@ export function diskRows(s: Snapshot): ResRow[] {
     const used = d.capacityBytes > 0 ? d.usedBytes / d.capacityBytes : 0;
     const depth = Math.max(1, d.queueDepth);
     const q = d.queued / depth;
-    let level: Level = shareLevel(used);
+    // (the jobs that wait come and go: only files fill a drive)
+    let level: Level = shareLevel(filesShare(d));
     let advice: string | undefined;
     if (d.burnt) {
       level = 'bad';
@@ -160,7 +162,7 @@ export function diskRows(s: Snapshot): ResRow[] {
       level = 'warn';
       advice = 'Requests queue up at this drive. A faster drive, or another drive for the spool, spreads the work.';
     } else if (level !== 'ok') {
-      advice = 'The drive is nearly full. Free space or add a drive.';
+      advice = 'The drive is nearly full. Add another drive.';
     } else if (d.wearPct >= 70) {
       level = 'warn';
       advice = 'The drive is wearing out. Plan a replacement.';

@@ -46,8 +46,8 @@ export interface EconomyConfig {
   /** Smoothing of the turnaround moving average (weight of the newest completion). */
   emaAlpha: number;
   /**
-   * Up to this level the first clients are friends: however long they wait, the reputation does not fall under 1. The tutorial stops the PC again and again to
-   * fit parts, and a player who does what it says must not end it with no clients. 0 switches it off.
+   * Up to this level the first clients are friends: however long they wait, the reputation does not fall under 1, and a client who still waits does not move it.
+   * The tutorial stops the PC again and again to fit parts, and a player who does what it says, or who reads, must not end it with no clients. 0 switches it off.
    */
   friendlyLevel: number;
   /**
@@ -113,6 +113,8 @@ export interface EconomyConfig {
    * this a first boot takes most of a minute. 1 turns it off (tests that measure raw cycles use that).
    */
   firmwareBoost: number;
+  /** The kernel reads the job of a USB key at `firmwareBoost` too (docs/OS.md "The pace of a key"). A test that measures a job at the pace of the drive turns it off. */
+  keyLoadBoosted: boolean;
   /**
    * How many times faster a server's parts run while its OS is up: `base`, and `core` more for each core (docs/SERVER_RACK.md "A server's steady rate"). It takes the place of
    * `firmwareBoost` there and does not depend on what the kernel does: a kernel that lets the programs wait less must not make them slower. The part for each core stands
@@ -123,10 +125,12 @@ export interface EconomyConfig {
   osBootBoost: number;
   /**
    * Without an OS the player no longer pulls the finished key out by hand: this many base ticks after the job's JOB DONE
-   * message the key ejects itself and pays (the manual loop keeps its other chores: plugging in, power cycling). With an OS
-   * the collect-and-remove flow is unchanged. 0 turns it off (tests of the manual removal use that).
+   * message the key ejects itself and pays (the manual loop keeps its other chores: plugging in, power cycling).
+   * 0 turns it off, with an OS too (tests of the manual removal use that).
    */
   autoEjectTicks: number;
+  /** The same with an OS, after the flash: the OS lets go of the key at once. */
+  osEjectTicks: number;
   /**
    * Gate purchases by player level (docs/PROGRESSION.md "Unlock table"). Default true; tests that buy everything switch it
    * off. The sandbox never gates.
@@ -174,7 +178,7 @@ export const ECONOMY: EconomyConfig = {
   baseDemandPerTick: 0.03,
   targetTurnaround: 60,
   emaAlpha: 0.3,
-  friendlyLevel: 4,
+  friendlyLevel: 5,
   longJobLevel: 14,
   repMin: 0.4,
   repMax: 4,
@@ -189,8 +193,8 @@ export const ECONOMY: EconomyConfig = {
   memoryFlipRate: 0.00005,
   startMoney: 0,
   giveUpTurnaround: 180,
-  usbEnumTicks: 3,
-  usbFlashTicks: 2,
+  usbEnumTicks: 1,
+  usbFlashTicks: 1,
   coldBoot: {
     base: 1,
     perKiB: 0.05,
@@ -200,9 +204,11 @@ export const ECONOMY: EconomyConfig = {
     init: { cpu: 0.5, display: 0.5, hdd0: 1, ssd1: 0.5, nvme2: 0.25, nvme2u: 0.25, raid2: 0.25 },
   },
   firmwareBoost: 12,
+  keyLoadBoosted: true,
   serverRate: { base: 2, core: 0.25 },
   osBootBoost: 48,
   autoEjectTicks: 3,
+  osEjectTicks: 1,
   levelGating: true,
   caseGating: true,
   usbFallbackTicks: NET.usbFallbackTicks,

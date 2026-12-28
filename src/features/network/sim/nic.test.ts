@@ -667,7 +667,7 @@ describe('OS 2 polls the NIC while a program runs', { timeout: 120_000 }, () => 
       cpu: 'cpu2',
       enthusiast: false,
       economy: { baseDemandPerTick: 0 },
-      keys: [{ template: 'cli.log' }],
+      keys: [{ template: 'cli.scan', scale: 4 }], // (a job that is still running when the segment comes)
     });
     const key = must(g.trayKeyIds()[0]);
     expect(g.plugKey(key).ok).toBe(true);

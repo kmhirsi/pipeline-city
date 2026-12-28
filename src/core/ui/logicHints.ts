@@ -50,7 +50,7 @@ export const HINTS: Record<string, Hint> = {
   },
   spoolFull: {
     id: 'spoolFull',
-    text: 'The line of jobs on the drive is full: new jobs wait and may expire. A bigger drive or OS holds more.',
+    text: 'The line of jobs on the drive is full: new jobs wait and may expire. The alert says what helps.',
   },
   linkDown: {
     id: 'linkDown',
