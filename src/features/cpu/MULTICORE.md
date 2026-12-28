@@ -150,7 +150,7 @@ A job declares its thread count `T` in its header (a new generator meta field `t
 | ----- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | 8     | `os2` learns one program per core (exists, single-core today)           |                                                                                        |
 | 9     | `cpu2d` Duo, about $13,000 (needs Enthusiast, also level 9)             | none new: two jobs at once is the gain                                                 |
-| 11    | `cpu3t` Duo-T, about $22,000                                            |                                                                                        |
+| 11    | `cpu3t` Duo-T, $16,000                                                  |                                                                                        |
 | 13    | `os3` learns preemption on every core                                   |                                                                                        |
 | 14    | `cpu5s` (about $32,000), `cpu5h` (about $35,000), `os4` (about $25,000) | `hpc` arrives (12 percent, ramping over 600 ticks): `hpc.reduce` (2), `hpc.matmul` (2) |
 | 15    | `board4`, `psu4`                                                        | `hpc.nbody` (2), `hpc.montecarlo` (4)                                                  |

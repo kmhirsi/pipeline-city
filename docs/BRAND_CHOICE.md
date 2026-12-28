@@ -75,7 +75,7 @@ One card introduces a maker when its first part comes on sale (`choice/newcomers
 | Part                  | Level |   Price | Against (level, price)             | What differs                                                                      | Why take it                                         |
 | --------------------- | ----: | ------: | ---------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------- |
 | KAME **Rock tower**   |     7 |  $2,600 | Liquid loop + radiator (6, $3,600) | 1.2 W/°C not 1.8; no pump, no 6 W, no radiator place; its air cools the regulator | about the same temperature with a 50 W processor    |
-| HANABI **Flare**      |    11 | $16,000 | Tiny-5F x2 SMT (11, $22,000)       | 1 core not 2, one job 1.8 times as quick, 95 W not 80 W                           | almost the income of the dual core, for $6,000 less |
+| HANABI **Flare**      |    11 | $16,000 | Tiny-5F x2 SMT (11, $16,000)       | 1 core not 2, one job 1.8 times as quick, 95 W not 80 W                           | one job is done fast: rush orders                   |
 | suzume **Flock 4**    |    13 | $15,000 | Tiny-5F x2 (9, $13,000)            | 4 cores not 2, clock 2.2 not 3, 52 W not 70 W                                     | many small jobs; a weak regulator, supply or cooler |
 | KAME **Shell S 256K** |    15 |  $9,500 | Server SATA 192K (15, $6,500)      | 256K not 192K, `life`                                                             | drives wear out most often in a server              |
 | suzume **Wing 32**    |    15 | $30,000 | GPU 32 lanes (16, $35,000)         | clock 2 not 4, 75 W not 180 W, no power lead                                      | no lead left, or a full circuit                     |
@@ -93,7 +93,7 @@ Whole game runs, 4 seeds, the same machine but for the processor. Income in $/mi
 |    11 | 704, 83 W    | 772, 94 W    | 661, 86 W  | 611, 102 W   | (560, 54 W)         | 731, 113 W |
 |    13 | 1,499, 106 W | 1,190, 110 W | 837, 122 W | -            | 1,471, 74 W (47 °C) | 939, 128 W |
 
-- **Flare** pays by its price. At level 11 it earns 4 % more than the dual core of $13,000 and 5 % less than the one of $22,000. A higher clock earns less (4.4 GHz 719, 5 GHz 678 with errors), so it stays at 3.8. From level 13 more cores win: the player outgrows it.
+- **Flare** pays by its price. At level 11 it earns 4 % more than the dual core of $13,000 and 5 % less than the one with two threads each ($16,000). A higher clock earns less (4.4 GHz 719, 5 GHz 678 with errors), so it stays at 3.8. From level 13 more cores win: the player outgrows it.
 - **Flock 4** earns 2 % less than the dual core for 30 % fewer watts. On the Mainstream board (60 A) only it works well at level 13: 352 with no error, the dual core 66 with 73 errors.
 - **Wing 32**, full of graphics jobs: 1.4 jobs a minute at 204 W; 16 lanes 1.3 at 218 W; 32 lanes 2.1 at 253 W.
 - A second thread on each core earns nothing (−21 % at level 13, −11 % at 14, +10 % at 11): a finding for the balance.
