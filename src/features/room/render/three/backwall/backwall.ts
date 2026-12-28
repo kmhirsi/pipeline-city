@@ -9,7 +9,7 @@ import { breakerPanel } from './breaker';
 import { lowCabinet } from './cabinet';
 import { conduit } from './conduit';
 import { cableLadder } from './ladder';
-import { lampLit, lampLitUnder } from './lamplit';
+import { OVER_LAMP, lampLit, lampLitUnder } from './lamplit';
 import { rackMat } from './rackspot';
 
 /** A rect's corners. */
@@ -128,7 +128,6 @@ export function buildBackWall(states: RackStates, lamp: Group): void {
   states.cabinet.add(onBackWall(lowCabinet()));
   states.board.add(onBackWall(conduit()));
   states.spot.add(onBackWall(rackMat()), cableLadder([s.x + s.w + 60, 260 - SHELF_Y, 900]));
-  for (const g of [states.board, states.spot]) {
-    lampLitUnder(g, (m) => gridLit(lampLit(m)));
-  }
+  lampLitUnder(states.board, (m) => gridLit(lampLit(m)));
+  lampLitUnder(states.spot, (m) => gridLit(lampLit(m, OVER_LAMP)));
 }
