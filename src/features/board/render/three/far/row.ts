@@ -12,6 +12,7 @@ export function readRow(m: Machine3D, row: modelTypes.Row, gain: number): void {
   const [fastest] = m.fans.toSorted((a, b) => b.speed - a.speed);
   row.on = m.button?.on ?? 0;
   row.angle = (fastest?.rotor.rotation.z ?? 0) % (2 * Math.PI);
+  row.fans = fastest?.speed ?? 0;
   row.error = (m.leds?.err.emissiveIntensity ?? 0) / LED_FULL;
   row.disk = (m.leds?.disk.emissiveIntensity ?? 0) / DISK_FULL;
   if (m.strip) {

@@ -1,6 +1,6 @@
 // What each body becomes in the far PC (docs/render/farpc.md "The shape"): a plain box, a body of its own with fewer triangles, or only a part of the picture on
 // the box it sits on.
-import { at, axisOf, sides, signOf, wayAt, WAYS } from './types';
+import { at, axisOf, FAN_LAMP, sides, signOf, wayAt, WAYS } from './types';
 import type * as types from './types';
 import type * as soupTypes from './soup';
 
@@ -161,6 +161,9 @@ function facesOf(body: Body, { both, light }: { both: boolean; light: boolean })
 const isBar = (b: Body): boolean =>
   sorted(b)[2] > SMALL && sorted(b)[1] < BAR * sorted(b)[2] && cover(b, broad(b)) > COVER;
 
+/** A lamp that never goes in another body's picture: the front's (the fans' rings may). */
+const isOwn = (lamp: number): boolean => lamp > 0 && lamp < FAN_LAMP;
+
 /** What each body becomes. */
 export function planOf(bodies: readonly Body[], job: Pick<types.ShapeJob, 'parts' | 'rotors'>): Plan {
   const out: Plan = { faces: [], fine: [], paint: new Map(), rotors: job.rotors.map(() => []) },
@@ -168,7 +171,7 @@ export function planOf(bodies: readonly Body[], job: Pick<types.ShapeJob, 'parts
     big = bodies.toSorted((a, b) => b.area - a.area);
   for (const b of big) {
     const part = job.parts[b.part],
-      lamp = (part?.lamp ?? 0) > 0 || (part?.lit === true && isBar(b)),
+      lamp = isOwn(part?.lamp ?? 0) || (part?.lit === true && isBar(b)),
       box = lamp || isSheet(b) || isSolid(b),
       host = lamp ? undefined : hosts.find((h) => liesOn(b, h) && isWhole(b, h) && facesAs(b, h));
     if (part && part.rotor >= 0) {

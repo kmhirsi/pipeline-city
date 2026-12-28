@@ -3,6 +3,9 @@
 /** The six ways a face can look, in this order: +x, -x, +y, -y, +z, -z. */
 export type Way = 0 | 1 | 2 | 3 | 4 | 5;
 
+/** The lamp of the lights that go with the fans (`LAMP` in `read.ts`). */
+export const FAN_LAMP = 4;
+
 /** One mesh (or one material's run of it) of the machine, and each place it stands at. */
 export interface ShapePart {
   /** Its corners in its own space, and its triangles (none: three corners each). */
@@ -15,7 +18,7 @@ export interface ShapePart {
   at: Float32Array;
   /** Both its sides show. */
   both: boolean;
-  /** Its light has a state of its own (`Lamp`): it never goes in another body's picture. */
+  /** Its light has a state of its own (`LAMP`). */
   lamp: number;
   /** It gives light. */
   lit: boolean;

@@ -3,12 +3,13 @@
 import { MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking } from 'three';
 import type * as threeTypes from 'three';
 
-/** What a corner reads: its piece's kind, a rotor's hub, and the row of its machine (`aState`: running, the fans' angle, the error light, the disk's; `aStrip`: the front strip's light and how far the PC has come in). */
+/** What a corner reads: its piece's kind, a rotor's hub, and the row of its machine (`aState`: running, the fans' angle, the error light, the disk's; `aStrip`: the front strip's light and how far the PC has come in; `aFans`: how fast the fans turn). */
 const VERT_PARS = /* glsl */ `
 attribute vec4 aKind;
 attribute vec4 aHub;
 attribute vec4 aState;
 attribute vec4 aStrip;
+attribute float aFans;
 attribute vec2 aUv;
 varying vec2 vFarUv;
 flat varying vec3 vFarR;
@@ -43,7 +44,7 @@ vFarR = normalize( farM * farR );
 vFarU = normalize( farM * farU );
 vFarB = normalize( farM * farB );
 vFarN = farM * normal;
-vFarLight = aKind.y < 0.5 ? vec3( aState.x ) : aKind.y < 1.5 ? aStrip.rgb : vec3( aKind.y < 2.5 ? aState.z : aState.w );
+vFarLight = aKind.y < 0.5 ? vec3( aState.x ) : aKind.y < 1.5 ? aStrip.rgb : vec3( aKind.y < 2.5 ? aState.z : aKind.y < 3.5 ? aState.w : aFans );
 vFarIs = vec3( aKind.z, aState.x, aStrip.a );
 `;
 

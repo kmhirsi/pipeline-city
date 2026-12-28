@@ -67,6 +67,7 @@ What changes is a row for each copy (`Row`), and no mesh and no picture:
 | --------------- | --------------------------------------------------------------------------------------------------- |
 | `on`            | every light that is on while the PC runs (a sheet of art keeps its faint own); the parts' dark look |
 | `angle`         | the rotors                                                                                          |
+| `fans`          | the RGB strips and bars that go up and down with the fans (`machine/frame.ts`)                      |
 | `error`, `disk` | the front lights                                                                                    |
 | `strip`         | the front strip: its colour is the PC's state (load, warning)                                       |
 | `glow`          | the sheet of light on the far panel (`stillglow.ts`)                                                |
@@ -90,3 +91,15 @@ The row is read from the machine. Its `frame` goes on while it does not draw, so
 The lenses (Airflow, Power, Status) draw on the PC in focus alone, so a far PC takes nothing from them. What a still PC shows by itself stays: its strip, its error light and its name plate.
 
 ## Cost
+
+Debug copies of the maxed second PC in the desk view, off, 1600 x 900, RTX 5080, one page, full and far in turn within two minutes, the median of 120 pictures. The time is the page's work and the card's for one picture. With no second PC it is 11.4 ms, 505 draws and 610,000 triangles.
+
+| Still PCs | Full: ms | draws | triangles | Far: ms  | draws | triangles |
+| --------- | -------- | ----- | --------- | -------- | ----- | --------- |
+| 1         | 16 to 18 | 782   | 900,000   | 12       | 510   | 620,000   |
+| 6         | 25 to 26 | 1,607 | 1,860,000 | 11 to 12 | 510   | 660,000   |
+| 18        | 40 to 43 | 3,363 | 4,183,000 | 11 to 12 | 510   | 756,000   |
+
+- One far PC is 3 draws and 7,842 triangles (maxed) or 3,979 (small). 18 models with nothing shared are 54 draws and 141,000 triangles. `budget.test.ts` holds all the machines at rest under 80 draws and 300,000 triangles.
+- A machine that does not draw costs 0.012 ms a frame: its `frame` goes on.
+- A model is ready about 10 s after its PC stands. The steps on the page's thread stay under 10 ms nearly always. The first use of a program can take 20 to 40 ms, once.

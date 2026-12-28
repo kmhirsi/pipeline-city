@@ -1,7 +1,7 @@
 // The far PC's shape, on a small case made of boxes: what is hidden goes, a thin part is a picture, and every piece has its own rectangle of the atlas.
 import { describe, expect, it } from 'vitest';
 import { runFarJob } from './farjob';
-import { LOOK } from './types';
+import { FAN_LAMP, LOOK } from './types';
 import type * as types from './types';
 
 type V3 = readonly [number, number, number];
@@ -98,6 +98,20 @@ describe('the shape of a far PC', () => {
     // (way, lamp, look, rotor + 1)
     expect(kinds).toContain(`4 0 ${LOOK.cut} 1`);
     expect(kinds).toContain(`4 1 ${LOOK.whole} 0`);
+  });
+
+  it('gives a strip that goes with the fans its own light, and paints a small one on what it lies on', () => {
+    const like = { lamp: FAN_LAMP, lit: true },
+      o = run([
+        box(LO, HI),
+        box([1000, 1000, 4000], [9000, 1100, 4060], like),
+        box([4000, 4000, 4000], [6000, 6000, 4030], like),
+      ]),
+      lamps = Array.from({ length: o.kind.length / 4 }, (_, i) => o.kind[4 * i + 1]),
+      fronts = o.charts.filter((c) => c.way === 4).map((c) => c.shots.map((s) => s.part));
+    expect(lamps.filter((x) => x === FAN_LAMP)).not.toHaveLength(0);
+    // (the case's front, with the small one in its picture)
+    expect(fronts).toContainEqual([0, 2]);
   });
 
   it('keeps every rectangle in the atlas and off the others', () => {

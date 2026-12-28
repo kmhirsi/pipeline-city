@@ -6,11 +6,11 @@ import { isInstancedMesh, isMesh } from '@/core/render/three/nodes';
 import type { Snapshot } from '@/worker/protocol';
 import { fanFed } from '../machine/frame';
 import type { Machine3D } from '../machine3d';
-import { wayAt } from './shape/types';
+import { FAN_LAMP, wayAt } from './shape/types';
 import type * as shapeTypes from './shape/types';
 
-/** The lights with a state of their own: the front strip shows the machine's state, the error light and the disk's blink. Any other glow is on while the machine runs. */
-export const LAMP = { none: 0, strip: 1, error: 2, disk: 3 } as const;
+/** The lights with a state of their own: the front strip shows the machine's state, the error light, the disk's blink, and the strips and rings that come up and go down with the fans. Any other glow is on while the machine runs. */
+export const LAMP = { none: 0, strip: 1, error: 2, disk: 3, fan: FAN_LAMP } as const;
 
 /** A run of a mesh that draws with one material. */
 export interface Source {
@@ -134,7 +134,10 @@ function lampOf(m: Machine3D, x: threeTypes.Material): number {
   if (x === m.leds?.err) {
     return LAMP.error;
   }
-  return x === m.leds?.disk ? LAMP.disk : LAMP.none;
+  if (x === m.leds?.disk) {
+    return LAMP.disk;
+  }
+  return m.fans.some((f) => f.ring === x) ? LAMP.fan : LAMP.none;
 }
 
 /** Reads which meshes the machine draws now (its stand-ins too), and where. */

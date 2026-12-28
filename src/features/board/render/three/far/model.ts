@@ -27,6 +27,8 @@ export interface Row {
   angle: number;
   error: number;
   disk: number;
+  /** How fast the fans turn: their lights are as bright. */
+  fans: number;
   strip: Color;
   /** How far the far PC has come in. */
   shown: number;
@@ -39,6 +41,7 @@ export const newRow = (): Row => ({
   angle: 0,
   error: 0,
   disk: 0,
+  fans: 0,
   strip: new Color(0),
   shown: 0,
   glow: new Color(0),
@@ -71,8 +74,8 @@ function bodyGeometry(s: shapeTypes.ShapeOut, rotors: readonly shapeTypes.ShapeR
   return g;
 }
 
-const rowAttribute = (): InstancedBufferAttribute =>
-  new InstancedBufferAttribute(new Float32Array(4 * MOST), 4).setUsage(DynamicDrawUsage);
+const rowAttribute = (size: number): InstancedBufferAttribute =>
+  new InstancedBufferAttribute(new Float32Array(size * MOST), size).setUsage(DynamicDrawUsage);
 
 const DARK = new Color(0),
   NOWHERE = new Matrix4().makeScale(0, 0, 0);
@@ -110,8 +113,9 @@ export class FarModel {
   readonly body: InstancedMesh;
   private readonly glass: InstancedMesh | null;
   private readonly glow: InstancedMesh;
-  private readonly state = rowAttribute();
-  private readonly strip = rowAttribute();
+  private readonly state = rowAttribute(4);
+  private readonly strip = rowAttribute(4);
+  private readonly fans = rowAttribute(1);
   /** Of each place: the PC that has it stands at this matrix; null: it is free. */
   private readonly slots: (Matrix4 | null)[] = [];
   private marking: { geometry: BufferGeometry; material: MeshBasicMaterial } | null = null;
@@ -123,6 +127,7 @@ export class FarModel {
       g = bodyGeometry(shape, parts.rotors);
     g.setAttribute('aState', this.state);
     g.setAttribute('aStrip', this.strip);
+    g.setAttribute('aFans', this.fans);
     this.body = new InstancedMesh(g, bodyLook(atlas.textures), MOST);
     this.body.customDepthMaterial = bodyDepth(atlas.textures);
     this.body.castShadow = true;
@@ -230,8 +235,10 @@ export class FarModel {
   set(slot: number, r: Row): void {
     this.state.setXYZW(slot, r.on, r.angle, r.error, r.disk);
     this.strip.setXYZW(slot, r.strip.r, r.strip.g, r.strip.b, r.shown);
-    this.state.needsUpdate = true;
-    this.strip.needsUpdate = true;
+    this.fans.setX(slot, r.fans);
+    for (const list of [this.state, this.strip, this.fans]) {
+      list.needsUpdate = true;
+    }
     this.glow.setColorAt(slot, r.glow);
     if (this.glow.instanceColor) {
       this.glow.instanceColor.needsUpdate = true;
