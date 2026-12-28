@@ -732,6 +732,7 @@ lightmapapply
 lightmapbake
 lightmapmesh
 lightmapmix
+lightmaptexture
 lightmapped
 lightmaps
 linkwait

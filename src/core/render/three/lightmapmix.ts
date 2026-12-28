@@ -25,7 +25,8 @@ import type * as compileTypes from './compile';
 import type { Bake } from './lightmapbake';
 
 export { STAND_IN_DECAY, applyLightmap, lightmapped, noStandIn } from './lightmapapply';
-export { keyFrames, loadBake, loadDirect, refillMaps } from './lightmapbake';
+export { keyFrames, loadBake, loadDirect } from './lightmapbake';
+export { refillMaps } from './lightmaptexture';
 export type { Bake, BakeManifest } from './lightmapbake';
 export { MIN_AREA, framed, hasAo, meshHash, shown, solid } from './lightmapmesh';
 
