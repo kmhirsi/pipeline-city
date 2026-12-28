@@ -16,13 +16,31 @@ export const RACK_SWITCH = {
   supplyWatts: 50,
 } as const;
 
+/** What the cabling and the power ask of a switch. */
+export interface SwitchSpec {
+  copper: { ports: number; mbps: number };
+  cages: { ports: number; mbps: number };
+  watts: { idle: number; copper: number; cage: number; traffic: number };
+}
+
+/** The small one on a shelf: 8 copper ports, no cage, a power brick of 6 W and no fan. */
+export const SMALL_SWITCH: SwitchSpec = {
+  copper: { ports: 8, mbps: 1000 },
+  cages: { ports: 0, mbps: 0 },
+  watts: { idle: 1.6, copper: 0.35, cage: 0, traffic: 0.8 },
+};
+
 /** All that its ports can move at once, in and out (Gbit/s). */
-export const switchCapacity = (s: typeof RACK_SWITCH = RACK_SWITCH): number =>
+export const switchCapacity = (s: SwitchSpec = RACK_SWITCH): number =>
   (2 * (s.copper.ports * s.copper.mbps + s.cages.ports * s.cages.mbps)) / 1000;
 
 /** What it draws (watts) with so many links up and this share of its capacity in use (0 to 1). */
-export function switchWatts(up: { copper: number; cages: number }, load: number): number {
-  const { idle, copper, cage, traffic } = RACK_SWITCH.watts;
+export function switchWatts(
+  up: { copper: number; cages: number },
+  load: number,
+  spec: SwitchSpec = RACK_SWITCH,
+): number {
+  const { idle, copper, cage, traffic } = spec.watts;
   return idle + copper * up.copper + cage * up.cages + traffic * Math.min(1, Math.max(0, load));
 }
 

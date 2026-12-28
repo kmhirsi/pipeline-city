@@ -1,15 +1,15 @@
 // A machine goes from its pipelines to paced engines and back at any moment (features/cpu/MULTICORE.md "A machine out of view runs at a learned pace"): the
 // programs must not notice. Registers and memory are those of the reference interpreter, whatever the moments are.
 
-import { describe, expect, it } from 'vitest';
-import { Machine } from '@/core/sim';
-import { INTC_BASE, INTC_REG, IRQ } from '@/core/sim/memmap';
-import { Prng } from '@/core/sim/prng';
+import { describe, expect, it, vi } from 'vitest';
+import { Machine, Prng } from '@/core/sim';
+import { INTC_BASE, INTC_REG, IRQ, TIMER_BASE, TIMER_REG } from '@/core/sim/memmap';
 import { assemble } from '../asm';
 import { createEngine } from '../engines';
 import type * as engineTypes from '../engines';
 import { DATA_BASE, genData, genProgram } from '../engines/testgen';
 import { runRef } from '../engines/testutil';
+import { PacedEngine } from './paced';
 import { Pacer } from './pacer';
 import { PaceTable } from './table';
 import type * as tableTypes from './table';
@@ -125,6 +125,59 @@ function runInterrupted(m: Machine, r: Prng): number {
   });
   return raised;
 }
+
+/** Its timer wakes it from its sleep 30 times; between two of them it goes round and does nothing. */
+const SLEEPS = `
+  la t0, isr
+  li t1, ${INTC_BASE}
+  sw t0, ${INTC_REG.VECTOR}(t1)
+  li t0, ${1 << IRQ.TIMER}
+  sw t0, ${INTC_REG.MASK}(t1)
+  li t0, 1
+  sw t0, ${INTC_REG.CTRL}(t1)
+  li t0, ${TIMER_BASE}
+  li t1, 700
+  sw t1, ${TIMER_REG.INTERVAL}(t0)
+wait:
+  lw t1, 0xf08(zero)
+  li t2, 30
+  bne t1, t2, wait
+  ecall
+`;
+
+/** Runs two cores for 30 ticks of the clock, out of view. `alone`: whether the clock says that nothing but the processor has work. */
+function runTicks(alone: boolean): unknown {
+  const m = new Machine({ cores: 2, cpuRate: { mul: 1296, div: 1 } }),
+    sleeps = assemble(SLEEPS + HANDLER.replace(String(1 << IRQ.NIC), String(1 << IRQ.TIMER))).program;
+  m.attach(createEngine(KINDS['in order']), sleeps);
+  m.attachCore(1, createEngine(KINDS['in order']), { program: TEAM, entry: 0x10_00, stackTop: m.ram.length - 0x10_00 });
+  const pacer = pacerOf(m);
+  if (!alone) {
+    vi.spyOn(m.clock, 'alone').mockReturnValue(0);
+  }
+  for (let t = 0; t < 30; t++) {
+    pacer.begin(true);
+    m.clock.advanceBaseTick();
+  }
+  return {
+    ram: m.ram,
+    clock: [m.clock.subTicks, m.clock.ticks('cpu'), m.mem?.now],
+    cores: m.cores.map(({ regs, engine, intc, timer }) => ({
+      regs,
+      counters: engine instanceof PacedEngine ? [...engine.view.counters] : [],
+      cycle: engine?.cycle,
+      taken: [intc.taken, intc.parkedCycles, timer.count, timer.fired],
+    })),
+  };
+}
+
+describe('a machine at a learned pace', () => {
+  it('does the same when the clock does not call it for each cycle', () => {
+    const called = runTicks(false);
+    expect(called).toHaveProperty('cores.0.taken.3', 30);
+    expect(runTicks(true)).toStrictEqual(called);
+  });
+});
 
 describe('a machine that goes to a learned pace and back', () => {
   it.each(ALL)('%s: random programs end as on the reference', (_, kind) => {

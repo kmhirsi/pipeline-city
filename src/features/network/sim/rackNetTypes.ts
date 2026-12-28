@@ -1,5 +1,6 @@
 // The shapes of the network of the rack in the snapshot (`Snapshot.rackNet`): the switches, the load balancer, and what each server's management controller tells.
 
+import type { ShelfId } from '@/worker/game/site/places';
 import type { RackId } from '@/worker/game/site/racks';
 import type { Balancing } from './balancer';
 import type { ClientType } from './ports';
@@ -12,6 +13,8 @@ export interface SnapPort {
   /** The machine whose cable is in it, and whether that is the cable of its management controller; neither at the uplink's. */
   machine?: number;
   managed?: boolean;
+  /** The switch whose uplink is in it. */
+  switch?: number;
 }
 
 /** A part that the player can buy, and why it is of no use now. */
@@ -21,10 +24,16 @@ interface SnapOffer {
 }
 
 export interface SnapSwitch {
-  /** Its gear id. */
+  /** Its gear id; a small one has a number below 0. */
   id: number;
-  rack: RackId;
+  /** "switch in the half rack". */
+  name: string;
+  /** Its rack, or the shelf that has it. */
+  rack: RackId | null;
+  shelf: ShelfId | null;
   on: boolean;
+  /** The switch that its uplink goes to, or null: the router. */
+  above: number | null;
   /** The cables of its uplink, their speed together (Mbit/s each way), and whether they are in the 10 Gbit/s cages. */
   links: number;
   mbps: number;

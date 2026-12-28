@@ -18,6 +18,16 @@ export interface NetChip {
   title: string;
 }
 
+/** The cable is not in the machine, or it is and no jack is free for its other end. */
+const noCable = ({ port }: Snapshot['net'], why: string): NetChip =>
+  port.kind === null
+    ? {
+        text: 'No cable',
+        level: 'warn',
+        title: `The router and plan are there, but no ethernet cable is plugged into a jack.${why}`,
+      }
+    : { text: 'No free jack', level: 'warn', title: `The cable has no place at its other end.${why}` };
+
 /** The link state in one chip: no cable, link up, link down (with its reason), saturated. Null with no network at all. */
 export function netStateChip(s: Snapshot): NetChip | null {
   if (!hasNetwork(s)) {
@@ -30,11 +40,7 @@ export function netStateChip(s: Snapshot): NetChip | null {
       return { text: 'No service', level: 'idle', title: `The network needs a router and an internet plan.${why}` };
     }
     case 'no-cable': {
-      return {
-        text: 'No cable',
-        level: 'warn',
-        title: `The router and plan are there, but no ethernet cable is plugged into a jack.${why}`,
-      };
+      return noCable(n, why);
     }
     case 'no-os': {
       return {
@@ -72,7 +78,8 @@ export function netStateChip(s: Snapshot): NetChip | null {
 
 /** The HUD chip: appears once a router exists. Short text (the speed when up), an icon name and a tooltip. */
 
-function hudChipText(state: Snapshot['net']['state'], bw: number): string {
+function hudChipText({ state, port, bandwidth }: Snapshot['net']): string {
+  const bw = bandwidth.downMbps;
   if (state === 'link-up') {
     return fmtMbit(bw);
   }
@@ -80,7 +87,7 @@ function hudChipText(state: Snapshot['net']['state'], bw: number): string {
     return `${fmtMbit(bw)} full`;
   }
   if (state === 'no-cable') {
-    return 'no cable';
+    return port.kind === null ? 'no cable' : 'no jack';
   }
   if (state === 'down') {
     return 'down';
@@ -99,8 +106,5 @@ export function hudNetChip(s: Snapshot): (NetChip & { icon: IconName }) | null {
   if (!c) {
     return null;
   }
-  const n = s.net;
-  const bw = n.bandwidth.downMbps;
-  const text = hudChipText(n.state, bw);
-  return { ...c, text, icon: 'net', title: `${c.title} Click for the network panel.` };
+  return { ...c, text: hudChipText(s.net), icon: 'net', title: `${c.title} Click for the network panel.` };
 }

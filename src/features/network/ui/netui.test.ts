@@ -129,7 +129,9 @@ describe('HUD network chip', () => {
   });
   it('shows the speed when up and the reason word otherwise', () => {
     expect(hudNetChip(withNet({}))).toMatchObject({ icon: 'net', level: 'ok' });
-    expect(hudNetChip(withNet({ state: 'no-cable' }))?.text).toBe('no cable');
+    const loose = { kind: null, deviceId: null, mbps: 0 };
+    expect(hudNetChip(withNet({ state: 'no-cable', port: loose }))?.text).toBe('no cable');
+    expect(hudNetChip(withNet({ state: 'no-cable' }))?.text).toBe('no jack');
     expect(hudNetChip(withNet({ state: 'down' }))?.text).toBe('down');
     expect(hudNetChip(withNet({ state: 'no-os' }))?.text).toBe('setup');
     expect(hudNetChip(withNet({ state: 'no-device', isp: null }))?.text).toBe('no plan');

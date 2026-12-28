@@ -33,10 +33,10 @@ const MID = new Vector3(),
   SUM = new Uint32Array(SIDES);
 
 /** Does the light of this PC come from the grid? */
-export const atWall = ({ spot }: Pick<Standing, 'spot'>): boolean => spot.id !== 'desk' && spot.id !== 'bench';
+const atWall = ({ spot }: Pick<Standing, 'spot'>): boolean => spot.id !== 'desk' && spot.id !== 'bench';
 
 /** The light that comes to a case with the box `box` in the room: the packed colours of its sides, each at the foot and at the top. */
-export function lightOn(grid: gridTypes.LightGrid, box: Box3, out: Uint32Array): Uint32Array {
+function lightOn(grid: gridTypes.LightGrid, box: Box3, out: Uint32Array): Uint32Array {
   box.getCenter(MID);
   box.getSize(HALF).multiplyScalar(0.5);
   for (let side = 0; side < GRID_SIDES; side++) {

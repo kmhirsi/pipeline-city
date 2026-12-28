@@ -126,5 +126,6 @@ export async function applySettings(page) {
     await page.evaluate(setOptions, SET);
   }
   await page.click('.pl-menu.settings .pl-back');
+  await page.click('role=menuitem[name=/Resume/]'); // (Settings goes back to the pause menu)
   await page.waitForTimeout(800);
 }

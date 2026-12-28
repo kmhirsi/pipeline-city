@@ -55,6 +55,7 @@ const SLOWS: ReadonlySet<string> = new Set([
   'fan-out',
   'lan-out',
   'link-down',
+  'no-jack',
 ]);
 /** A part that costs this share of the project or less does not hold it up. */
 const SMALL = 1 / 4;

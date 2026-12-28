@@ -1,6 +1,6 @@
 // The clients that a group of machines brings (ownMachine.ts). The second PC: `machineKinds.test.ts`.
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { sharedRig } from '@/worker/game/rack.testkit';
 import { ECONOMY } from './economy';
 
@@ -32,6 +32,18 @@ describe('the clients of a group', () => {
     expect([w2 / w1, w3 / w1, w4 / w1]).toStrictEqual([3, 5, 7]);
     expect(d3 - d2).toBeCloseTo(d2 - d1);
     expect(d4 - d3).toBeCloseTo(d2 - d1);
+  });
+
+  it('a fleet with a demand above one a tick gets more than one client a tick', () => {
+    first.progress.poweredOn = true;
+    const demand = vi.spyOn(first, 'demand').mockReturnValue(2.5),
+      came = (): number => first.nextKeyId + first.dropped,
+      before = came();
+    for (let i = 0; i < 1000; i++) {
+      first.arrivals();
+    }
+    demand.mockRestore();
+    expect((came() - before) / 1000).toBeCloseTo(2.5, 1);
   });
 
   it('a group brings none while its load balancer is off the network', () => {

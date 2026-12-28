@@ -1332,6 +1332,9 @@ sltiu
 sltu
 smaa
 smain
+smallleads
+smallswitch
+smallswitches
 smclk
 smcore
 smdat
@@ -1769,6 +1772,8 @@ sidemains
 skirtruns
 standview
 pcmove
+buybox
+tfit
 pclight
 lampsum
 wallpcs
@@ -1780,5 +1785,3 @@ beginnormal
 defaultnormal
 glowgain
 powerlights
-buybox
-tfit

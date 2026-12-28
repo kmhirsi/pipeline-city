@@ -3,26 +3,15 @@
 
 import { getIspSpec, ISP_SPECS, ROUTER_SPECS } from '../../network/sim';
 import { OS_SPECS } from '../../os/sim';
-import { catalog, SELL_RATE, spareValue } from './economy';
+import { catalog, spareValue } from './economy';
 import type { Game } from '@/worker/game/game';
 import { lockText } from '@/worker/game/internal';
 import { levelDef, unlockLevelOf } from './levels';
 import { SECOND_PC } from './machineOffers';
-import { deliverSite, replacedBy, siteOffersFor } from '../../site/sim/siteOffers';
+import { deliverRoom, roomOffers } from './roomOffers';
 import { caseFor } from '../../board/sim/specs';
 import { noRoomFor } from '@/worker/game/site/placeGame';
 import type { PurchaseSnap, Result } from '@/worker/game/types';
-
-/** The shop takes the thing of the room that a new one replaces, and pays what it pays for a spare: nothing in the sandbox. */
-function takeBack(g: Game, old: { name: string; price: number } | null): void {
-  if (!old || g.sandbox) {
-    return;
-  }
-  const value = Math.floor(old.price * SELL_RATE);
-  g.money += value;
-  g.tradeBuy(old.name, -value);
-  g.note('purchase', `the shop took the old ${old.name.toLowerCase()} back for $${value}`);
-}
 
 /** Puts a paid offer where it goes. Returns its id on the shelf, or '' for what does not lie there. */
 function deliver(g: Game, offer: PurchaseSnap): string {
@@ -42,8 +31,7 @@ function deliver(g: Game, offer: PurchaseSnap): string {
     return '';
   }
   if (offer.kind === 'room') {
-    takeBack(g, replacedBy(g.biz.site, offer.id));
-    deliverSite(g.biz.site, offer.id);
+    deliverRoom(g, offer.id);
     return '';
   }
   const invId = `inv${g.nextInvId++}`;
@@ -168,13 +156,6 @@ export function cost(this: Game, listPrice: number): number {
 export function priceText(this: Game, price: number): string {
   return this.sandbox ? '(sandbox: free)' : `for $${price}`;
 }
-
-/** What the room itself can still take: a second circuit, an air conditioner (features/site/SITE.md "The shop"). */
-const roomOffers = (g: Game): PurchaseSnap[] =>
-  siteOffersFor(g.biz.site).map(({ id, name, description, price: list }) => {
-    const price = g.cost(list);
-    return { id, name, kind: 'room', price, affordable: g.money >= price, description };
-  });
 
 /** One more PC, for as long as the room has a place for it. */
 function pcOffer(g: Game): PurchaseSnap {

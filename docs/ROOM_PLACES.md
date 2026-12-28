@@ -1,6 +1,6 @@
 # The places of the room: the design
 
-Status: a design of 2026-12-27. Step 1 (the table, the commands, the save) is built; the rest is not. The owner's rule: the room has places where a PC or a rack fits. The player puts there what he owns, from Parts. If that is a good idea is his decision, not ours.
+Status: a design of 2026-12-27. Steps 1 (the table, the commands, the save) and 6 (the network for many) are built. The owner's rule: the room has places where a PC or a rack fits. The player puts there what he owns, from Parts. If that is a good idea is his decision, not ours.
 
 Today the room has three fixed places: two for PCs (`DESK`, `PC2_SPOT`) and one for each rack (`RACK_SPOT`, `RACK_PLACE`). This design makes them rows of one table and adds the rest.
 
@@ -62,7 +62,7 @@ Free space with all places taken (measured in the plan):
 - **A PC needs no space behind it.** Its ports look to its side, so the player reaches them from the front. Each bay leaves 5 cm there for the plugs.
 - **The screen**: one monitor for all, as today. The focus says which machine it shows. A PC on a shelf puts its video cable in a jack on the shelf's post; from there one lead goes to the switch box, and it is scenery. So the rule "no video cable, no picture" stays, and no cable of 4 m hangs through the room. The switch box shows one lamp for "the desk", one for "the others".
 - **Heat**: all watts go into the air of the room, as now (`climate.ts`): one air, no zones. A place changes nothing in the rules. The Airflow overlay draws each machine's warm air where it stands.
-- **The router has 4 jacks.** Each PC takes one, and so does each switch. That is the first real limit of a room with many PCs. Rule: a PC in a room with a switch takes a port of the nearest switch when the router is full, and a switch with no jack hangs on the next switch. A shelf with PCs and no rack in the room: the shop sells a small 8-port switch that goes on the shelf's post. This is a change of `cabling.ts`.
+- **The router has 4 jacks.** Each PC takes one, and so does each switch. That is the first real limit of a room with many PCs. Rule: a PC in a room with a switch takes a port of the nearest switch when the router is full, and a switch with no jack hangs on the next switch. A shelf with PCs and no rack in the room: the shop sells a small 8-port switch that goes on the shelf's post. Built: `cabling.ts`, `switches.ts`, `site/smallSwitch.ts`. One jack is kept for the first switch. A shelf has one small switch at the most. It hangs itself on the shelf with the most PCs, goes when its shelf goes, and then waits for the next shelf. In the room (`world/smallswitches.ts`) it hangs on the inside of the post beside the PCs' ports. Each port with a cable has a lead that goes into the shelf's duct (`ducts` makes it high enough), and its lights are the ports of `Snapshot.rackNet`.
 
 ## In the hand
 
@@ -188,18 +188,34 @@ Measured with copies of today's models in the real room (High, 1600 × 900, one 
 - **What changes in a far machine** is a small table (on, load, warning), read by the shader: no new mesh, no picture asked for by a still machine.
 - **The budget**: all machines that are not in focus take at most 80 draws and 300,000 triangles, in any layout. A test counts them, as `rack.test.ts` does.
 
+**The racks as built** (step 5; High, 1600 × 900, the eye's camera with no shadow pass; 3 full and 4 half racks, the most that stand at once):
+
+| View                                | Two racks: draws, triangles | Seven racks: draws, triangles |
+| ----------------------------------- | --------------------------- | ----------------------------- |
+| from the desk over the back wall    | 30, 0.04 M                  | 146, 0.15 M                   |
+| near the full rack at the back wall | 318, 0.36 M                 | 664, 0.77 M                   |
+| from the west wall along the racks  | 159, 0.29 M                 | 602, 0.79 M                   |
+
+A far rack takes 22 to 27 draws, with one server or with eight. Seven far racks are over the 80 draws of the budget, and inside its triangles. The rest of the way is one set for the same parts of all racks: each rack has its own shade today (`shade.ts`), so nothing joins over two racks.
+
 ### To simulate
 
 Measured with `npm run bench:fleet -- fullest` on a shared computer: 3 full racks, 4 half racks and 6 PCs. Each rack has a switch, so 67 servers fit: **73 machines**.
 
-| Load | A tick | The longest | A page message | A core at 16x |
-| ---- | ------ | ----------- | -------------- | ------------- |
-| idle | 30 ms  | 120 ms      | 24 ms          | 71 %          |
-| busy | 39 ms  | 104 ms      | 39 ms          | 102 %         |
+The message is the time to make it and to post it. "Before" is step 1; "now" sends only what changed (`docs/ARCHITECTURE.md` "The view message"). Both ran in turns in one process, on a shared computer: take the times as a rough size (medians, ms).
 
-- **The tick is cheaper than the estimate** (80 ms). At 1x a tick is a second, so the room takes 4 % of a core. No limit is needed for the campaign: the power of the room ends at about 20 machines that run.
-- Two things grew with the square of the machines and are fixed: each server worked out the cables of the whole room for its link, and the load balancer chose again for each machine that asked.
-- **The page message is the dear part**: ten a second take 24 to 39 % of a core at any speed. About half of it is there with one PC too. The rest is the summaries (6 ms) and the network of the racks (5 ms). To send only the machines that changed is not built.
+| Machines | Load | A tick, before | now | A page message, before | now |
+| -------- | ---- | -------------- | --- | ---------------------- | --- |
+| 1        | idle | 2.0            | 1.9 | 9.4                    | 5.8 |
+| 1        | busy | 2.3            | 2.4 | 8.9                    | 6.9 |
+| 10       | idle | 4.6            | 4.1 | 8.8                    | 5.8 |
+| 10       | busy | 6.8            | 6.2 | 10.1                   | 8.1 |
+| 73       | idle | 19             | 16  | 21                     | 10  |
+| 73       | busy | 37             | 32  | 41                     | 21  |
+
+- At 3x speed (12 ticks and 10 messages a second) the fullest room takes about 60 % of the worker, busy, where it took 85 %. At 1x it takes a quarter. No limit is needed for the campaign: the power of the room ends at about 20 machines that run.
+- **A machine out of view runs at a learned pace already** (`features/cpu/MULTICORE.md`). To make plain timers of its programs would save about 5 ms of a busy tick, and the money and the jobs would no longer be the same to the dollar. So it is not done.
+- Things that grew with the square of the machines and are fixed: each server worked out the cables of the whole room for its link, the load balancer chose again for each machine that asked, and each machine looked through all clients that wait.
 
 ## The steps
 
@@ -212,7 +228,7 @@ Each step merges by itself, and the game plays as before after each one.
 | 3    | **A PC at any spot, with a turn.** Built. `spots.ts`, turned machine space, the cords and the views of each place, the shelf's model.                                                                         | 1       |
 | 4    | **The far PC.** Built. Its model, its state table, the budget's test. It takes over from every still PC, wherever it stands.                                                                                  |         |
 | 5    | **More racks of a kind.** Built. `held.racks` as a list, the ladder and the ducts for each bay, the rear view, the roll at each foot.                                                                         | 1       |
-| 6    | **The network for many.** PCs on a switch, switches in a row, the small switch.                                                                                                                               | 1       |
+| 6    | **The network for many.** Built. PCs on a switch, switches in a row, the small switch.                                                                                                                        | 1       |
 | 7    | **From Parts into the room.** Built. The shop sells PCs and racks while a place is free, the lit places, the move of a machine, the pages and the guides for many.                                            | 1, 3, 5 |
 
 - **First, at the same time**: 1, 2 and 4. They touch different files: the sim, the room with its bake, the machine's far model.
@@ -228,5 +244,4 @@ Each step merges by itself, and the game plays as before after each one.
 
 ## Not done yet
 
-- The page message still sends every machine each time ("The page message is the dear part"). The places of the room bound the cost.
 - Pictures of the light (step 2): a room with the full rack and no half rack has none yet.
