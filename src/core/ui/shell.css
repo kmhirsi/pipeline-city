@@ -85,7 +85,7 @@
   border-bottom-width: 0.123rem;
   border-radius: 0;
   background: rgb(150 175 230 / 5%);
-  font: 500 0.71rem/1 var(--f-mono);
+  font: 500 0.76rem/1 var(--f-mono);
   color: var(--k-ink-2);
 }
 
@@ -94,7 +94,7 @@
   height: 1.111rem;
   padding: 0 0.247rem;
   border-bottom-width: 1px;
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   color: var(--k-ink-3);
 }
 
@@ -109,7 +109,7 @@
   padding: 0 0.309rem;
   background: var(--k-cyan);
   color: var(--k-cyan-ink);
-  font: 500 0.71rem/1 var(--f-mono);
+  font: 500 0.76rem/1 var(--f-mono);
 }
 
 /* A state lamp: grey is off, green runs, amber waits or warns, red is a fault. */
@@ -280,6 +280,9 @@
 
 /* A text button inside a message. */
 .k-link {
+  /* (the press area is taller than the line of text, and moves nothing) */
+  min-height: 1.7rem;
+  margin-block: -0.27rem;
   padding: 0.15rem 0.25rem;
   border: 0;
   border-radius: 0;
@@ -367,7 +370,7 @@
 }
 
 .hs-lab {
-  font: 600 0.741rem/1 var(--f-cond);
+  font: 600 0.8rem/1 var(--f-cond);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--k-ink-3);
@@ -386,7 +389,7 @@
 }
 
 .hs-val small {
-  font: 500 0.741rem/1 var(--f-mono);
+  font: 500 0.8rem/1 var(--f-mono);
   color: var(--k-ink-3);
 }
 
@@ -846,6 +849,8 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 /* stylelint-disable-next-line no-descending-specificity -- the earlier selector is the kit's segment (.k-seg): the two never match one element */
 :is(.notice, .toast) > button {
   flex: none;
+  min-width: 1.8rem;
+  min-height: 1.8rem;
   padding: 0.25rem 0.4rem;
   border: 0;
   border-radius: 0;
@@ -985,7 +990,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 }
 
 .invbtn-lab {
-  font: 600 0.833rem/1 var(--f-cond);
+  font: 600 0.8rem/1 var(--f-cond);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -1915,7 +1920,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   height: 1.111rem;
   padding: 0 0.309rem;
   border: 1px solid var(--k-line-3);
-  font: 500 0.617rem/1 var(--f-mono);
+  font: 500 0.76rem/1 var(--f-mono);
   color: var(--k-ink-2);
 }
 
@@ -2408,7 +2413,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   height: 1.235rem;
   padding: 0 0.37rem;
   border: 1px solid rgb(2 26 34 / 45%);
-  font: 500 0.617rem/1 var(--f-mono);
+  font: 500 0.76rem/1 var(--f-mono);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -2706,7 +2711,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 }
 
 .sw-now i {
-  font: 600 0.741rem/1 var(--f-cond);
+  font: 600 0.8rem/1 var(--f-cond);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--k-ink-3);
@@ -3018,14 +3023,14 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 }
 
 #hud .kc-key i {
-  font: 400 0.741rem/1 var(--f-sans);
+  font: 400 0.8rem/1 var(--f-sans);
   font-style: normal;
   color: var(--k-ink-3);
 }
 
 #hud .kc-win .k-kbd {
   padding: 0 0.432rem;
-  font-size: 0.741rem;
+  font-size: 0.8rem;
   white-space: nowrap;
 }
 
@@ -3853,7 +3858,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   }
 
   .invbtn-lab {
-    font-size: 0.7rem;
+    font-size: 0.8rem;
     letter-spacing: 0.04em;
   }
 
