@@ -4,6 +4,7 @@ import { getSpec } from '../sim/specs';
 import { getIspSpec, getRouterSpec } from '../../network/sim/specs';
 import * as thumbart from './thumbart';
 import { readTheme } from '@/core/render/theme';
+import { booted } from '@/app/boot';
 
 // Pictures of the parts for the shop, the inventory and the picker: the same art the board draws, rendered to a small image, so a
 // tile shows what will end up in the machine. Built on demand and cached per id (the game has one theme). A worker with its
@@ -33,7 +34,7 @@ const STILLS = `${import.meta.env.BASE_URL}stills/`;
 let stills: Record<string, string> | null = null;
 let stillsAsked = false;
 
-/** Warm the browser cache with every still (about 1 MB), a few per idle slice, so the shop and the inventory open with their pictures. */
+/** Warm the browser cache with every still (1.5 MB in 118 files), a few per idle slice, so the shop and the inventory open with their pictures. */
 function prefetchStills(): void {
   const todo = Object.entries(stills ?? {}).map(([id, h]) => `${STILLS}${id}.webp?${h}`);
   const step = () => {
@@ -82,7 +83,14 @@ async function fetchStills(): Promise<Record<string, string> | null> {
 async function takeStills(): Promise<void> {
   stills = (await fetchStills()) ?? {};
   thumbsVersion.value += 1;
-  prefetchStills();
+  // (once, when the boot ends: the world's own files need the line until then)
+  let warm = false;
+  booted.subscribe((over) => {
+    if (over && !warm) {
+      warm = true;
+      prefetchStills();
+    }
+  });
 }
 
 /** Load the list of the baked stills (once). */
