@@ -26,7 +26,13 @@ export function MachineDrawer(): JSX.Element | null {
   const tabs = machineTabs(hasNet, hasTrace);
   const state = statusChip(s);
   return (
-    <aside class="k-drawer k-plate lit machine" data-cue="ui_panel_open" data-tab={tab} aria-label="Machine">
+    <aside
+      tabIndex={-1}
+      class="k-drawer k-plate lit machine"
+      data-cue="ui_panel_open"
+      data-tab={tab}
+      aria-label="Machine"
+    >
       <PanelHead
         icon="gauge"
         title={several.value ? nameInView.value : 'Machine'}

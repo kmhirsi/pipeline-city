@@ -25,8 +25,8 @@ function listenEscape(): () => void {
 
 export function PortTable(): JSX.Element | null {
   const s = snapshot.value,
-    router = s?.net.router ?? null;
-  const open = portsOpen.value && several.value && router !== null;
+    router = s?.net.router ?? null,
+    open = portsOpen.value && several.value && router !== null;
   useEffect(() => (open ? listenEscape() : undefined), [open]);
   if (!open || !s) {
     return null;
@@ -44,6 +44,7 @@ export function PortTable(): JSX.Element | null {
       }}
     >
       <div
+        tabIndex={-1}
         class={`card ports k-win k-plate lit ${isWide(machines) ? 'wide' : ''}`}
         data-cue="ui_panel_open"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box and open state

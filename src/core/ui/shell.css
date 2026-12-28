@@ -1398,6 +1398,16 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   color: var(--k-cyan);
 }
 
+/* (a fold and a list say that they can be pressed) */
+#hud :is(select, summary):not(:disabled) {
+  cursor: pointer;
+}
+
+/* (an open panel takes the focus, so that Tab starts in it: the ring is for its buttons) */
+:is(.k-drawer, .k-win):focus {
+  outline: none;
+}
+
 /* ---------- The centre window ---------- */
 
 /* A task that takes the whole attention: the Shop, the Jobs, the Almanac, the OS, the levels. It stands between the top tabs and the dock and
