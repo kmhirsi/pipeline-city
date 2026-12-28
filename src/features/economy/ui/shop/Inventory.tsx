@@ -13,6 +13,8 @@ import { fitTarget, inventoryKind, inventoryOpen, toggleInventory } from '@/core
 import { LaptopButton } from '@/features/business/ui/LaptopButton';
 import { AlmanacButton, InventoryButton, LogButton, MachineButton, ShopButton } from './DockButtons';
 import { Tile } from './InventoryTile';
+import { DealNews } from './own/DealNews';
+import { fitPlan } from './own/own';
 
 /** The dock (bottom centre): the places of the game. The Parts button sits where the shelf opens, so the button and its shelf are never far apart. */
 export function InventoryBar({ s }: { s: Snapshot }): JSX.Element {
@@ -155,6 +157,7 @@ function InventoryHead({ s, fitLabel }: { s: Snapshot; fitLabel: string | null }
         Parts <b>{s.inventory.length}</b>
       </h2>
       {fitLabel === null ? <KindChips s={s} /> : <FitChip label={fitLabel} />}
+      <DealNews s={s} />
       <span class="inv-drag">
         {several.value ? `Drag a part onto ${nameInView.value}` : 'Drag a part onto the board'}
       </span>
@@ -198,6 +201,8 @@ function stackTile(s: Snapshot, st: uiLogic.Stack<InventorySnap>, onHover: (id: 
       pulse={st.items.some((x) => highlight.value.includes(`inv:${x.id}`))}
       queued={at + 1}
       queuedId={s.pendingSwaps[at]?.invId}
+      waits={new Set(s.pendingSwaps.map((p) => p.invId))}
+      plan={fitPlan(s, st.items)}
       active={st.items.some((x) => selected.value === `inv:${x.id}`)}
       onHover={onHover}
     />

@@ -74,6 +74,7 @@ export {
   stepTick,
   stopOrder,
   stopPromotion,
+  undoDeal,
   uninstall,
   uninstallOs,
   viewCore,

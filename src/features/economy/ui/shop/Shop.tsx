@@ -18,6 +18,7 @@ import type { ChoiceProps } from './choice/ChoiceList';
 import { ChoiceZone } from './choice/ChoiceZone';
 import { idsOf, shownLists } from './choice/shopLists';
 import { newCategory } from './choice/state';
+import { DealNews } from './own/DealNews';
 
 export { Gallery } from './Gallery';
 export { BuildMode } from '@/features/board/ui/BuildMode';
@@ -171,7 +172,9 @@ function ShopHead({ s, all }: { s: Snapshot; all: ReturnType<typeof shopData.sho
       sub={shopSub(all, s.sandbox, s.money)}
       closeLabel="Close shop"
       onClose={closeShop}
-    />
+    >
+      <DealNews s={s} />
+    </PanelHead>
   );
 }
 

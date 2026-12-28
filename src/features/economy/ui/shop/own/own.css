@@ -108,3 +108,77 @@
   padding: 0 0.7rem;
   font: 600 0.76rem/1 var(--f-sans);
 }
+
+/* What was just bought, sold or taken out, in the head of the shop and of Parts. */
+.own-news {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
+  font: 500 0.88rem/1.2 var(--f-sans);
+  color: var(--k-ink);
+}
+
+.own-news > svg {
+  flex: none;
+  color: var(--ok);
+}
+
+/* (a part that fits nowhere now can still be sold: only its picture and name go dark) */
+.inv .tile.dim {
+  opacity: 1;
+}
+
+.inv .tile.dim :is(.tart, .tname, .tmeta) {
+  opacity: 0.6;
+}
+
+/* A part of Parts: what a press fits, and what it sells for, always in view. */
+.inv .tile {
+  width: 9.4rem;
+}
+
+.tile .tacts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  margin-top: 0.35rem;
+}
+
+.tile .tacts button {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 1.75rem;
+  margin: 0;
+  padding: 0 0.5rem;
+  border: 1px solid var(--k-line-2);
+  border-radius: 0;
+  background: var(--k-cell);
+  font: 600 0.8rem/1 var(--f-sans);
+  color: var(--k-ink);
+  justify-content: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tile .tacts .tfit.primary {
+  border-color: var(--k-cyan-line);
+  background: var(--k-cyan-bg);
+  color: var(--k-cyan);
+}
+
+.tile .tacts .tsell {
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-weight: 500;
+}
+
+.tile .tacts button:hover {
+  border-color: var(--k-line-3);
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
