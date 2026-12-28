@@ -2,33 +2,29 @@
 import { snapshot } from '@/app/store';
 import { closeLog, logTab } from '@/core/ui/panels/logState';
 import { openMachine, openShop, openShopAt } from '@/core/ui/state';
-import { ladderFor, nextUpgrade } from '@/features/economy/ui/shop/picker';
-import type { LadderStep, PickerKind } from '@/features/economy/ui/shop/pickerTypes';
+import { partUp } from '@/features/economy/ui/shop/choice/nextPart';
+import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
 import { flyTo } from '@/features/board/render/board';
 import type { Snapshot } from '@/worker/protocol';
 import { openAlmanacFor } from '../almanacState';
 import type { Cause, Next } from './cause';
 import { withMachine } from './withMachine';
 
-/** The next part up that the player's level lets in (it can be too dear). */
-const openPart = (ladder: LadderStep[]): LadderStep | undefined =>
-  nextUpgrade(ladder.filter((r) => r.state !== 'level' && r.state !== 'locked'));
-
 /** When the shop has a better part of this kind than the one in the machine in view. */
 export const nextIn =
   (s: Snapshot) =>
   (kind: PickerKind): Next => {
-    const ladder = ladderFor(s, kind);
-    return openPart(ladder) ? 'now' : (nextUpgrade(ladder)?.lock?.level ?? 'never');
+    const { part, open } = partUp(s, kind);
+    return open ? 'now' : (part?.lock?.level ?? 'never');
   };
 
 /** The shop at the next part of this kind for the machine in view. */
 function shopAt(kind: PickerKind): void {
   const s = snapshot.peek(),
-    ladder = s ? ladderFor(s, kind) : [],
-    part = openPart(ladder) ?? nextUpgrade(ladder) ?? ladder.at(-1);
-  if (part) {
-    openShopAt(part.specId);
+    at = s ? partUp(s, kind) : null,
+    show = at?.part ?? at?.last;
+  if (show) {
+    openShopAt(show.specId);
   } else {
     openShop();
   }
