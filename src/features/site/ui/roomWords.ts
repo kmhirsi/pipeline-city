@@ -16,4 +16,6 @@ export interface Alert {
   text: string;
   /** It speaks each time, not once in a while. */
   always?: true;
+  /** It is news, not a risk: it comes without the warning sound. */
+  mild?: true;
 }

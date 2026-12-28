@@ -111,7 +111,7 @@ effect(() => {
   const fresh = troubles === null ? [] : newTroubles(troubles, machines, inView);
   troubles = troubleKeys(machines);
   for (const { machine, name, warning } of fresh) {
-    tellTrouble({ id: `machine:${machine}:${warning.kind}`, text: `${name}: ${warning.text}`, machine });
+    tellTrouble({ id: `machine:${machine}:${warning.kind}`, text: `${name}: ${warning.text}`, machine, risk: true });
   }
 });
 

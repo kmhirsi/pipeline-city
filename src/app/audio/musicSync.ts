@@ -1,5 +1,6 @@
 // The set that plays: the menu loop or a key's stems, the walk between keys, the decoded keys and the return from a hidden tab.
 import { keyName } from './keys';
+import { MIX } from './mixTokens';
 import * as tables from './musicTables';
 import * as voices from './musicVoices';
 
@@ -29,10 +30,12 @@ function walkKey(st: voices.MusicState, want: string, fromPc: number | null): vo
   }
 }
 
-/** Starts the menu loop, silent until the engine fades it in. */
+/** Starts the menu loop at its level. A voice starts at gain 0, so the level goes out with the start: the fade-in is the voice's own. */
 function startMenu(st: voices.MusicState, fadeMs: number, q: tables.Quant): void {
+  const db = MIX.music.layerGainDb.menu;
   st.sink.startMusic(tables.MENU_ID, voices.fx(st, fadeMs), q);
-  st.active.set(tables.MENU_ID, null);
+  st.sink.setMusicGain(tables.MENU_ID, db, 0, q);
+  st.active.set(tables.MENU_ID, db);
 }
 
 /** Goes from the set `from` to the set `want`, which `st.set` already names. */
@@ -75,8 +78,9 @@ export function sync(st: voices.MusicState): void {
   change(st, from, want);
 }
 
-/** The keys follow the level: decodes what the new key needs (a walk passes through the keys between) and frees the rest. */
+/** The keys follow the level: decodes what the new key needs (a walk passes through the keys between). All but the next key are needed now. */
 export function decodeKeys(st: voices.MusicState, pc: number, stepOn: boolean): void {
+  const [now, next] = tables.keysInMemory(pc);
   const want = new Set(tables.keysInMemory(pc));
   // The keys a walk passes through are decoded too: a step starts its stems on its own beat.
   if (stepOn && st.setPc !== null) {
@@ -84,16 +88,28 @@ export function decodeKeys(st: voices.MusicState, pc: number, stepOn: boolean): 
       want.add(keyName((st.setPc + 7 * i) % 12));
     }
   }
+  st.needed = want;
   for (const w of want) {
-    if (!st.decoded.has(w)) {
-      st.sink.decodeKey(w);
+    // The key asked for as the next one may still wait behind the effects: it moves to the front.
+    const waits = w === now && st.sink.keyReady?.(w) === false;
+    if (!st.decoded.has(w) || waits) {
+      st.sink.decodeKey(w, w !== next);
       st.decoded.add(w);
     }
   }
+}
+
+/** Frees the decoded keys that the level does not need. The key that plays stays until the new one is ready: a pause can start a layer of it. */
+export function freeKeys(st: voices.MusicState): void {
+  const held = st.key !== null && st.sink.keyReady?.(st.key) === false ? st.set : null;
   for (const d of st.decoded) {
-    if (!want.has(d)) {
-      st.sink.releaseKey(d);
-      st.decoded.delete(d);
+    if (d === held || st.needed.has(d)) {
+      continue;
+    }
+    st.sink.releaseKey(d);
+    st.decoded.delete(d);
+    for (const l of tables.DATA_LAYERS) {
+      st.requested.delete(`music_${l}_${d}`);
     }
   }
 }
@@ -110,7 +126,7 @@ function replay(st: voices.MusicState, old: string | null): void {
     }
   }
   if (st.set === 'menu') {
-    st.sink.startMusic(tables.MENU_ID, 0, 'now');
+    startMenu(st, 0, 'now');
   } else {
     voices.refresh(st, { fadeMs: 0, force: true });
   }

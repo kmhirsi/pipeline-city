@@ -88,7 +88,7 @@ const PHASE_STATE: Readonly<Record<string, State>> = {
   writing: 'running',
 };
 const STATE_TARGETS: Readonly<Record<State, Readonly<Record<Layer, number>>>> = {
-  off: { bed: 0.5, pluck: 0, bass: 0, pausebed: 0 },
+  off: { bed: 1, pluck: 0, bass: 0, pausebed: 0 },
   boot: { bed: 1, pluck: 0.5, bass: 0, pausebed: 0 },
   idle: { bed: 1, pluck: 0.6, bass: 0, pausebed: 0 },
   running: { bed: 1, pluck: 1, bass: 1, pausebed: 0 },

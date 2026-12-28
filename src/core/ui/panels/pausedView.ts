@@ -6,10 +6,8 @@ import { RowIcon } from '../kit/Pipeline';
 import type { Item } from './pausedItems';
 import type { Branch, Row } from './pausedRows';
 
-// The sound of each entry (`data-cue`, src/app/audio/uiCues.ts). Resume closes the screen like Back; the rest click. Screens that open play a transition after the click.
+// The sound of each entry (`data-cue`, src/app/audio/uiCues.ts). Resume closes the screen like Back; the rest click.
 const ROW_CUE: Record<string, string> = { Resume: 'ui_back', 'Save now': 'ui_confirm', 'Main menu': 'ui_confirm' };
-const ROW_NEXT: Record<string, string> = { Settings: 'ui_transition_in', 'Main menu': 'ui_transition_out' };
-const SUB_NEXT: Record<string, string> = { 'New game': 'ui_transition_in', Controls: 'ui_transition_in' };
 
 /** What the spine draws from: the focused group, the open list, and the handlers. */
 export interface ViewCtx {
@@ -54,7 +52,6 @@ const rowEl = (r: Row, g: number, v: ViewCtx) =>
       'data-group': g,
       title: r.title,
       'data-cue': ROW_CUE[r.label] ?? 'ui_click',
-      'data-cue-next': ROW_NEXT[r.label],
       ...branchProps(r, isOpen(r, v)),
       onPointerEnter: () => {
         v.hold(g);
@@ -87,7 +84,6 @@ const subEl = (it: Item) =>
       role: 'menuitem',
       title: it.title,
       'data-cue': 'ui_click',
-      'data-cue-next': SUB_NEXT[it.label],
       onClick: it.run,
     },
     h(Icon, { name: it.icon, size: 16 }),

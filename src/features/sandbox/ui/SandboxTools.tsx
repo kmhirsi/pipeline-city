@@ -117,7 +117,7 @@ function ReputationRow({ s, rep, setRep }: { s: Snapshot; rep: number | null; se
       <div class="sbx-row">
         <input
           type="range"
-          data-cue="ui_slider_tick"
+          data-cue="silent"
           min="0.4"
           max="4"
           step="0.05"

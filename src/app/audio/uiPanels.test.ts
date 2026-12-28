@@ -1,12 +1,22 @@
-// Ticket #57: UI cues on toasts, panels, drag, tutorial typing and sliders.
+// Ticket #57: UI cues on toasts, panels, drag, tutorial typing and sliders. The typing and the sliders are silent, but for the volumes.
 // The checks read the source files (a render test needs a DOM; the vitest environment is node).
-// The notify rule is checked on the pure mapping (events.ts).
+// The silent notes are checked on the pure mapping (events.ts).
 // @ts-expect-error -- no @types/node in this project: the import is untyped (tests only)
 import * as fsMod from 'node:fs';
 // @ts-expect-error -- no @types/node in this project: the import is untyped (tests only)
 import * as urlMod from 'node:url';
-import { assert, describe, expect, it } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
+import { HINTS } from '@/core/ui/logicHints';
+import { watchPanelCues } from '@/core/ui/panelCues';
+import { slideTo } from '@/core/ui/panels/settingsParts';
+import { toasts } from '@/core/ui/toastState';
+import { playCue } from './engine';
 import { cueForNote } from './events';
+
+vi.mock(import('./engine'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  playCue: vi.fn<typeof playCue>(),
+}));
 
 interface NodeFs {
   readFileSync: (path: string, encoding: 'utf8') => string;
@@ -51,14 +61,34 @@ function openingTags(code: string, tag: string): string[] {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Toasts: the hint toast plays ui_warn, the refused-action notice plays ui_error.
+// 1. Toasts: only a toast of a true risk plays ui_warn, the refused-action notice plays ui_error.
 // ---------------------------------------------------------------------------
 
 describe('toasts', () => {
-  it('a toast card carries the warning cue, but not one with good news', () => {
-    const tag = openingTags(src('src/core/ui/panels/Toasts.tsx'), 'div').find((t) => t.includes('class="card toast"'));
+  it('a toast card names no cue: a click in it plays no warning, and its close button clicks', () => {
+    const code = src('src/core/ui/panels/Toasts.tsx');
+    const tag = openingTags(code, 'div').find((t) => t.includes('class="card toast"'));
     expect(tag).toBeDefined();
-    expect(tag).toContain("data-cue={t.good ? undefined : 'ui_warn'}");
+    expect(tag).not.toContain('data-cue');
+    const close = openingTags(code, 'button').find((t) => t.includes('Dismiss hint'));
+    expect(close).toContain('data-cue="ui_click"');
+  });
+
+  it('only the hints of a true risk ask for the warning sound', () => {
+    const risks = Object.values(HINTS)
+      .filter((h) => h.risk)
+      .map((h) => h.id);
+    expect(risks.toSorted()).toStrictEqual(['brownout', 'burnt', 'linkDown', 'overheat', 'spoolFull', 'trip']);
+  });
+
+  it('a toast sounds only when it warns of a true risk', () => {
+    const stop = watchPanelCues();
+    vi.mocked(playCue).mockClear();
+    toasts.value = [{ id: 'queue', text: 'Keys are piling up.' }];
+    expect(playCue).not.toHaveBeenCalled();
+    toasts.value = [{ id: 'trip', text: 'The power supply tripped.', risk: true }];
+    expect(playCue).toHaveBeenCalledExactlyOnceWith('ui_warn');
+    stop();
   });
 
   it('the refused-action notice card carries data-cue="ui_error"', () => {
@@ -67,16 +97,11 @@ describe('toasts', () => {
     expect(tag).toContain('data-cue="ui_error"');
   });
 
-  it('the notify cue (ui_notify) plays for a network log note', () => {
-    expect(cueForNote({ kind: 'net', text: 'download #07 failed: the machine did not answer' })).toBe('ui_notify');
-  });
-
-  it('the notify cue (ui_notify) plays for a sandbox log note', () => {
-    expect(cueForNote({ kind: 'sandbox', text: 'rules level set to 3 (Level 3)' })).toBe('ui_notify');
-  });
-
-  it.each(['install', 'payout', 'fault'])('the notify cue does not play for a %s log note', (kind) => {
-    expect(cueForNote({ kind, text: 'some other log text' })).not.toBe('ui_notify');
+  it.each([
+    ['net', 'download #07 failed: the machine did not answer'],
+    ['sandbox', 'rules level set to 3 (Level 3)'],
+  ])('a %s log note is silent: the screen shows it', (kind, text) => {
+    expect(cueForNote({ kind, text })).toBeNull();
   });
 });
 
@@ -112,13 +137,6 @@ describe('panels', () => {
     expect(code).toContain("playCue('ui_panel_open')");
   });
 
-  it('the Build my PC row does not play a transition cue over the open cue', () => {
-    // (the menu rows share one button: a row that opens a screen names the transition, `opens`)
-    const rows = src('src/core/ui/panels/menuRows.ts');
-    expect(rows).toMatch(/opens: true,\s*run: \(\) => \{\s*galleryOpen/u);
-    expect(rows).not.toMatch(/opens: true,\s*run: \(\) => \{\s*buildOpen/u);
-  });
-
   // The machine list has no close X of its own: the Build flyout's X closes it. The Paused menu closes with Resume (ui_back).
   // A panel closes with its own X, or through the kit's `PanelHead` (`onClose`), whose X carries the cue (checked below).
   it.each(CLOSABLE)('the %s panel plays ui_panel_close', (_name, file) => {
@@ -150,26 +168,14 @@ describe('drag', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 4. Tutorial typing: a tick on every third character, none with reduced motion.
+// 4. The tutorial typing and the sliders are silent, but a volume slider plays a sample on each 5 % step.
 // ---------------------------------------------------------------------------
 
 describe('tutorial typing', () => {
-  it('the tutorial typing plays ui_type_tick', () => {
-    expect(src('src/features/tutorial/ui/TutorialCard.tsx')).toContain('ui_type_tick');
-  });
-
-  it('the typing tick sits after the reduced-motion return, so reduced motion plays none', () => {
-    const code = src('src/features/tutorial/ui/TutorialCard.tsx');
-    const guard = code.indexOf('if (reducedMotion())');
-    const tick = code.indexOf('ui_type_tick');
-    expect(guard).toBeGreaterThanOrEqual(0);
-    expect(tick).toBeGreaterThan(guard);
+  it('the typing plays nothing', () => {
+    expect(src('src/features/tutorial/ui/TutorialCard.tsx')).not.toContain('playCue');
   });
 });
-
-// ---------------------------------------------------------------------------
-// 5. Sliders: every range slider plays ui_slider_tick on each 5 % step.
-// ---------------------------------------------------------------------------
 
 const SLIDER_FILES: [string, string][] = [
   ['sandbox jobs', 'src/features/sandbox/ui/SandboxJobs.tsx'],
@@ -179,18 +185,23 @@ const SLIDER_FILES: [string, string][] = [
 ];
 
 describe('sliders', () => {
-  // The Settings screen draws its sliders itself (UI size, render scale, brightness, the four volumes): `slideTo` ticks on each 5 % step.
-  it('the Settings sliders tick on each 5 % step', () => {
-    const code = src('src/core/ui/panels/settingsParts.tsx');
-    expect(code).toContain("playCue('ui_slider_tick')");
-    expect(code).toContain('sliderStep(');
+  // The Settings screen draws its sliders itself (UI size, render scale, brightness, the four volumes).
+  it.each([
+    ['vol-music', ['ui_value_change']],
+    ['ui-size', []],
+  ])('a move of %s over a step of 5 points plays %j', (key, cues) => {
+    vi.mocked(playCue).mockClear();
+    const set = vi.fn<(v: number) => void>();
+    slideTo({ kind: 'slide', key, label: '', help: '', min: 0, max: 100, step: 5, value: 50, set }, 55);
+    expect(set).toHaveBeenCalledWith(55);
+    expect(vi.mocked(playCue).mock.calls.map(([id]) => id)).toStrictEqual(cues);
   });
 
-  it.each(SLIDER_FILES)('every range slider in the %s carries data-cue="ui_slider_tick"', (_name, file) => {
+  it.each(SLIDER_FILES)('every range slider in the %s is silent (data-cue="silent")', (_name, file) => {
     const tags = openingTags(src(file), 'input').filter((t) => t.includes('type="range"'));
     expect(tags.length).toBeGreaterThan(0);
     const bare = tags
-      .filter((t) => !t.includes('data-cue="ui_slider_tick"'))
+      .filter((t) => !t.includes('data-cue="silent"'))
       .map((t) => t.replaceAll(/\s+/gu, ' ').slice(0, 90));
     expect(bare).toStrictEqual([]);
   });

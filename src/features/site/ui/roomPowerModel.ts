@@ -131,6 +131,7 @@ function circuitAlert(c: SnapCircuit): words.Alert[] {
         {
           id: `room:warm:${c.id}`,
           text: `The wire of the ${name} is warm. It is made for ${fmtWatts(c.continuousW)} all day.`,
+          mild: true,
         },
       ]
     : [];

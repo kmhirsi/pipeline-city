@@ -95,22 +95,22 @@ describe('ticket #62: linear layer gains', () => {
   const BED = `music_bed_${keyName(0)}`;
   const PLUCK = `music_pluck_${keyName(0)}`;
 
-  it('the bed at its full target plays at its token dB: 0 dB', () => {
-    expect(inGame('running').lastGain(BED)).toBe(0);
+  it('the bed at its full target plays at its token dB: 2 dB', () => {
+    expect(inGame('running').lastGain(BED)).toBe(2);
   });
 
-  it('the off-state bed is the 0.5 target: -6 dB', () => {
+  it('with the machine off the bed plays alone, at the same level', () => {
     const { m, lastGain } = inGame('running');
     m.onPhase('off');
-    expect(lastGain(BED)).toBe(-6);
+    expect(lastGain(BED)).toBe(2);
   });
 
-  it('boot: the pluck at 0.5 on its -2 dB token is -8 dB', () => {
-    expect(inGame('posting').lastGain(PLUCK)).toBe(-8);
+  it('boot: the pluck at 0.5 on its 0 dB token is -6 dB', () => {
+    expect(inGame('posting').lastGain(PLUCK)).toBe(-6);
   });
 
-  it('idle: the pluck at 0.6 on its -2 dB token is -6.4 dB', () => {
-    expect(inGame('idle-os').lastGain(PLUCK)).toBe(-6.4);
+  it('idle: the pluck at 0.6 on its 0 dB token is -4.4 dB', () => {
+    expect(inGame('idle-os').lastGain(PLUCK)).toBe(-4.4);
   });
 
   it('an unpaid bill muffles the bed with a 3 kHz low-pass over 1 s', () => {

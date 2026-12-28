@@ -74,8 +74,8 @@ describe('cueForNote: the ordered rules, first match wins', () => {
     ['bill', 'power bill: $12 for 3.4 Wh', 'bill_issued'],
     ['contract', 'Acme: Backup accepted on drive A', 'contract_accepted'],
     ['contract', 'Acme: Backup ended', 'contract_ended'],
-    ['net', 'the USB keys left behind are retired: they no longer hold reputation', 'ui_notify'],
-    ['sandbox', 'tray cleared (3 keys)', 'ui_notify'],
+    ['net', 'the USB keys left behind are retired: they no longer hold reputation', null],
+    ['sandbox', 'tray cleared (3 keys)', null],
   ])('%s "%s" plays %s', (kind, text, cue) => {
     expect(cueForNote({ kind, text })).toBe(cue);
   });
@@ -88,9 +88,9 @@ describe('cueForNote: the ordered rules, first match wins', () => {
     expect(cueForNote({ kind: 'payout', text: 'key 3 paid: (late) $120' })).toBe('payout');
   });
 
-  it('a link-up note plays no cue (null); other net notes play ui_notify', () => {
+  it('a link-up note plays no cue (null); the other net notes play none too: the screen shows them', () => {
     expect(cueForNote({ kind: 'net', text: 'link up: 100 Mbit down, 20 up (limited by the modem)' })).toBeNull();
-    expect(cueForNote({ kind: 'net', text: 'download #07 failed: the machine did not answer' })).toBe('ui_notify');
+    expect(cueForNote({ kind: 'net', text: 'download #07 failed: the machine did not answer' })).toBeNull();
   });
 
   it('a level note plays nothing: the level kind has no cue yet (ticket "level-up stinger")', () => {
@@ -321,7 +321,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'the fan in fan bay 3 starts to wear out: change it when you can',
     'fault_soft',
   ],
-  ['board/sim/game/serverCare.ts', 'sandbox', 'the {}: {}', 'the fan in fan bay 3: dead', 'ui_notify'],
+  ['board/sim/game/serverCare.ts', 'sandbox', 'the {}: {}', 'the fan in fan bay 3: dead', null],
   [
     'board/sim/game/serverFeed.ts',
     'fault',
@@ -587,7 +587,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'net',
     'the USB keys left behind are retired: they no longer hold reputation',
     'the USB keys left behind are retired: they no longer hold reputation',
-    'ui_notify',
+    null,
   ],
   [
     'network/sim/netxfer.ts',
@@ -601,66 +601,66 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'net',
     'download #{} failed: {}, it goes back to the offers',
     'download #07 failed: the machine did not answer, it goes back to the offers',
-    'ui_notify',
+    null,
   ],
   [
     'network/sim/balancerTick.ts',
     'net',
     'the load balancer leaves {} out: it does not answer',
     'the load balancer leaves Server 2 out: it does not answer',
-    'ui_notify',
+    null,
   ],
   [
     'network/sim/balancerTick.ts',
     'net',
     'the load balancer sends clients to {} again',
     'the load balancer sends clients to Server 2 again',
-    'ui_notify',
+    null,
   ],
   [
     'network/sim/balancerGame.ts',
     'net',
     'the load balancer runs on {} now',
     'the load balancer runs on Server 1 now',
-    'ui_notify',
+    null,
   ],
   [
     'network/sim/uplinkMeter.ts',
     'net',
     'the uplink of the {} is full: clients wait for it',
     'the uplink of the switch in the half rack is full: clients wait for it',
-    'ui_notify',
+    null,
   ],
   ['network/sim/uplink.ts', 'purchase', 'bought {} {}', 'bought second uplink cable for $25', 'purchase'],
-  ['network/sim/portTable.ts', 'net', '{} clients go to {} now', 'web clients go to PC 2 now', 'ui_notify'],
+  ['network/sim/portTable.ts', 'net', '{} clients go to {} now', 'web clients go to PC 2 now', null],
   ['os/sim/os.ts', 'install', '{} installed on {}', 'Paged OS 2.0 installed on Drive', 'os_install'],
   ['os/sim/os.ts', 'install', '{} formatted', 'Disk formatted', 'os_install'],
   ['os/sim/os.ts', 'install', '{} removed', 'Paged OS 2.0 removed', 'os_remove'],
-  ['sandbox/sim/sandbox.ts', 'sandbox', 'spawned key {} ({} x{})', 'spawned key 7 (sort x2)', 'ui_notify'],
-  ['sandbox/sim/sandbox.ts', 'sandbox', 'rules level set to {} ({})', 'rules level set to 3 (Level 3)', 'ui_notify'],
+  ['sandbox/sim/sandbox.ts', 'sandbox', 'spawned key {} ({} x{})', 'spawned key 7 (sort x2)', null],
+  ['sandbox/sim/sandbox.ts', 'sandbox', 'rules level set to {} ({})', 'rules level set to 3 (Level 3)', null],
   [
     'sandbox/sim/sandbox.ts',
     'sandbox',
     'this.sandboxOff.size > 0 ? arrivals off: {} : every job class arrives again',
     'every job class arrives again',
-    'ui_notify',
+    null,
   ],
   [
     'sandbox/sim/sandbox.ts',
     'sandbox',
     'this.sandboxKindsOff.size > 0 ? {} kinds of job off : every kind of job arrives again',
     'every kind of job arrives again',
-    'ui_notify',
+    null,
   ],
-  ['sandbox/sim/sandbox.ts', 'sandbox', 'tray cleared ({} keys)', 'tray cleared (3 keys)', 'ui_notify'],
+  ['sandbox/sim/sandbox.ts', 'sandbox', 'tray cleared ({} keys)', 'tray cleared (3 keys)', null],
   [
     'sandbox/sim/sandbox.ts',
     'sandbox',
     'repaired everything ({} burnt parts{})',
     'repaired everything (2 burnt parts)',
-    'ui_notify',
+    null,
   ],
-  ['sandbox/sim/sandbox.ts', 'sandbox', 'reputation set to {}', 'reputation set to 0.50', 'ui_notify'],
+  ['sandbox/sim/sandbox.ts', 'sandbox', 'reputation set to {}', 'reputation set to 0.50', null],
   // site
   [
     'site/sim/siteCommands.ts',
@@ -688,21 +688,21 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'power',
     'the last goal is reached: your room does great work',
     'the last goal is reached: your room does great work',
-    'ui_notify',
+    null,
   ],
   [
     'site/sim/siteTick.ts',
     'power',
     'the battery supply of the {} carries {}: its circuit is dark',
     'the battery supply of the half rack carries 420 W: its circuit is dark',
-    'ui_notify',
+    null,
   ],
   [
     'site/sim/siteTick.ts',
     'power',
     'the wire of the {} is warm: {}, and it is made for {} all day',
     'the wire of the room circuit is warm: 2073 W, and it is made for 1840 W all day',
-    'ui_notify',
+    null,
   ],
 ];
 

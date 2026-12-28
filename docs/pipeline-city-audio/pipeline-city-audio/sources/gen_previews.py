@@ -114,8 +114,8 @@ def sfx_reel():
          (15.6, "swap_done", F, "swapMany: queued part fitted"), (16.6, "ecc", F, "note 'ecc'"), (17.3, "net_saturated", F, "net.state -> 'saturated'"),
          (18.3, "client_drop", F, "note 'drop': tray full: a client gave up"), (19.2, "fault_crash", F, "note 'fault': thermal error: the machine crashed and rebooted"),
          (20.6, "post_boot", F, "Phase 'posting' (reboot)"), (22.0, "level_up", None, "note 'level': Level 2 (key F -> C Lydian on the bar)"),
-         (24.2, "payout", Cc, "note 'payout' in the new key"), (25.4, "pause", None, "speed -> 0 (Space)"), (27.0, "resume", None, "speed 0 -> 4 (resume 1x)"),
-         (27.8, "speed_up", None, "speed 4 -> 8 (2x)"), (28.5, "plug_video_in__1", None, "contact: the video plug is home")]
+         (24.2, "payout", Cc, "note 'payout' in the new key"),
+         (28.5, "plug_video_in__1", None, "contact: the video plug is home")]
     for t, id, k, code in S:
         if id == "level_up":
             x = load("assets/sfx/level_up__C.ogg"); r.put("sfx", t, x, "assets/sfx/level_up__C.ogg", code, TOK["ducking"]["cueDuckDb"]["milestone"])
@@ -129,21 +129,17 @@ def sfx_reel():
 def ui_reel():
     D = 21.0; r = Reel(D)
     r.loop("amb_room_city_loop", 0, D); r.pad(0, D, 41, -2, "F Lydian, menu")
-    S = [(0.30, "ui_hover_1", "01 Main menu: pointer over 'New game'"), (0.75, "ui_hover_2", "pointer over 'Build my PC'"),
-         (1.20, "ui_focus_move_1", "↓ focus to 'Gallery' (chip slides)"), (1.60, "ui_focus_move_2", "↓ focus to 'Settings'"),
-         (2.10, "ui_click_1", "Enter on 'Settings'"), (2.18, "ui_transition_in", "Main menu -> 06 Settings (trace extends)"),
+    S = [(2.10, "ui_click_1", "Enter on 'Settings'"),
          (3.00, "ui_tab_switch", "→ tab 'Display'"), (3.60, "ui_tab_switch", "→ tab 'Light'"), (4.20, "ui_value_change", "→ value 'High'"),
          (4.70, "ui_value_change", "→ value 'Ultra'")]
-    S += [(5.30 + i * 0.07, f"ui_slider_tick_{i % 2 + 1}", "slider 'UI size' +5 % step" if i == 0 else "slider step") for i in range(8)]
     S += [(6.40, "ui_toggle_on", "'Auto-adjust' Off -> On"), (7.00, "ui_toggle_off", "'Auto-adjust' On -> Off"),
           (7.80, "ui_panel_close", "'Hold to peek' pressed (layer fades)"), (8.40, "ui_panel_open", "'Hold to peek' released"),
-          (9.20, "ui_back", "Esc: back"), (9.25, "ui_transition_out", "06 Settings -> Main menu (trace retracts)"),
-          (10.20, "ui_hover_3", "pointer over 'New game'"), (10.60, "ui_click_2", "click 'New game'"), (10.68, "ui_transition_in", "-> 04 New game"),
+          (9.20, "ui_back", "Esc: back"),
+          (10.60, "ui_click_2", "click 'New game'"),
           (11.60, "ui_value_change", "→ 'Sandbox'"), (12.30, "ui_confirm", "WB 'Replace save and start'")]
-    S += [(13.20 + i * 0.06, f"ui_type_tick_{i % 3 + 1}", "11 First frame: meta types in" if i == 0 else "typing") for i in range(8)]
-    S += [(14.20, "ui_click_1", "'Next' (tutorial)"), (15.00, "ui_notify", "toast '[ ok ] Saved.'"), (15.80, "ui_error", "toast '[ no ]' unreadable file"),
-          (16.60, "ui_warn", "toast '[ !! ]'"), (17.40, "pause", "Esc in game -> 10 Paused (clock stops)"), (18.40, "ui_focus_move_1", "↓ in Paused"),
-          (18.90, "ui_focus_move_2", "↑ back to 'Resume'"), (19.40, "ui_click_2", "Enter 'Resume'"), (19.45, "resume", "clock restarts at 1x")]
+    S += [(14.20, "ui_click_1", "'Next' (tutorial)"), (15.80, "ui_error", "toast '[ no ]' unreadable file"),
+          (16.60, "ui_warn", "toast '[ !! ]'"), (17.40, "ui_panel_open", "Esc in game -> 10 Paused (clock stops)"),
+          (19.40, "ui_back", "Enter 'Resume'")]
     for t, id, code in S: r.cue(t, id, None, code)
     finish_reel(r.render(paused=(17.4, 19.45)), "ui_preview", "Menu and UI sounds reel (AD screens 01, 06, 04, 11, HUD toasts, 10)", r.log,
                 "Built from the shipped Ogg files over the room ambience and a very quiet preview-only pad (not a shipped asset). Screens from "

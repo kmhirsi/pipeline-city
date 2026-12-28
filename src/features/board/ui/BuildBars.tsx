@@ -3,7 +3,6 @@ import { airflowLens, performanceLens, powerLens } from '@/app/hover';
 import { openSettings } from '@/core/ui/state';
 import { Icon } from '@/core/ui/kit/Icons';
 import { OFF, RUN_SPEEDS } from '@/features/board/sim/buildrun';
-import { playCue } from '@/app/audio/engine';
 import { overallOfRuns } from './benchhud';
 import { FootHint, ToolsBar, ViewsBar } from './BuildFootBars';
 import type * as buildmode3d from '../render/three/buildmode3d';
@@ -164,14 +163,6 @@ function powerButton(p: RunProps, on: boolean) {
   );
 }
 
-function setSimSpeed(stage: Stage, x: Stage['simSpeed']['value']): void {
-  const cur = stage.simSpeed.peek();
-  if (x !== cur) {
-    playCue(x > cur ? 'speed_up' : 'speed_down');
-  }
-  stage.simSpeed.value = x;
-}
-
 function MachineSpeeds({ stage, on }: { stage: Stage | null; on: boolean }) {
   const speed = stage?.simSpeed.value;
   return (
@@ -192,7 +183,7 @@ function MachineSpeeds({ stage, on }: { stage: Stage | null; on: boolean }) {
           data-cue="silent"
           onClick={() => {
             if (stage) {
-              setSimSpeed(stage, x);
+              stage.simSpeed.value = x;
             }
           }}
         >

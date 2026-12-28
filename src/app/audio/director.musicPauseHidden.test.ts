@@ -153,11 +153,11 @@ describe('music under pause and hold: the clock stopped', () => {
     );
   });
 
-  it('Pause: the pluck goes through the 850 Hz low-pass and drops 5 dB', () => {
+  it('Pause: the pluck goes through the 850 Hz low-pass and drops 9 dB', () => {
     const { b, d } = inGame(1, 'running');
     d.onUi(PAUSED);
     expect(LOW_HZ).toBe(850);
-    expect(PLUCK_DIP_DB).toBe(-5);
+    expect(PLUCK_DIP_DB).toBe(-9);
     expect(b.tones(keyed('pluck', 1)).at(-1)).toStrictEqual({
       kind: 'tone',
       id: keyed('pluck', 1),

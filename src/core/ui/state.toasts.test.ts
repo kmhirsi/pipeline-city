@@ -77,7 +77,9 @@ describe('game toasts and the menu family', () => {
     const stops = { ...other, warnings: [{ kind: 'fault' as const, text: 'out of memory' }] };
     view.machinesView.value = { inView: 1, machines: [first, other] };
     view.machinesView.value = { inView: 1, machines: [first, stops] };
-    expect(st.toasts.value).toStrictEqual([{ id: 'machine:2:fault', text: 'PC 2: out of memory', machine: 2 }]);
+    expect(st.toasts.value).toStrictEqual([
+      { id: 'machine:2:fault', text: 'PC 2: out of memory', machine: 2, risk: true },
+    ]);
     st.dismissToast('machine:2:fault');
     view.machinesView.value = { inView: 1, machines: [first, other] };
     view.machinesView.value = { inView: 1, machines: [first, stops] };

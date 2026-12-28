@@ -44,7 +44,7 @@ Target gains are linear multipliers on top of the mix tokens (§8). Layer change
 |---|---|---|---|---|---|---|---|---|
 | menu | main menu 01/02, new game 04, load confirm 05, settings 06, controls 09 from menu | – | – | – | – | – | – | `menu` stem = 1, 2 s |
 | loading | screen 03 | menu continues; on first frame (11) crossfade to the game's key on the next menu bar, 2 s | | | | | | 2 s |
-| off | `Phase "off"` | 0.5 | 0 | 0 | 0 | 0 | 0 | 2 s |
+| off | `Phase "off"` | 1 | 0 | 0 | 0 | 0 | 0 | 2 s |
 | boot | `posting mounting loading booting-os` | 1 | 0.5 | 0 | – | – | 0 | 1 bar; + rising pluck per 1/6 of `bootProgress` |
 | idle | `idle-os halted` (+ legacy `waiting-for-key done-remove-key`) | 1 | 0.6 | 0 | – | – | 0 | bar |
 | running | `running running-os ingesting flashing writing` | 1 | 1 | 1 | – | – | 0 | bar |
@@ -53,13 +53,13 @@ Target gains are linear multipliers on top of the mix tokens (§8). Layer change
 | error | `Phase "error"`, fault "POST failed" | 0 | 0 | 0 | 0 | 0 | 0.7 | 1 s |
 | hard failure | fault "VRM burnt out", `DeviceSnap.burnt`, `power.tripped`, `bill.cut` | 0 | 0 | 0 | 0 | 0 | 0.7 | 0.3 s, + `music_fault_{KEY}` |
 | debt (modifier) | `bill.unpaid > 0` | low-pass 3 kHz on bed + pausebed until paid | | | | | | 1 s |
-| **pause** | `speed === 0` | → 0 | 850 Hz low-pass, −5 dB | 0 | 0 | 0 | → 1 | 1 s, §5 |
+| **pause** | `speed === 0` | → 0 | 850 Hz low-pass, −9 dB | 0 | 0 | 0 | → 1 | 1 s, §5 |
 
 "–" = not changed by that state. If no part is installed the pluck layer stays off (it enters on the bar after the first `install`).
 
 ## 5. Pause, resume, speed
 **Pause (speed 0: Space/`togglePause`, HUD, `popupPause`, `crash`; the Paused menu 10 too). It never cuts.**
-- Over 1.0 s: equal-power crossfade bed → pausebed; pluck through a low-pass to 850 Hz at −5 dB; bass, shimmer, stress fade to 0. Measured: the pause mix sits at **−18.3 LUFS** vs **−16.5** running (1.8 LU lower, inside the guide's 1–2 LU), spectral centroid drops from ~1.7 kHz to ~0.85 kHz (`checks.json` → `preview_reaction`).
+- Over 1.0 s: equal-power crossfade bed → pausebed; pluck through a low-pass to 850 Hz at −9 dB; bass, shimmer, stress fade to 0. Measured: the pause mix sits at **−19.8 LUFS** vs **−14.6** running, and lower than the bed alone (PC off): a pause is never louder than play, spectral centroid drops from ~1.7 kHz to ~0.85 kHz (`checks.json` → `preview_reaction`).
 - Tempo stays 66; the stems keep running. Never `AudioContext.suspend()`, never stop the stems.
 - A `step`/`stepTick` while paused plays one pluck note at −8 dB through 1.5 kHz on the next beat.
 - A key change can land inside the pause (the level-up card): pausebed(old key) crossfades to pausebed(new key).
@@ -109,7 +109,7 @@ export function startStem(ctx: AudioContext, buf: AudioBuffer, out: AudioNode, w
 |---|---|
 | `install` | pluck deg 0, build register (C4–C5); pluck layer enters next bar if off |
 | uninstall / sell | pluck 4 → 0, half a beat apart, −20 cents |
-| `power` | on: pluck 0, 4, 7 a third of a beat apart; off: bed to 0.5 over 2 s |
+| `power` | on: pluck 0, 4, 7 a third of a beat apart; off: the bed alone, over 2 s |
 | `cable` | connected: pluck 0 → 4 rising; disconnected / came unplugged: 4 → 0 falling, −25 cents, + low root |
 | `key` | pluck deg 2, flow register (C5–C6) |
 | `job` | pluck deg 0, flow register |
@@ -133,14 +133,14 @@ Every stem and note file is at −20 LUFS (stingers −18). Gains below are appl
 | token | dB |
 |---|---:|
 | `music_trim_db` | +0.3 |
-| layer `bed` / `pluck` / `bass` / `shimmer` / `stress` | 0.0 / −2.0 / −5.0 / −7.0 / −6.0 |
-| layer `pausebed` | +1.0 |
-| layer `menu` | +2.5 |
+| layer `bed` / `pluck` / `bass` / `shimmer` / `stress` | +2.0 / 0.0 / −3.0 / −7.0 / −6.0 |
+| layer `pausebed` | −0.5 |
+| layer `menu` | +5.0 |
 | cue `pluck` / `glint` / `low` (music notes) | +2.0 / 0.0 / +1.0 |
 | stinger `levelup` / `fault` | 0.0 / 0.0 |
 | cue echo | 0.75 beat, −12 dB, feedback 0.3, first hit dry; reverb send 0.18 |
 
-Measured on the decoded Ogg (`sources/mixcalc.json`): **all layers on: −16.1 to −15.9 LUFS over the 12 keys, true peak ≤ −1.0 dBTP (worst key; no margin left, see KNOWN ISSUES)**; running without stress −16.5; pause −18.3; menu −17.2. In the game the docs lane's `music` bus default (−8 dB) then puts the music at ~−24 LUFS under the cues. Ducking: the docs lane's values (−2 standard, −3 key, −4 failure/milestone; 10/150/400 ms).
+Measured on the decoded Ogg (`sources/mixcalc.json`): **all layers on: −14.5 to −14.2 LUFS over the 12 keys, true peak ≤ 0.0 dBTP (worst key; the bus takes 8 dB off, see KNOWN ISSUES)**; running without stress −14.6; pause −19.8; menu −14.7. In the game the docs lane's `music` bus default (−8 dB) then puts the music under the cues, at about: menu −23, PC off −26, idle −25, working −23, paused −28 LUFS. Ducking: the docs lane's values (−2 standard, −3 key, −4 failure/milestone; 10/150/400 ms).
 
 ## 9. Preview
 `previews/music_reactive_preview.ogg`: 40.0 s, **−16.0 LUFS, −1.3 dBTP** (Ogg). Built only from the shipped stems and notes with these rules (`sources/gen_preview.py`). Cue list: `previews/music_reactive_preview_cues.md` (+ `.json`), plot with cue markers: `sources/checks/preview.png`.
@@ -150,13 +150,13 @@ Measured on the decoded Ogg (`sources/mixcalc.json`): **all layers on: −16.1 t
 
 ## 11. Coordination with the docs / SFX lane (needs the merger)
 1. **Level-up doubles up.** The SFX lane's `level_up__{KEY}` and my `music_levelup_{KEY}` both play on the same bar in the new key. Measured pitch content of both (C): C, D, E, G, so no harmonic clash, but two chords at once is heavy. Suggest: keep both, play `music_levelup_{KEY}` at −6 dB when the SFX stinger plays (or keep only one). Token: `levelup_with_sfx_db = −6`.
-2. **Handoff SPEC §6 and mix-tokens `pause.musicHold.tempoScale 0.75` and "clock nudged by game speed"** conflict with §3/§5 here: tempo is fixed at 66. Set `tempoScale` to 1.0 and drop the speed→tempo nudge; the pause darkening is the pausebed stem + the 850 Hz pluck filter. `padLowpassHz 2600` is baked into the pausebed (2.5 kHz), and `musicGainDb −1.5` is already covered by the measured −1.8 LU.
+2. **Handoff SPEC §6 and mix-tokens `pause.musicHold.tempoScale 0.75` and "clock nudged by game speed"** conflict with §3/§5 here: tempo is fixed at 66. Set `tempoScale` to 1.0 and drop the speed→tempo nudge; the pause darkening is the pausebed stem + the 850 Hz pluck filter. `padLowpassHz 2600` is baked into the pausebed (2.5 kHz), and `musicGainDb −1.5` is already covered by the pause mix.
 3. **Menu music:** SPEC §6 says the pad bed at level 1 or the autosave's level. I deliver a dedicated `music_menu_F` (title loop). Suggest the menu always uses it, and the game crossfades into the save's key on the first frame.
 4. SPEC §6 slot list ("pad per pitch class, loop pluck multisamples, data blips") is superseded by §1 here: per-key stems + chromatic notes.
 
 ## 12. Known issues
 - **Not heard by a person.** Everything is checked by measurement only; the timbres are synthesized sketches of the Afterglow sound, good enough to build and tune against.
-- **All-layers-on true peak is −1.0 dBTP on the worst key** (Ogg q6): on the limit. The game's `music` bus default (−8 dB) gives plenty of room; if the music is ever played at 0 dB with all layers on, take the `pluck` token to −2.5 dB.
+- **All-layers-on true peak is 0.0 dBTP on the worst key** (Ogg q6), before the music bus. The game's `music` bus default (−8 dB) gives plenty of room; do not play the music at 0 dB with all layers on.
 - **Decoded memory** ~34 MB per key (≈ 67 MB for current + next, + 11 MB menu). On phones consider decoding `stress` and `shimmer` only when their state first turns on.
 - `music_levelup_{KEY}` files are true-peak capped, so their integrated loudness is −19.0 to −21.2 LUFS instead of −18.
 - The seam stitch (`stitchLoop`) must run after decode; without it the bed/bass seams carry 20–45 dB of extra HF coding error (still below −80 dBFS).

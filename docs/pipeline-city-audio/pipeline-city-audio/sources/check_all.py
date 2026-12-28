@@ -11,7 +11,7 @@ from scipy import ndimage, signal
 
 # Cues whose quiet tail holds a designed onset (the -12 dB echo repeat of payout, the 2nd click of notify, the sweep after
 # the value click): the tail-click detector sees them, they are intended. Verified on the contact sheets.
-DESIGNED_LATE_ONSETS = ["/payout__", "/payout_late__", "/new_clients__", "/job_fulfilled__", "/ui_notify", "/ui_value_change", "/level_up__", "music_reactive_preview"]   # the music preview ends on quiet designed note onsets
+DESIGNED_LATE_ONSETS = ["/payout__", "/payout_late__", "/new_clients__", "/job_fulfilled__", "/ui_value_change", "/level_up__", "music_reactive_preview"]   # the music preview ends on quiet designed note onsets
 OUT = os.path.join(PKG, "reference", "checks"); os.makedirs(OUT, exist_ok=True)
 
 def decode(ogg):

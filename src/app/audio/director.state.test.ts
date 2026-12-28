@@ -220,42 +220,27 @@ describe('state rules: skipped when a note of the same family played', () => {
 });
 
 describe('clock: speed, pause, resume and crash (onUi)', () => {
-  it('speed up plays speed_up', () => {
-    expect(uiCuesFor({ speed: 4 }, { speed: 16 })).toStrictEqual(['speed_up']);
+  it.each([
+    ['faster', 4, 16],
+    ['slower', 16, 4],
+    ['pause', 4, 0],
+    ['resume', 0, 4],
+  ])('%s plays no cue: the music and the ambience follow the clock', (_name, from, to) => {
+    expect(uiCuesFor({ speed: from }, { speed: to })).toStrictEqual([]);
   });
 
-  it('speed down plays speed_down', () => {
-    expect(uiCuesFor({ speed: 16 }, { speed: 4 })).toStrictEqual(['speed_down']);
-  });
-
-  it('pause (speed to 0) plays pause', () => {
-    expect(uiCuesFor({ speed: 4 }, { speed: 0 })).toStrictEqual(['pause']);
-  });
-
-  it('resume (speed from 0 to non-zero) plays resume', () => {
-    expect(uiCuesFor({ speed: 0 }, { speed: 4 })).toStrictEqual(['resume']);
-  });
-
-  it('a sim crash plays the error cue, and the pause cue too (speed to 0)', () => {
-    expect(uiCuesFor({ speed: 4 }, { speed: 0, crashed: true }).toSorted()).toStrictEqual(['pause', 'ui_error']);
+  it('a sim crash plays the error cue alone', () => {
+    expect(uiCuesFor({ speed: 4 }, { speed: 0, crashed: true })).toStrictEqual(['ui_error']);
   });
 });
 
-describe('Hold: a holder that stops the clock plays neither pause nor resume (onUi)', () => {
+describe('Hold: a holder that stops the clock (onUi)', () => {
   it.each(['levelUp', 'tutorial'] as const)('%s hold: stopping and resuming play nothing', (hold) => {
-    const f = fakeSink();
-    const d = audioDirector.createDirector(f.sink);
-    d.onUi(ui({ speed: 4, hold: null }));
-    d.onUi(ui({ speed: 0, hold }));
-    expect(f.ids()).toStrictEqual([]);
-    d.onUi(ui({ speed: 4, hold: null }));
-    expect(f.ids()).toStrictEqual([]);
-    // Control: a Pause that is not a Hold still plays after the Hold, so the director does hear onUi.
-    d.onUi(ui({ speed: 0, hold: null }));
-    expect(f.ids()).toStrictEqual(['pause']);
+    expect(uiCuesFor({ speed: 4, hold: null }, { speed: 0, hold })).toStrictEqual([]);
+    expect(uiCuesFor({ speed: 0, hold }, { speed: 4, hold: null })).toStrictEqual([]);
   });
 
-  it('in-game menu: opening it plays ui_panel_open, not pause; closing it plays no resume', () => {
+  it('in-game menu: opening it plays ui_panel_open; closing it plays nothing', () => {
     const f = fakeSink();
     const d = audioDirector.createDirector(f.sink);
     d.onUi(ui({ speed: 4, hold: null }));
@@ -294,7 +279,7 @@ describe('the clock and the cues', () => {
     d.onUi(ui({ speed: 4 }));
     d.onUi(ui({ speed: 0 }));
     d.onSnapshot(snap({ net: { state: 'link-up' } }));
-    expect(plays).toStrictEqual(['pause', 'net_link_up']);
+    expect(plays).toStrictEqual(['net_link_up']);
   });
 });
 

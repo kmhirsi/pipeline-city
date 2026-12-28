@@ -197,12 +197,12 @@ describe('game music: leaving the game for the main menu', () => {
 });
 
 describe('game music: phase table (bed, pluck, bass)', () => {
-  it('off: the bed sits at its 0.5 target over 2 s; pluck and bass exit on the next beat', () => {
+  it('off: the bed plays at its level over 2 s; pluck and bass exit on the next beat', () => {
     const { b, d } = inGame(1, 'running');
     d.onSnapshot(snap(1, 'off'));
     const bed = b.gains(keyed('bed', 1)).at(-1);
     assert.exists(bed);
-    const target = gainFor('bed', 0.5);
+    const target = gainFor('bed', 1);
     const gainDb: unknown = expect.closeTo(target, 1);
     expect(bed).toStrictEqual(expect.objectContaining({ id: keyed('bed', 1), gainDb, fadeMs: ENTRY_FADE_MS }));
     const exits = ['pluck', 'bass'] as const;

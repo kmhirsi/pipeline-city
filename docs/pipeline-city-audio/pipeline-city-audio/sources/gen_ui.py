@@ -94,8 +94,9 @@ def _(v):
 def _(v):
     x = mono(0.02); place(x, click([7000, 7600, 6600][v], 0.6, 0.008, 1.8, 0.0012), 0); return lp(x, 11000)
 
-# A recording took its place (gen_organic.py). It is still rendered, not written: the noise of the cues after it comes out of one random stream.
-RETIRED = {"ui_pickup"}
+# ui_pickup: a recording took its place (gen_organic.py). The others: the game no longer plays them (hover, focus, typing, slider and screen change
+# are silent). Each is still rendered, not written: the noise of the cues after it comes out of one random stream.
+RETIRED = {"ui_pickup", "ui_hover", "ui_focus_move", "ui_slider_tick", "ui_notify", "ui_transition_in", "ui_transition_out", "ui_type_tick"}
 
 if __name__ == "__main__":
     rows = []

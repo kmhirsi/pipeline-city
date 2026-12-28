@@ -201,6 +201,38 @@ describe('music: only two level keys stay decoded', () => {
   });
 });
 
+describe('music: the key that plays is freed only when the new one plays', () => {
+  it('the old key stays decoded while the new one loads, and is freed when it takes over', () => {
+    const notReady = new Set([keyName(keyPcForLevel(2))]);
+    const { m, rec } = musicInGame(notReady);
+    const old = keyName(keyPcForLevel(1));
+    m.onKey(keyPcForLevel(2));
+    nextSnapshot(m);
+    expect(rec.matching('releaseKey', old)).toHaveLength(0);
+    notReady.clear();
+    nextSnapshot(m);
+    expect(rec.matching('releaseKey', old)).toHaveLength(1);
+  });
+
+  it('a new key that is not decoded yet is asked for at once, before the files that wait', () => {
+    const next = keyName(keyPcForLevel(2));
+    const { m, rec } = musicInGame(new Set([next]));
+    m.onKey(keyPcForLevel(2));
+    expect(rec.matching('decodeKey', next).at(-1)?.args[1]).toBe(true);
+  });
+
+  it('a freed key asks for its data layers again when the level key comes back', () => {
+    const { m, rec } = musicInGame();
+    const shimmer = stemId('shimmer', keyPcForLevel(1));
+    const flowing = { ...idleFeed, flowing: true };
+    m.onFeed(flowing);
+    m.onKey(keyPcForLevel(4));
+    m.onKey(keyPcForLevel(1));
+    m.onFeed(flowing);
+    expect(rec.matching('preloadMusic', shimmer)).toHaveLength(2);
+  });
+});
+
 describe('memory (ticket #67): three level-ups keep at most two level keys decoded', () => {
   it('after three level-ups through the director snapshots, at most two level keys are decoded: the current key and the next one', () => {
     const rec = recorder();

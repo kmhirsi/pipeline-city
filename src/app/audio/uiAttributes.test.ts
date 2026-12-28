@@ -125,8 +125,8 @@ describe('the listener: keyboard and mouse activation', () => {
     doc = fakeTarget();
     win = fakeTarget();
     const { installUiCues } = await import('./uiListener');
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test has no DOM: the fakes stand in for Document and Window, with the members the listener uses
-    off = installUiCues(doc as unknown as Document, win as unknown as Window);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test has no DOM: the fake stands in for the Document, with the members the listener uses
+    off = installUiCues(doc as unknown as Document, win);
     // A NewGame choice: a div with role="radio", so the browser does not turn Enter or Space into a click.
     choice = new FakeEl({ role: 'radio', 'data-cue': 'ui_value_change' }, doc);
   });
@@ -185,11 +185,10 @@ describe('Back cues', () => {
 });
 
 describe('the OS button in the machine drawer', () => {
-  it('plays ui_click, then ui_transition_in', () => {
+  it('plays ui_click', () => {
     const tag = openingTags(src('src/features/board/ui/MachineFoot.tsx'), 'button').find((t) => t.includes('toggleOs'));
     expect(tag).toBeDefined();
     expect(tag).toContain('data-cue="ui_click"');
-    expect(tag).toContain('data-cue-next="ui_transition_in"');
   });
 });
 
@@ -245,12 +244,9 @@ describe('every button and input in the menus and the HUD has a data-cue attribu
 });
 
 describe('Settings and Graphics: open, value and back cues', () => {
-  it('the main menu Settings button plays ui_click, then ui_transition_in', () => {
-    // (the rows share one button: a row that opens a screen names the transition, one that starts a game confirms)
+  it('a main menu row plays ui_click, and one that starts a game confirms', () => {
     const [tag] = openingTags(src('src/core/ui/panels/mainMenuParts.tsx'), 'button');
     expect(tag).toContain("data-cue={r.starts === true ? 'ui_confirm' : 'ui_click'}");
-    expect(tag).toContain("data-cue-next={r.opens === true ? 'ui_transition_in' : undefined}");
-    expect(src('src/core/ui/panels/menuRows.ts')).toMatch(/opens: true,\s*run: \(\) => \{\s*openSettings\('menu'\)/u);
   });
 
   it('the Settings Back button carries data-cue="ui_back"', () => {

@@ -1,7 +1,5 @@
 import type { JSX } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { playCue } from '@/app/audio/engine';
-import { typeTickDue } from '@/app/audio/uiCues';
+import { useEffect, useState } from 'preact/hooks';
 import { keepFocus } from '@/core/ui/kit/heldFocus';
 import { CardActions, CardHead, Meter } from './cardParts';
 import { CHAR_MS, pagesOf } from './dialogue';
@@ -51,18 +49,6 @@ function useTypedPages(text: string, whole: boolean) {
   };
 }
 
-/** One tick per third character as the text types (a skip to the end plays none: only single steps count). */
-function useTypeTick(n: number): void {
-  const typedRef = useRef(0);
-  useEffect(() => {
-    const prev = typedRef.current;
-    typedRef.current = n;
-    if (n === prev + 1 && typeTickDue(n) && !reducedMotion()) {
-      playCue('ui_type_tick');
-    }
-  }, [n]);
-}
-
 /**
  * JRPG-style dialogue: the text types out, a click (or Enter) completes the page, and the bobbing triangle shows a
  * finished page; on a page with more after it, the click turns the page. The unwritten rest stays in the layout, invisible,
@@ -71,7 +57,6 @@ function useTypeTick(n: number): void {
  */
 export function Dialogue({ text, held = false }: { text: string; held?: boolean }): JSX.Element {
   const { cur, n, more, showAll, turn } = useTypedPages(text, held);
-  useTypeTick(n);
   const done = n >= cur.length;
   const advance = () => {
     if (!done) {
