@@ -12,6 +12,7 @@
     "test:q": "npm run test:fast && npm run test:heavy:changed",
     "test:heavy:changed": "vitest run --project heavy --changed origin/main --passWithNoTests --reporter=dot",
     "test:fast": "vitest run --project fast --reporter=dot",
+    "test:all": "vitest run --project fast --project heavy --reporter=dot",
     "test:heavy": "vitest run --project heavy --reporter=dot",
     "test:browser": "vitest run --project browser",
     "bench:speed": "node tools/bench-speed.mjs",

@@ -17,24 +17,35 @@
     "planned": {
       "id": "PVTSSF_lAHOA2XHg84BsuAozhq-R_k",
       "options": {
-        "Opus": "7f4653d4",
-        "Sonnet": "cde2c3a7",
-        "Haiku": "46bb0cb7",
+        "Tier 1": "59b81089",
+        "Tier 2": "2c715161",
+        "Tier 3": "ee47366c",
         "Human": "d285167b",
         "Parent": "1fc3c805"
       }
     },
-    "rounds": { "id": "PVTF_lAHOA2XHg84BsuAozhrHypY" },
-    "cost": { "id": "PVTF_lAHOA2XHg84BsuAozhrH2Pg" }
+    "rounds": {
+      "id": "PVTF_lAHOA2XHg84BsuAozhrHypY"
+    },
+    "cost": {
+      "id": "PVTF_lAHOA2XHg84BsuAozhrH2Pg"
+    }
   },
   "swarm": {
-    "log": "docs/agents/swarm-log.md",
-    "install": "npm ci --prefer-offline --no-audit --no-fund",
-    "shareDeps": { "keys": ["package-lock.json"], "dirs": ["node_modules"] },
+    "slots": 3,
     "testFile": "\\.(test|spec)\\.[cm]?[jt]sx?$",
-    "locked": ["npm run shot", "npm run test:browser", "npm run test:heavy", "npm run prod"],
-    "checks": ["npm run check", "npm run test:fast"],
-    "rerun": ["npm run test:fast"],
+    "checks": ["npm run check", "npm run test:all"],
+    "install": "npm ci --prefer-offline --no-audit --no-fund",
+    "log": "docs/agents/swarm-log.md",
+    "shareDeps": {
+      "keys": ["package-lock.json"],
+      "dirs": ["node_modules"]
+    },
+    "locked": ["npm run shot", "npm run test:browser", "npm run test:heavy", "npm run test:all", "npm run prod"],
+    "ticketChecks": ["npm run check", "npm run test:fast"],
+    "retest": "npx vitest run",
+    "e2e": "^e2e/.*\\.e2e\\.mjs$|\\.browser\\.test\\.ts$",
+    "rerun": ["npm run test:fast", "npm run test:all"],
     "allow": [
       "Bash(npm run:*)",
       "Bash(npx vitest:*)",
@@ -54,10 +65,13 @@
       "Bash(uv run:*)",
       "Bash(gh issue view:*)"
     ],
-    "slots": 3,
-    "autoPause": { "atPercent": 95, "mode": "soft" },
+    "autoPause": {
+      "atPercent": 95,
+      "mode": "soft"
+    },
     "permissionMode": "auto",
     "agentTimeoutMin": 60,
+    "checkTimeoutMin": 45,
     "coAuthor": {
       "haiku": "Claude Haiku 5.5",
       "sonnet": "Claude Sonnet 5.5",

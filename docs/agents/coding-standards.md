@@ -35,6 +35,17 @@ Secrets: gitleaks runs in CI on the full history. Import cycles: oxlint `import/
 
 An inline suppression is allowed when the rule is wrong for that line. It must give a reason: `// oxlint-disable-next-line <rule> -- <why>`, `# noqa: <code>  # <why>`.
 
+## Tests
+
+| Level      | Command                      | Files                                                                    | Who runs it                                  |
+| ---------- | ---------------------------- | ------------------------------------------------------------------------ | -------------------------------------------- |
+| Quick      | `npm run test:fast`          | unit tests: every `*.test.ts(x)` not in `tools/heavy-tests.ts`           | every ticket (`swarm.ticketChecks`)          |
+| Full       | `npm run test:all`           | the quick ones and the files of `tools/heavy-tests.ts`                   | the end of a feature (`swarm.checks`)        |
+| End to end | `npm run e2e:*`, T44 browser | `e2e/*.e2e.mjs` and `*.browser.test.ts` (`swarm.e2e`); they drive Chrome | only when the change touches what they cover |
+| One file   | `npx vitest run <path>`      | the paths given (`swarm.retest`)                                         | an agent, while it works                     |
+
+A test file that takes 10 s or more, or has a test of 1 s or more alone, goes in `tools/heavy-tests.ts`.
+
 ## Rule exceptions
 
 oxlint runs every category. These rules are off, each for a reason:
