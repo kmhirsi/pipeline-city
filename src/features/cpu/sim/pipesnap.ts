@@ -123,7 +123,7 @@ export interface RamMap {
   code: number[];
   /** What lives where (boot ROM, OS, the running program), see ramregions.ts. */
   regions: RamRegion[];
-  /** A copy of the memory itself: the sticks show its bytes, and the program's instructions at deep zoom. */
+  /** A copy of the memory itself: the sticks show its bytes, and the program's instructions at deep zoom. Empty while the page shows none of it (`showMemory`). */
   image: Uint8Array;
   /** The DRAM's banks and the row open in each (-1: closed); a row is a 256-byte page when `rowBytes` is 256. Absent without a CPU engine that models it. */
   dram?: { channels: number; banks: number; rowBytes: number; open: number[] };
@@ -147,7 +147,8 @@ export const RAM_BUCKETS = 256;
 
 const LEGAL = new Set<number>(OPS.map((o) => o.op));
 
-export function ramMapOf(ram: Uint8Array, regions: RamRegion[] = []): RamMap {
+/** `image`: with a copy of the memory. */
+export function ramMapOf(ram: Uint8Array, regions: RamRegion[] = [], image = true): RamMap {
   const per = Math.max(16, Math.ceil(ram.length / RAM_BUCKETS / 16) * 16);
   const filled: number[] = [],
     code: number[] = [];
@@ -172,7 +173,7 @@ export function ramMapOf(ram: Uint8Array, regions: RamRegion[] = []): RamMap {
     filled.push(lines ? Math.round((255 * nz) / lines) : 0);
     code.push(lines ? Math.round((255 * cd) / lines) : 0);
   }
-  return { bytes: ram.length, filled, code, regions, image: new Uint8Array(ram) };
+  return { bytes: ram.length, filled, code, regions, image: image ? new Uint8Array(ram) : new Uint8Array(0) };
 }
 
 function textOf(t: TimelineView, id: number): string {

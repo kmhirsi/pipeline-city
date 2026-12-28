@@ -1,5 +1,5 @@
 // A far PC made from the machine that stands (docs/render/farpc.md "How it is made"), in steps of a few milliseconds: the parts are copied, a worker finds the
-// shape, the pictures are taken, and its programs link before it is drawn.
+// shape, the pictures are taken, its programs link, and each of its meshes draws once with no size.
 import type * as threeTypes from 'three';
 import { startPrograms, startShadowPrograms } from '@/core/render/three/compile';
 import { shapeOf } from './job';
@@ -64,6 +64,10 @@ export function* madeSteps(
     yield;
     programs.push(...startShadowPrograms(renderer, scene, { cam: camera, root: model.root }));
     yield* linkedSteps(programs);
+    scene.add(model.root);
+    for (const _ of model.trial()) {
+      yield 'wait';
+    }
     whole = true;
     return model;
   } finally {

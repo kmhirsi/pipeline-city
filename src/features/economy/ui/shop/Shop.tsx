@@ -166,21 +166,10 @@ function ShopLayout({
 function ShopHead({ s, all }: { s: Snapshot; all: ReturnType<typeof shopData.shopFor> }) {
   // (the shop lies over the guide's card: it says what the card asks)
   const asks = highlight.value.some((x) => x.startsWith('buy:')) ? guideLine.value : '',
-    line = shopSub(all, s.sandbox, s.money);
+    buys = `${asks.replace(/^Open the Shop and buy/u, 'Buy')} You have ${fmtMoney(s.money)}.`,
+    sub = asks === '' ? shopSub(all, s.sandbox, s.money) : <b class="shop-asks">{buys}</b>;
   return (
-    <PanelHead
-      icon="shop"
-      title="Shop"
-      sub={
-        asks === '' ? (
-          line
-        ) : (
-          <b class="shop-asks">{`${asks.replace(/^Open the Shop and buy/u, 'Buy')} You have ${fmtMoney(s.money)}.`}</b>
-        )
-      }
-      closeLabel="Close shop"
-      onClose={closeShop}
-    >
+    <PanelHead icon="shop" title="Shop" sub={sub} closeLabel="Close shop" onClose={closeShop}>
       <PartsNews s={s} />
     </PanelHead>
   );

@@ -10,6 +10,7 @@ import { isMesh } from '@/core/render/three/nodes';
 import { lowOf } from '@/core/render/three/palettemesh';
 import { whole } from '@/core/render/three/steps';
 import { mm } from './plan';
+import { sameShapes } from './sameshape';
 
 type Ends = readonly [number, number];
 /** A box in mm: its ends along x, y (up) and z. */
@@ -163,6 +164,8 @@ export function* settledSteps<T extends threeTypes.Object3D>(part: T): Generator
   mergeStatic(part, { ok: (m) => glows(m) || printed(m) });
   yield;
   yield* mergePaletteSteps(part);
+  yield;
+  sameShapes(part);
   return part;
 }
 

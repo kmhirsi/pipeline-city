@@ -3,7 +3,7 @@
 import { MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking } from 'three';
 import type * as threeTypes from 'three';
 
-/** What a corner reads: its piece's kind, a rotor's hub, and the row of its machine (`aState`: running, the fans' angle, the error light, the disk's; `aStrip`: the front strip's light and how far the PC has come in; `aFans`: how fast the fans turn). */
+/** What a corner reads: its piece's kind, a rotor's hub (or the fins of a stack: `Comb`), and the row of its machine (`aState`: running, the fans' angle, the error light, the disk's; `aStrip`: the front strip's light and how far the PC has come in; `aFans`: how fast the fans turn). */
 const VERT_PARS = /* glsl */ `
 attribute vec4 aKind;
 attribute vec4 aHub;
@@ -26,6 +26,7 @@ flat varying vec3 vFarB;
 flat varying vec3 vFarLight;
 flat varying vec3 vFarIs;
 varying vec3 vFarN;
+varying vec3 vFarComb;
 vec3 farAxis( float a ) { return vec3( a < 0.5, a > 0.5 && a < 1.5, a > 1.5 ); }
 vec3 farTurn( vec3 v, vec3 k, float t ) { float c = cos( t ), s = sin( t ); return v * c + cross( k, v ) * s + k * dot( k, v ) * ( 1.0 - c ); }
 `;
@@ -40,6 +41,7 @@ vec3 objectNormal = farB;
 const PLACE = /* glsl */ `
 vec3 transformed = aKind.w > 0.5 ? aHub.xyz + farTurn( position - aHub.xyz, farAxis( floor( aKind.x * 0.5 ) ), aState.y * aHub.w ) : position;
 vFarUv = aUv;
+vFarComb = aKind.z > 3.5 ? vec3( ( dot( position, farAxis( floor( aKind.x * 0.5 ) ) ) - aHub.x ) / aHub.y, aHub.zw ) : vec3( 0.0 );
 `;
 const VIEWED = /* glsl */ `
 #include <defaultnormal_vertex>
@@ -71,6 +73,7 @@ flat varying vec3 vFarB;
 flat varying vec3 vFarLight;
 flat varying vec3 vFarIs;
 varying vec3 vFarN;
+varying vec3 vFarComb;
 flat varying uvec4 vLightX;
 flat varying uvec4 vLightY;
 flat varying uvec4 vLightZ;
@@ -80,6 +83,8 @@ varying float vFarHigh;
 #define PC_LIT pcCube( vLightX, vLightY, vLightZ, vFarHigh, ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz )
 // a swatch is one colour, the mean of its picture (the third level: 4 x 4 texels)
 vec4 farAt( sampler2D t, bool swatch ) { return swatch ? textureLod( t, vFarUv, 2.0 ) : texture2D( t, vFarUv ); }
+// how much of a row of fins lies before x (pitches; a fin takes d of each)
+float farFinsTo( float x, float d ) { return floor( x ) * d + min( fract( x ), d ); }
 // a 4 x 4 grid of thresholds: as the PC comes in, more and more of its pixels show
 float farGrid( vec2 p ) {
   vec2 a = mod( p, 2.0 ), b = mod( floor( p * 0.5 ), 2.0 );
@@ -88,32 +93,48 @@ float farGrid( vec2 p ) {
 `;
 const SURFACE = /* glsl */ `
 if ( vFarIs.z < 1.0 && farGrid( gl_FragCoord.xy ) > vFarIs.z ) discard;
-bool farSwatch = abs( vFarIs.x - 2.0 ) < 0.5;
+bool farComb = vFarIs.x > 3.5, farSwatch = farComb || abs( vFarIs.x - 2.0 ) < 0.5;
 // (an edge covers its whole pixel: a light behind it is so bright that a tenth of a pixel of it would draw a line)
 vec4 farTone = farAt( uTone, farSwatch ), farFace = farAt( uFace, farSwatch ), farLit = farAt( uLight, farSwatch );
 // (how the atlas keeps a light: atlas.ts)
 farLit.rgb /= max( 1.0 - max( farLit.r, max( farLit.g, farLit.b ) ), 1e-3 );
 // (a cloth thinner than a pixel would glitter)
 if ( farSwatch ) farFace.b = mix( 1.0, farFace.b, farFace.a );
-float farKind = floor( farLit.a * 3.0 + 0.5 ), farArt = step( 1.5, farKind ), farDim = mod( farKind, 2.0 );
-diffuseColor = vec4( farTone.rgb * farTone.rgb * mix( 1.0 - 0.5 * farDim, 1.0, vFarIs.y ) * ( vFarIs.x > 2.5 ? 0.6 : 1.0 ), vFarIs.x > 0.5 && vFarIs.x < 1.5 ? min( 1.0, farTone.a + 0.5 * fwidth( farTone.a ) ) : 1.0 );
+// (what it is: ink.ts. A pixel of some art and some plain parts has a share of the art's finish)
+float farArt = clamp( farLit.a * 2.0 - 0.5, 0.0, 1.0 ), farDim = step( abs( abs( farLit.a - 0.5 ) - 0.25 ), 0.125 );
+diffuseColor = vec4( farTone.rgb * farTone.rgb * mix( 1.0 - 0.5 * farDim, 1.0, vFarIs.y ) * ( vFarIs.x > 2.5 && ! farComb ? 0.6 : 1.0 ), vFarIs.x > 0.5 && vFarIs.x < 1.5 ? min( 1.0, farTone.a + 0.5 * fwidth( farTone.a ) ) : 1.0 );
 `;
 const NORMAL = /* glsl */ `
 vec2 farN = farFace.xy * 2.0 - 1.0;
 normal = farSwatch ? normalize( vFarN ) : normalize( vFarR * farN.x + vFarU * farN.y + vFarB * sqrt( max( 0.02, 1.0 - dot( farN, farN ) ) ) );
+// (fins: their edges, and between them the side of the next one, as far down as the eye gets; then the dark)
+if ( farComb ) {
+  vec3 farV = normalize( vViewPosition );
+  float farW = max( fwidth( vFarComb.x ), 1e-4 ), farD = vFarComb.y,
+    farEdge = clamp( ( farFinsTo( vFarComb.x + 0.5 * farW, farD ) - farFinsTo( vFarComb.x - 0.5 * farW, farD ) ) / farW, 0.0, 1.0 ),
+    farSide = dot( vFarB, farV ),
+    farReach = ( 1.0 - farD ) * abs( dot( normal, farV ) ) / max( abs( farSide ), 1e-3 );
+  normal = normalize( mix( vFarB * ( farSide < 0.0 ? -1.0 : 1.0 ), normal, farEdge ) );
+  diffuseColor.rgb *= mix( 0.85 * min( 1.0, vFarComb.z / farReach ), 1.0, farEdge );
+}
 `;
-/** A sheet of art keeps its light with the machine off: a faint one, by its colour (a lamp in the same texel goes out). */
+/**
+ * A sheet of art keeps its light with the machine off: a faint one, by its colour (a lamp in the same texel goes out). The window's glass holds each glow of the
+ * room to a strength by the material's own (`glowroom.ts`): here that strength is the most that a light gives; at 1 the lights are as they are.
+ */
 const LIGHT = /* glsl */ `
 totalEmissiveRadiance = vFarLight * farLit.rgb + ( 1.0 - vFarIs.y ) * min( farLit.rgb, farArt * 0.1 * diffuseColor.rgb );
+if ( emissive.r < 1.0 ) totalEmissiveRadiance *= min( 1.0, emissive.r / max( 1e-4, max( totalEmissiveRadiance.r, max( totalEmissiveRadiance.g, totalEmissiveRadiance.b ) ) ) );
 `;
 /** The finish of the art (`artfinish.ts`): its mask takes little of the room's light, its metal a lot. */
 const ART_ROOM = /* glsl */ `
 #include <lights_fragment_maps>
-if ( farArt > 0.5 ) { iblIrradiance *= 0.45; radiance = min( radiance * mix( 0.25, 1.5, farFace.a ), vec3( 0.8 ) ); }
+iblIrradiance *= mix( 1.0, 0.45, farArt );
+radiance = mix( radiance, min( radiance * mix( 0.25, 1.5, farFace.a ), vec3( 0.8 ) ), farArt );
 `;
 const ART_LAMPS = /* glsl */ `
 #include <lights_fragment_end>
-if ( farArt > 0.5 ) reflectedLight.directSpecular *= mix( 0.3, 0.45, farFace.a );
+reflectedLight.directSpecular *= mix( 1.0, mix( 0.3, 0.45, farFace.a ), farArt );
 `;
 
 /** `s` with each `#include <name>` replaced. Throws when it has none of a name: three's shader changed. */
@@ -134,7 +155,13 @@ export function bodyLook(
   [tone, face, light]: readonly threeTypes.Texture[],
   tall: readonly [number, number],
 ): MeshStandardMaterial {
-  const m = new MeshStandardMaterial({ roughness: 1, metalness: 1, alphaTest: 0.5, alphaToCoverage: true });
+  const m = new MeshStandardMaterial({
+    roughness: 1,
+    metalness: 1,
+    emissive: 0xff_ff_ff,
+    alphaTest: 0.5,
+    alphaToCoverage: true,
+  });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uTone: { value: tone }, uFace: { value: face }, uLight: { value: light } });
     sh.uniforms['uFarTall'] = { value: tall };

@@ -97,10 +97,12 @@ describe('a PC that draws from afar', () => {
     expect(r.two.root.visible).toBe(false);
   });
 
-  it('holds the next PC of a game back while three machines stand beside the one in focus', () => {
+  it('holds the next PC of a game back while three machines stand beside the one in focus, but not for long', () => {
     const r = room();
     expect(crowded(r.c)).toBe(false);
-    r.held.others = [...r.held.others, { ...twoPcs().still, id: 4 }];
+    r.held.others = [...r.held.others, { ...twoPcs().still, id: 4, cameAt: 999_000 }];
     expect(crowded(r.c)).toBe(true);
+    vi.spyOn(performance, 'now').mockReturnValue(1_020_000);
+    expect(crowded(r.c)).toBe(false);
   });
 });

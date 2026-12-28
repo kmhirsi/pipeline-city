@@ -23,6 +23,8 @@ export interface Source {
   lamp: number;
   /** It gives light. */
   lit: boolean;
+  /** It gives light by a picture of its own. */
+  dots: boolean;
   /** The rotor it turns with (an index of `rotors`), or -1. */
   rotor: number;
 }
@@ -43,12 +45,23 @@ const isStandard = (m: threeTypes.Material): m is threeTypes.MeshStandardMateria
 
 /** Is it the case's window? (The only glass whose light is added to what is behind it.) */
 const isWindow = (m: threeTypes.Material): boolean => m.transparent && m.blending === CustomBlending;
+/** The case's window, or null. */
+export function windowOf(m: Pick<Machine3D, 'root'>): threeTypes.Mesh | null {
+  let out: threeTypes.Mesh | null = null;
+  m.root.traverse((o) => {
+    if (isMesh(o) && [o.material].flat().some((x) => isWindow(x))) {
+      out = o;
+    }
+  });
+  return out;
+}
+
 /** A see-through part clearer than this is not seen from afar; a denser one is solid there. */
 const CLEAR = 0.3;
 
-/** Does it give light by itself (not a print that glows a little)? */
-const isLit = ({ emissive, emissiveMap, emissiveIntensity }: threeTypes.MeshStandardMaterial): boolean =>
-  !emissiveMap && emissiveIntensity * Math.max(emissive.r, emissive.g, emissive.b) > 0.2;
+/** Does it give light (not a print that glows a little)? */
+const glows = ({ emissive, emissiveIntensity }: threeTypes.MeshStandardMaterial): boolean =>
+  emissiveIntensity * Math.max(emissive.r, emissive.g, emissive.b) > 0.2;
 
 /** Is a surface of it seen from afar? */
 const shows = (m: threeTypes.Material): m is threeTypes.MeshStandardMaterial =>
@@ -165,7 +178,8 @@ export function readMachine(m: Machine3D, s: Snapshot): Reading {
           count,
           at: placesOf(o, toRoot),
           lamp: lampOf(m, material),
-          lit: isLit(material),
+          lit: !material.emissiveMap && glows(material),
+          dots: material.emissiveMap !== null && !material.map && glows(material),
           rotor,
         });
       }
@@ -195,7 +209,7 @@ export function* partSteps(sources: readonly Source[]): Generator<undefined, sha
   const known = new Map<threeTypes.BufferGeometry, Pick<shapeTypes.ShapePart, 'pos' | 'index'>>(),
     out: shapeTypes.ShapePart[] = [];
   let since = 0;
-  for (const { geometry: g, material, start, count, at, lamp, lit, rotor } of sources) {
+  for (const { geometry: g, material, start, count, at, lamp, lit, dots, rotor } of sources) {
     let lists = known.get(g);
     if (!lists) {
       lists = { pos: cornersOf(g), index: g.index ? Uint32Array.from(g.index.array) : null };
@@ -211,6 +225,7 @@ export function* partSteps(sources: readonly Source[]): Generator<undefined, sha
       both: material.side === DoubleSide,
       lamp,
       lit,
+      dots,
       rotor,
     });
     if (since > COPIED) {

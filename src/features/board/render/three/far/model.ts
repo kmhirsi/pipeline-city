@@ -1,6 +1,5 @@
 // A far PC as it draws (docs/render/farpc.md): one body, one glass and one glow, each once for all the PCs of the same parts, with a row of state for each PC.
 import {
-  BufferAttribute,
   BufferGeometry,
   Color,
   DynamicDrawUsage,
@@ -14,8 +13,9 @@ import {
 import type * as threeTypes from 'three';
 import { seeThrough } from '@/core/render/three/pick';
 import type { Atlas } from './atlas';
+import { bodyGeometry } from './body';
 import { bodyDepth, bodyLook } from './look';
-import { at, signOf } from './shape/types';
+import { at } from './shape/types';
 import type * as shapeTypes from './shape/types';
 
 /** The most PCs of one kind: the places of the room (docs/ROOM_PLACES.md). */
@@ -46,33 +46,6 @@ export const newRow = (): Row => ({
   shown: 0,
   glow: new Color(0),
 });
-
-/** The body's geometry: its corners in a few bytes each. */
-function bodyGeometry(s: shapeTypes.ShapeOut, rotors: readonly shapeTypes.ShapeRotor[]): BufferGeometry {
-  const g = new BufferGeometry(),
-    n = s.pos.length / 3,
-    hub = new Float32Array(4 * n);
-  for (let i = 0; i < n; i++) {
-    const rotor = rotors[at(s.kind, 4 * i + 3) - 1];
-    if (rotor) {
-      hub.set([...rotor.mid, signOf(rotor.way)], 4 * i);
-    }
-  }
-  g.setAttribute('position', new BufferAttribute(s.pos, 3));
-  g.setAttribute('normal', new BufferAttribute(s.normal, 3, true));
-  g.setAttribute(
-    'aUv',
-    new BufferAttribute(
-      Uint16Array.from(s.uv, (v) => Math.round(v * 65_535)),
-      2,
-      true,
-    ),
-  );
-  g.setAttribute('aKind', new BufferAttribute(s.kind, 4));
-  g.setAttribute('aHub', new BufferAttribute(hub, 4));
-  g.setIndex(new BufferAttribute(n < 65_536 ? Uint16Array.from(s.index) : s.index, 1));
-  return g;
-}
 
 const rowAttribute = (size: number): InstancedBufferAttribute =>
   new InstancedBufferAttribute(new Float32Array(size * MOST), size).setUsage(DynamicDrawUsage);
@@ -227,6 +200,22 @@ export class FarModel {
   /** Does no PC use it? */
   get idle(): boolean {
     return this.slots.every((x) => x === null);
+  }
+
+  /**
+   * The first use of each mesh, one a frame, before any PC has a place: it draws a copy of no size. The card takes its corners and its pictures, and the driver
+   * ends its work on the program, in this frame and not in the one where a fade starts.
+   */
+  *trial(): Generator<undefined> {
+    for (const m of this.meshes) {
+      m.setMatrixAt(0, NOWHERE);
+      m.instanceMatrix.needsUpdate = true;
+      m.frustumCulled = false;
+      m.count = 1;
+      yield;
+      m.count = 0;
+      m.frustumCulled = true;
+    }
   }
 
   /** The PC in a place, for the outline: it is in no scene. */
