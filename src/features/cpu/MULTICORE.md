@@ -147,16 +147,16 @@ A job declares its thread count `T` in its header (a new generator meta field `t
 
 ## 9. Unlock levels
 
-| Level | Buy                                                                     | Jobs                                                                                   |
-| ----- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| 8     | `os2` learns one program per core (exists, single-core today)           |                                                                                        |
-| 9     | `cpu2d` Duo, about $13,000 (needs Enthusiast, also level 9)             | none new: two jobs at once is the gain                                                 |
-| 11    | `cpu3t` Duo-T, $16,000                                                  |                                                                                        |
-| 13    | `os3` learns preemption on every core                                   |                                                                                        |
-| 14    | `cpu5s` (about $32,000), `cpu5h` (about $35,000), `os4` (about $25,000) | `hpc` arrives (12 percent, ramping over 600 ticks): `hpc.reduce` (2), `hpc.matmul` (2) |
-| 15    | `board4`, `psu4`                                                        | `hpc.nbody` (2), `hpc.montecarlo` (4)                                                  |
-| 16    |                                                                         | `hpc.sort` (4)                                                                         |
-| 17    |                                                                         | `hpc.bfs` (8), `hpc.fft` (8): 8 logical cores, so `cpu5s`                              |
+| Level | Buy                                                           | Jobs                                                                                   |
+| ----- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 8     | `os2` learns one program per core (exists, single-core today) |                                                                                        |
+| 9     | `cpu2d` Duo, $420 (needs Enthusiast, also level 9)            | none new: two jobs at once is the gain                                                 |
+| 11    | `cpu3t` Duo-T, $480                                           |                                                                                        |
+| 13    | `os3` learns preemption on every core                         |                                                                                        |
+| 14    | `cpu5s` ($1,100), `cpu5h` ($1,200), `os4` ($900)              | `hpc` arrives (12 percent, ramping over 600 ticks): `hpc.reduce` (2), `hpc.matmul` (2) |
+| 15    | `board4`, `psu4`                                              | `hpc.nbody` (2), `hpc.montecarlo` (4)                                                  |
+| 16    |                                                               | `hpc.sort` (4)                                                                         |
+| 17    |                                                               | `hpc.bfs` (8), `hpc.fft` (8): 8 logical cores, so `cpu5s`                              |
 
 `cpu5` in `levels.ts` becomes the two ids; `cpu2d` and `cpu3t` are new rows in PROGRESSION.md's table and the CPU tree (TECHTREE.md). Sandbox: everything unlocked.
 

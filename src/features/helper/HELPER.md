@@ -1,6 +1,6 @@
 # The helper slot
 
-One slot beside the CPU, on the Basic and the Mainstream board (`helper0`). It takes one of two modules, so the player chooses. Both unlock at level 5 and cost $2,500, as much as the first DDR4 stick (`board/sim/helperSpecs.ts`).
+One slot beside the CPU, on the Basic and the Mainstream board (`helper0`). It takes one of two modules, so the player chooses. Both unlock at level 5 and cost $90, about as much as the first DDR4 stick (`board/sim/helperSpecs.ts`).
 
 | part                      | what it does                                             | who it is for                                                                   |
 | ------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------- |

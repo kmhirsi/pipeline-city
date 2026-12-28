@@ -155,7 +155,7 @@ KeySnap = { id, template, type, jobNo, label, arrivalTick, deadlineTick, age, la
 
 ## Pacing (starting machine, 1x)
 
-Measured over 30 seeds with a bot that runs the manual loop with 2 s per step (`game.test.ts`): from power-on to the first payout **about 70-80 s** (cold boot 30 s, POST ~10 s, then load ~19 s, run ~6 s, write ~9 s; plus the remove), first payout about **$69**, the first $100 within about 560 s. Before the cold-boot wait the first job was 45-48 s. The wait is the POST-time function now; the Starter value (30) is unchanged, so this timing is too. The `Operator` bot (`operator.ts`) now follows the manual cycle (or the OS routine). Because every job boots first, the CPU is the big upgrade for log/calc/checksum jobs and RAM for scan jobs; see [`GAME.md`](GAME.md).
+Measured over 30 seeds with a bot that runs the manual loop with 2 s per step (`game.test.ts`): from power-on to the first payout **about 70-80 s** (cold boot 30 s, POST ~10 s, then load ~19 s, run ~6 s, write ~9 s; plus the remove), first payout about **$5.50**. Before the cold-boot wait the first job was 45-48 s. The wait is the POST-time function now; the Starter value (30) is unchanged, so this timing is too. The `Operator` bot (`operator.ts`) now follows the manual cycle (or the OS routine). Because every job boots first, the CPU is the big upgrade for log/calc/checksum jobs and RAM for scan jobs; see [`GAME.md`](GAME.md).
 
 ## Worker protocol and store
 
@@ -171,12 +171,12 @@ The board has four tiers (Starter, Basic, Mainstream, Enthusiast); `Snapshot.boa
 
 - **A fan is a part** (kind `fan`, slot type `fan`, `FanSpec { size, airflow }`). It carries the power the old built-in fans drew. It fits only a spot of its size (`slotFits`, `slotRefusal`):
 
-  | id                  | size   | airflow | price      | draw (idle / load W) | fits                                  |
-  | ------------------- | ------ | ------- | ---------- | -------------------- | ------------------------------------- |
-  | `fan40`             | 40 mm  | 1       | $100       | 0.1 / 0.5            | VRM and RAM-VRM fan fins              |
-  | `fan92`, `fan92x`   | 92 mm  | 1, 1.5  | $12, $250  | 0.2 / 1, 0.3 / 1.6   | Mini and Micro mounts, stock heatsink |
-  | `fan120`, `fan120x` | 120 mm | 1, 1.5  | $18, $400  | 0.3 / 1.5, 0.5 / 2.4 | Mid mounts, tower heatsink            |
-  | `fan140`, `fan140x` | 140 mm | 1.35, 2 | $200, $500 | 0.4 / 1.8, 0.6 / 2.8 | Full mounts                           |
+  | id                  | size   | airflow | price    | draw (idle / load W) | fits                                  |
+  | ------------------- | ------ | ------- | -------- | -------------------- | ------------------------------------- |
+  | `fan40`             | 40 mm  | 1       | $14      | 0.1 / 0.5            | VRM and RAM-VRM fan fins              |
+  | `fan92`, `fan92x`   | 92 mm  | 1, 1.5  | $12, $24 | 0.2 / 1, 0.3 / 1.6   | Mini and Micro mounts, stock heatsink |
+  | `fan120`, `fan120x` | 120 mm | 1, 1.5  | $18, $32 | 0.3 / 1.5, 0.5 / 2.4 | Mid mounts, tower heatsink            |
+  | `fan140`, `fan140x` | 140 mm | 1.35, 2 | $22, $38 | 0.4 / 1.8, 0.6 / 2.8 | Full mounts                           |
 
 - **Fan spots** (`fanSlots`, `board.ts`). A case has only mounts: slot id = mount id (`front0..`, `top0..`, `rear`), size `CASE_TIERS[t].fanSize`. A host with `fanSpots { n, size, bare }` adds `<hostSlot>.fan<k>` while it is fitted: `cooler0` 1 x 92, `cooler1` 2 x 120, `vsink2` and `rsink2` 1 x 40. `freeSlots` offers a host's spot before a case mount.
 - **Stray fans**: after every install and uninstall (`afterBoardChange` -> `dropStrayFans`), a fan whose spot is gone or takes another size goes to the inventory, and its cable unplugs. A case swap Mini to Mid sends the 92 mm fans back; the heatsink keeps its own.
