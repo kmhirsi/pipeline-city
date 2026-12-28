@@ -4,6 +4,8 @@ import { inView } from '@/app/machinesView';
 import { KeyHeap } from '@/features/jobs/ui/KeyHeap';
 import type { Snapshot } from '@/worker/game/game';
 import { gameAlerts } from '../alerts/gameAlerts';
+// oxlint-disable-next-line import/no-unassigned-import -- it gives the hints' toasts their buttons
+import '../alerts/hintWay';
 import { GameBadges } from '../alerts/GameBadges';
 import { useGameFeed } from '../perf/gameFeed';
 import { GamePerf } from '../perf/GamePerf';
