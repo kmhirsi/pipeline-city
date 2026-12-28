@@ -1,6 +1,7 @@
 // The 3D world's start (board3d.ts): the renderer on the page, the light maps loading, the debug overlay behind its flag, the stage and the live layers.
 import { bootStage, nextPaint } from '@/app/boot';
 import { whenDebug } from '@/app/debugflag';
+import { keepGpu } from '@/app/graphics';
 import { readTheme } from '@/core/render/theme';
 import { loadBaked } from '@/core/render/three/baked';
 import { createRenderContext } from '@/core/render/three/init';
@@ -19,6 +20,7 @@ export async function startWorld(
   const T = readTheme();
   const ctx = createRenderContext(host, T.bg);
   const { renderer, canvas } = ctx;
+  keepGpu(renderer.getContext());
   preloadRoomBake(renderer); // (under High the light maps come as KTX2 in the formats of this GPU; the files load while the page sets up)
   const baked = loadBaked(renderer);
   const held = newHeld();

@@ -92,14 +92,35 @@ interface NavigatorLike {
   deviceMemory?: number;
 }
 
-/** Gathers the inputs of `pickTier`. A throwaway WebGL context reads the renderer; it is freed at once. */
-export function readDeviceInfo(): DeviceInfo {
-  let renderer = '';
+/** The graphics card's name, kept from the last visit: a WebGL context made only to read it holds the page for a third of a second. */
+const GPU_KEY = 'pipeline-city.gpu';
+const rendererName = (gl: WebGLRenderingContext | WebGL2RenderingContext): string => {
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  return String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
+};
+/** The game's own context tells the card's name for the next visit. */
+export function keepGpu(gl: WebGLRenderingContext | WebGL2RenderingContext): void {
   try {
-    const gl = document.createElement('canvas').getContext('webgl');
+    localStorage.setItem(GPU_KEY, rendererName(gl));
+  } catch {
+    /* no storage: read again next time */
+  }
+}
+function keptGpu(): string {
+  try {
+    return localStorage.getItem(GPU_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** Gathers the inputs of `pickTier`. On the first visit a throwaway WebGL context reads the renderer; it is freed at once. */
+export function readDeviceInfo(): DeviceInfo {
+  let renderer = keptGpu();
+  try {
+    const gl = renderer === '' ? document.createElement('canvas').getContext('webgl') : null;
     if (gl) {
-      const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      renderer = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
+      renderer = rendererName(gl);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
   } catch {

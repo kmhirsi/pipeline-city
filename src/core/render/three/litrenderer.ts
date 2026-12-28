@@ -12,6 +12,8 @@ import { onPrograms } from './threeparts';
 export function litRenderer(parameters: threeTypes.WebGLRendererParameters): WebGLRenderer {
   const renderer = new WebGLRenderer(parameters),
     draws = new FastDraw(renderer);
+  // (three reads the logs of every program at its first use, and the page waits for the driver each time: dev only)
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   const start = (): void => {
     const blocks = blockBuffers(renderer);
     onPrograms(renderer, (program, uniforms) => {

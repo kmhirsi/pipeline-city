@@ -26,12 +26,25 @@ const buildNames = (name: string): Record<string, string> => ({
   'import.meta.env.VITE_BUILD': JSON.stringify(name),
 });
 
+/**
+ * Pixi asks the canvas at its import if it can multiply, by reading a picture back: the page's first task then waits 0.1 s or more for the GPU process. Every
+ * browser with WebGL 2 can.
+ */
+const pixiKnows = {
+  name: 'pixi-knows-the-canvas',
+  apply: 'build' as const,
+  transform: (code: string, id: string): string | null =>
+    id.includes('canUseNewCanvasBlendModes')
+      ? code.replace('let canUseNewCanvasBlendModesValue;', 'let canUseNewCanvasBlendModesValue = true;')
+      : null,
+};
+
 // base './' so the build works from any path (GitHub Pages, file://, artifact)
 export default defineConfig(({ command }) => ({
   base: './',
   // Per checkout, not in node_modules: swarm worktrees share one node_modules through a link (docs/agents/board.json shareDeps).
   cacheDir: '.cache/vite',
-  plugins: [preactPreset()],
+  plugins: [preactPreset(), pixiKnows],
   resolve: { alias: { '@': fileURLToPath(new URL('src', import.meta.url)) } },
   worker: { format: 'es' },
   define: buildNames(command === 'serve' ? 'dev' : buildHash()),

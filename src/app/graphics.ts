@@ -20,7 +20,7 @@ export {
   SCALE_MAX,
   SCALE_MIN,
 } from './graphicsOptions';
-export { pickTier, readDeviceInfo, TIER_NAMES, tierGraphics } from './graphicsTier';
+export { keepGpu, pickTier, readDeviceInfo, TIER_NAMES, tierGraphics } from './graphicsTier';
 export { fingerprint, loadStart, parseTierRecord, resolveStart, type StartEnv } from './graphicsStart';
 export { AUTO_STEPS, lowered, nextStep, parseGraphics, presetOf } from './graphicsParse';
 export { FrameMeter, frameStats } from './graphicsFrameMeter';
