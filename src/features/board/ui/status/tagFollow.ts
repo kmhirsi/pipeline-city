@@ -15,7 +15,7 @@ const SIZES = { full: { w: 15.5, h: 3.6 }, short: { w: 9, h: 3.3 }, joined: { w:
 /** What stands over the room and moves by itself: the messages, the guide's card, the fleet strip, the count of the machines that no tag shows. */
 const OVER = '.hud-lane, .card.tut, .hud-fleet, .st-away';
 
-/** A machine that wants a tag, and the shelf it stands on. */
+/** A machine or a thing that wants a tag, and the shelf it stands on. */
 export type Wants = Omit<plans.Tagged, 'at'>;
 
 export const keyOf = ({ ids }: Pick<plans.Tag, 'ids'>): string => ids.join('-');
@@ -87,11 +87,12 @@ export class TagFollower {
       own = ['st-tag', 'st-warnings'].flatMap((c) => follow.placedBox(c) ?? []),
       aims = highlight.peek().flatMap((id) => follow.shownRect(id) ?? []);
     this.now = planTags(
-      this.machines.map((m) => ({ ...m, at: follow.shownRect(caseOf(m.id)) })),
+      this.machines.map((m) => ({ ...m, at: follow.shownRect(typeof m.id === 'number' ? caseOf(m.id) : m.id) })),
       {
         ...follow.roomNow(rem),
         sizes: { full: scaled(rem, SIZES.full), short: scaled(rem, SIZES.short), joined: scaled(rem, SIZES.joined) },
         taken: [...own, ...this.over, ...aims],
+        monitor: follow.shownRect('monitor'),
       },
     );
     if (planKey(this.now) !== planKey(this.plan.peek())) {

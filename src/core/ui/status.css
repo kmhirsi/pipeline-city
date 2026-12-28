@@ -302,6 +302,19 @@
   font: 500 1.2rem var(--f-mono);
 }
 
+/* (a rack's programs a minute) */
+.st-per {
+  flex: none;
+  color: var(--k-ink-2);
+  font: 400 0.93rem var(--f-sans);
+  white-space: nowrap;
+}
+
+.st-per b {
+  color: var(--k-ink);
+  font: 600 1.33rem var(--f-mono);
+}
+
 .st-go {
   flex: none;
   color: var(--k-ink-2);

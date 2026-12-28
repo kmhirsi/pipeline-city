@@ -1,6 +1,6 @@
 // Which tags the machines out of focus have, and where (docs/UI.md "Several machines"). One that is in the picture has its tag over its case. Tags never lie on each other
 // or on what is `taken`: first they shrink to the name and the state, then those of one shelf join, then any that still touch. A machine out of the picture has none: the
-// count at the edge of the screen stands for it. Pure; all numbers are client pixels.
+// count at the edge of the screen stands for it. A rack and the laptop have tags of their own, which join nothing. Pure; all numbers are client pixels.
 import * as place from '@/core/ui/place';
 import { tagPlace } from './statusPlace';
 import type * as places from './statusPlace';
@@ -8,36 +8,43 @@ import type * as places from './statusPlace';
 /** `full`: name, state and warnings. `short`: name and state. `joined`: one for several machines. */
 type Form = 'full' | 'short' | 'joined';
 
-/** A machine: where its case is on the screen (null: behind the eye), and the shelf it stands on. */
+/** A machine by its number, or another thing of the room by its world id (`thingTags.ts`). */
+export type TagId = number | string;
+
+/** Where the case of a machine is on the screen (null: behind the eye), and the shelf it stands on. `small`: the short form is all it takes. */
 export interface Tagged {
-  id: number;
+  id: TagId;
   shelf: string;
   at: place.Rect | null;
+  small?: boolean;
 }
 
 export interface Tag extends places.Point {
-  ids: readonly number[];
+  ids: readonly TagId[];
   form: Form;
 }
 
 export interface TagPlan {
   tags: Tag[];
-  /** The machines that no tag shows. */
-  away: number[];
+  /** The machines and the things that no tag shows. */
+  away: TagId[];
 }
 
 export interface TagRoom extends places.Room {
   sizes: Readonly<Record<Form, places.Size>>;
   /** What the tags keep clear of: the tag of the machine in focus, its warnings, the messages. */
   taken: readonly place.Rect[];
+  /** The monitor's picture: the tags of the things keep clear of it too. */
+  monitor?: place.Rect | null;
 }
 
-/** So much of a case, in each direction, is in the picture at least. */
-const SEEN = 0.35;
+/** So much of a case, in each direction, is in the picture at least; of a rack, whose foot is often under the edge, and of the laptop less. */
+const SEEN = 0.35,
+  THING_SEEN = 0.15;
 
 /** One tag on its way: its machines, its form and all that it stands for on the screen. */
 interface Part {
-  ids: number[];
+  ids: TagId[];
   shelf: string;
   form: Form;
   over: place.Rect;
@@ -46,8 +53,12 @@ interface Part {
 const share = (from: number, size: number, [lo, hi]: readonly [number, number]): number =>
   (Math.min(from + size, hi) - Math.max(from, lo)) / Math.max(1, size);
 
-const isSeen = (r: place.Rect, { free }: places.Room): boolean =>
-  share(r.x, r.w, [free.x, free.x + free.w]) >= SEEN && share(r.y, r.h, [free.y, free.y + free.h]) >= SEEN;
+const isThing = (id: TagId | undefined): boolean => typeof id === 'string';
+
+const isSeen = (id: TagId, r: place.Rect, { free }: places.Room): boolean => {
+  const least = isThing(id) ? THING_SEEN : SEEN;
+  return share(r.x, r.w, [free.x, free.x + free.w]) >= least && share(r.y, r.h, [free.y, free.y + free.h]) >= least;
+};
 
 const union = (a: place.Rect, b: place.Rect): place.Rect => {
   const x = Math.min(a.x, b.x),
@@ -131,17 +142,20 @@ function shrink(seen: Part[], room: TagRoom): Part[] {
     short = seen.map((p): Part => (shelves.has(p.shelf) ? { ...p, form: 'short' } : p)),
     still = new Set([...clashes(short, { ...room, taken: [] })].map((p) => p.shelf)),
     shelf = joinAll(short, (a, b) => a.shelf === b.shelf && still.has(a.shelf));
-  return joinAll(shelf, (a, b) => place.overlaps(boxOf(a, room), boxOf(b, room)));
+  return joinAll(
+    shelf,
+    (a, b) => !isThing(a.ids[0]) && !isThing(b.ids[0]) && place.overlaps(boxOf(a, room), boxOf(b, room)),
+  );
 }
 
 export function planTags(machines: readonly Tagged[], room: TagRoom): TagPlan {
-  const seen = machines.flatMap(({ id, shelf, at }): Part[] =>
-      at && isSeen(at, room) ? [{ ids: [id], shelf, form: 'full', over: at }] : [],
+  const seen = machines.flatMap(({ id, shelf, at, small }): Part[] =>
+      at && isSeen(id, at, room) ? [{ ids: [id], shelf, form: small === true ? 'short' : 'full', over: at }] : [],
     ),
     tags: Tag[] = [],
     done: place.Rect[] = [...room.taken];
   for (const p of shrink(seen, room)) {
-    const at = clear(boxOf(p, room), done, room);
+    const at = clear(boxOf(p, room), isThing(p.ids[0]) && room.monitor ? [...done, room.monitor] : done, room);
     if (at) {
       done.push(at);
       tags.push({ ids: p.ids, form: p.form, x: at.x, y: at.y });
