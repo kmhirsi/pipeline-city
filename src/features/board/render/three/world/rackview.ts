@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the racks, the room and the views of both */
 // The views of the server racks (docs/render/interact.md "The racks"): a whole rack from its front, the full one from its rear too, and one device by its
 // front. The ids: `rack` (the full rack, else the half one), `rack.half`, `rack.full`, and `rack.<rack>.u<unit>` for a device by its lowest unit.
 import { Box3, Vector3 } from 'three';
@@ -9,6 +10,7 @@ import type * as freelookTypes from '@/core/render/three/freelook';
 import { COOLER, RACK_PLACE, RACK_REACH } from '@/features/room/render/three/backwall/plan';
 import { FRONT_Z, eyeRoom } from '@/features/room/render/three/roomplan';
 import { flyBack } from './flights';
+import { eyeBox } from './eyebox';
 import { rackAsked } from './rackids';
 import { rollLeft } from './rackroll';
 import type * as rackidsTypes from './rackids';
@@ -49,7 +51,7 @@ const byRack = ({ x, z }: { x: number; z: number }): boolean =>
  * walk goes all the way round.
  */
 export function handRoom({ cam, grip, held }: Scope): cameraTypes.Room {
-  const room = eyeRoom(),
+  const room = eyeBox(held),
     round = held.racks.full !== null && grip.round !== null && byRack(grip.round.about),
     behind = held.racks.full !== null && eyeOf(cam.goal).z > room.z1 + 1;
   return round || behind ? { ...room, z1: FRONT_Z + BEHIND } : room;

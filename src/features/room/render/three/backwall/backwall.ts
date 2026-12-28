@@ -1,8 +1,11 @@
+/* oxlint-disable import/max-dependencies -- it hangs every thing of the wall, each in its own module */
 // The back wall (behind the viewer): its breaker panel and its lamp, which are always there, and the sets of things that come and go with the racks
 // (`RackStates`): the room holds them all from its build, and `setRacks` shows the ones of the game's state. The bake lights those that have one place (`setsOf`
 // less `guestSets`); a guest can stand elsewhere one day, so the room's light grid lights it.
 import { ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, Path, Shape, Vector2 } from 'three';
 import { gridLit } from '@/core/render/three/lightgrid';
+import { placeSpec } from '@/worker/game/site/places';
+import type * as placesTypes from '@/worker/game/site/places';
 import { ROUTER_SPOT, SHELF_Y } from '@/features/board/render/layout/layout';
 import { CEIL_Y, EAST_X, FLOOR_Y, FRONT_Z, SKIRTING, WEST_X } from '../roomplan';
 import { breakerPanel } from './breaker';
@@ -11,6 +14,9 @@ import { conduit } from './conduit';
 import { cableLadder } from './ladder';
 import { lampLit, lampLitUnder } from './lamplit';
 import { rackMat } from './rackspot';
+
+type Decor = placesTypes.Decor;
+type PlaceId = placesTypes.PlaceId;
 
 /** A rect's corners. */
 const cornersOf = ({ x0, x1, y0, y1 }: { x0: number; x1: number; y0: number; y1: number }): Vector2[] => [
@@ -73,19 +79,26 @@ export interface RacksShown {
   full: boolean;
   /** The eye stands behind the back wall and looks through it at the full rack's rear: what hangs or stands there is out of its way. */
   behind?: boolean;
+  /** The places of the PCs that stand off the desk and the bench: things of the room make way for them. */
+  pcs?: readonly PlaceId[];
 }
+
+/** What left the room for these PCs. */
+export const goneFor = (pcs: readonly PlaceId[]): Set<Decor> => new Set(pcs.flatMap((p) => placeSpec(p)?.clears ?? []));
 
 export const NO_RACKS: RacksShown = { half: false, full: false };
 
 /** Shows the sets of this state. Returns whether any changed (the shadows and the probe follow). */
-export function showRacks(s: RackStates, { half, full, behind = false }: RacksShown): boolean {
-  const want: [Group, boolean][] = [
-      [s.drawers, !half],
-      [s.legs, half],
-      [s.cabinet, !full && !behind],
+export function showRacks(s: RackStates, { half, full, behind = false, pcs = [] }: RacksShown): boolean {
+  const gone = goneFor(pcs),
+    drawers = !half && !gone.has('drawers'),
+    want: [Group, boolean][] = [
+      [s.drawers, drawers],
+      [s.legs, !drawers],
+      [s.cabinet, !full && !behind && !gone.has('cabinet')],
       [s.spot, full],
       [s.board, full && !behind],
-      [s.fig, true],
+      [s.fig, !gone.has('fig')],
       [s.wall, !behind],
       [s.cut, behind],
     ],

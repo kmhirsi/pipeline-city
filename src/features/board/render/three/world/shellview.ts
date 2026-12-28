@@ -1,9 +1,11 @@
+/* oxlint-disable import/max-dependencies -- the view, the cases and the way between them */
 // The view over a swap of the board or the case (`shellmove.ts`): the player keeps the view, so the new one comes in where the old one left.
 // Only a case of another size moves it: the view eases to what shows the new case as it showed the old one.
-import { clampView } from '@/core/render/three/camera';
+import { seenAt, seenFrom } from '@/core/render/three/stand';
 import { CASE, CASE_IN, LAYOUT_CASE, LAYOUT_TIER } from '../../layout/layout';
+import { heldAngles } from './eyebox';
 import { flyTo, flyToCase, flyToRoom } from './flights';
-import { atMachine, seenAt, seenFrom } from './machineview';
+import { atMachine } from './machineview';
 import { spotOf } from './pcs';
 import { openedLate, serverInView } from './serverview';
 import { shellPlays } from './shellmove';
@@ -81,7 +83,7 @@ function frameRoom(s: Scope): void {
     goal = seenAt(there, spot);
   if (there !== here) {
     // (a view the hand has set keeps its angles, wherever the eye stands)
-    cam.goal = cam.hand > 0 ? goal : inRoom(s, clampView(goal));
+    cam.goal = cam.hand > 0 ? goal : inRoom(s, heldAngles(held, goal));
   }
 }
 

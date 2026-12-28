@@ -6,7 +6,8 @@ import { CASE_Z } from '@/features/room/render/three/roomplan';
 import { CASE_IN } from '../../layout/layout';
 import type { Machine3D } from '../machine3d';
 import type { Held } from './held';
-import { atTiers, machinesOf } from './pcs';
+import { machinesOf } from './pcs';
+import { atTiers } from './tiers';
 
 /** How strong the sheet is, how fast it falls off from the strips (over the case's height and its width), and how far it is before the far panel’s plane: over its metalwork, behind the board. */
 const GLOW = 0.017,

@@ -12,7 +12,7 @@ import type { Aircon } from '@/features/site/render/three/aircon/aircon';
 import { lookOf } from '@/features/site/render/three/aircon/look';
 import { AirTags3D } from '../air/airtags';
 import type * as heldTypes from './held';
-import { reshaped } from './racks';
+import { reshaped } from './roomset';
 import type { Core, World } from './world';
 
 /** The unit as it hangs (`Held.aircon`). `room`: the one it was last lit in; `last`: when it last moved (s); `dev`: a dev view's climate, in place of the game's. */

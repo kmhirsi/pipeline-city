@@ -5,7 +5,6 @@ import { cheap, uncheap } from './build';
 import { finish } from './partplay';
 import { lampsTo } from './pclamps';
 import type * as pcsTypes from './pcs';
-import { placeOf } from './places';
 import { dropBuild } from './shellbuild';
 import type { Core } from './world';
 
@@ -37,7 +36,7 @@ function last(c: Core, m: Machine3D, s: pcsTypes.StillPc['s']): Machine3D {
     }
     return m;
   }
-  const fresh = new Machine3D(s, geo, { q: stage.bakes, chips: live.chips, bench: placeOf(held.focus) });
+  const fresh = new Machine3D(s, geo, { q: stage.bakes, chips: live.chips, spot: m.spot });
   uncheap(c, m.root);
   stage.scene.remove(m.root);
   m.dispose();

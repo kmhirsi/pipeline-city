@@ -7,7 +7,7 @@ import { freeKey } from '../usbkey/model';
 import { takeOut } from './flight';
 import { deskPlace, keyOf, leaves, redraw } from './heapkeys';
 import { homeWay } from './keyway';
-import { PORT_Q } from './portkey';
+import { portQ } from './portkey';
 import type { Carry, CurvePath, DeskPlace, Group, Quaternion, RoomParts } from './types';
 
 /**
@@ -123,9 +123,10 @@ export function fromHand(room: RoomParts, id: number): DeskPlace | null {
   return place;
 }
 
-function follow(h: KeyInHand, dt: number): void {
+/** `turn`: that of the PC whose port it goes into. */
+function follow(h: KeyInHand, dt: number, turn: number): void {
   h.key.position.lerp(h.goal, 1 - Math.exp(-FOLLOW * dt));
-  h.key.quaternion.slerp(h.lined ? PORT_Q : h.lies, 1 - Math.exp(-TURN * dt));
+  h.key.quaternion.slerp(h.lined ? portQ(turn) : h.lies, 1 - Math.exp(-TURN * dt));
 }
 
 /** A step of `dt` seconds. True once the key lies on the heap again (or its client took it back). */
@@ -151,7 +152,7 @@ export function stepHand(room: RoomParts, dt: number): boolean {
     }
     return u === 1;
   }
-  follow(h, dt);
+  follow(h, dt, room.port.turn);
   if (h.waits !== null) {
     h.waits += dt;
     if (h.waits > WAIT_S) {

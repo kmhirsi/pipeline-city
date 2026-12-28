@@ -4,10 +4,8 @@
 import { Box3, Frustum, Matrix4, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { machinesView } from '@/app/machinesView';
-import { NO_RACKS } from '@/features/room/render/three/backwall/backwall';
-import type * as backwallTypes from '@/features/room/render/three/backwall/backwall';
-import { RACK_PLACE, rackBlocks } from '@/features/room/render/three/backwall/plan';
-import { FLOOR_Y, FRONT_Z, RACK_SPOT, eyeBlocks } from '@/features/room/render/three/roomplan';
+import { RACK_PLACE } from '@/features/room/render/three/backwall/plan';
+import { FLOOR_Y, FRONT_Z, RACK_SPOT } from '@/features/room/render/three/roomplan';
 import type { FrameStep } from '../chips3d';
 import type { Gear } from '../rack/gearlist';
 import type { GearPlan } from '../rack/gear/layout';
@@ -26,6 +24,7 @@ import type * as rackrollTypes from './rackroll';
 import type * as rackhandsTypes from './rackhands';
 import { seenIn } from './rackseen';
 import { lensMode, showWork } from './rackwork';
+import { blocksOf, reshaped, shownOf } from './roomset';
 import { handsStep } from './serverhands';
 import type { OrbitView } from './types';
 import type { Core, World } from './world';
@@ -126,30 +125,6 @@ function place(room: NonNullable<Held['room']>, id: RackId): { at: Vector3; turn
   }
   const { x1 } = room.geo.desk;
   return { at: new Vector3(x1 - RACK_SPOT.in + RACK_SPOT.w / 2, -FLOOR_Y, RACK_SPOT.z0), turn: 0 };
-}
-
-/** What the eye keeps out of in this room: its furniture, and what stands at the back wall. */
-export const blocksOf = ({ racks }: Held, room: NonNullable<Held['room']>): Held['blocks'] => [
-  ...eyeBlocks(room.geo),
-  ...rackBlocks(racks.full !== null),
-];
-
-/** What the room shows for these racks. */
-const shownOf = ({ half, full, behind }: Racks): backwallTypes.RacksShown => ({
-  half: half !== null,
-  full: full !== null,
-  behind,
-});
-
-/** Something came to the room or went: the shadows and the room's own light are drawn again, and new parts link their programs before they draw. */
-export function reshaped({ held, stage }: Pick<Core, 'held' | 'stage'>, room: NonNullable<Held['room']>): void {
-  stage.shadows.reset();
-  for (const l of room.casters) {
-    l.shadow.needsUpdate = true;
-  }
-  held.bounces = Math.max(held.bounces, 1);
-  held.warmed = false;
-  stage.demand.ask();
 }
 
 /** The room shows what goes with the racks that stand, and the eye keeps out of them. */
@@ -264,7 +239,7 @@ export function rackStep(w: World, t: number, step: FrameStep): void {
       setRoom(w);
     } else {
       racks.room = held.room;
-      held.room?.setRacks(NO_RACKS);
+      held.room?.setRacks(shownOf(racks));
     }
   }
   const behind = racks.full !== null && stage.camera.position.z > FRONT_Z;

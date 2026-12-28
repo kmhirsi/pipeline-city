@@ -5,7 +5,7 @@ import { viewInset } from '@/app/hover';
 import type { Box } from '@/core/render/three/camera';
 import { findById } from '@/core/render/three/pick';
 import { DESK_TOP, eyeRoom, packWest } from '@/features/room/render/three/roomplan';
-import { freeRect, real } from './anchors';
+import { frameOf, freeRect, real } from './anchors';
 import { FLAT, OUTSIDE, ROOM_ANGLE } from './consts';
 import type { Fit } from './view';
 import type { Scope } from './world';
@@ -61,7 +61,7 @@ export function windowFor(s: Scope, id: string, box: Box3): { rect: Box; fit: Fi
     cw = (ch * f.w) / f.h;
   }
   // under the desk (the wall's sockets, the mains plugs) the desk's top hides the wall from above: look a little down, from under the top
-  const underDesk = !inCaseId && room !== null && box.max.y < -(room.geo.ys + DESK_TOP);
+  const underDesk = !inCaseId && room !== null && frameOf(s, id).turn === 0 && box.max.y < -(room.geo.ys + DESK_TOP);
   let from = ROOM_ANGLE,
     cx = (box.min.x + box.max.x) / 2;
   if (inCaseId) {

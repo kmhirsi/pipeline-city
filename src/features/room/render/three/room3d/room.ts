@@ -40,11 +40,11 @@ import type {
   PointLight,
   Program,
   RoomFrame,
-  P3,
   RoomStep,
   Scene,
   Shot,
   SpotLight,
+  Stand,
   Texture,
   WebGLRenderer,
 } from './types';
@@ -266,7 +266,7 @@ export class Room3D extends RoomParts {
   }
 
   /** The queued keys in a heap on the desk (`plugged`: the key in the port). A new key comes by letter; a finished one goes back that way. */
-  setKeys(tray: readonly KeySnap[], plugged: KeySnap | null, port: P3 = this.port): void {
+  setKeys(tray: readonly KeySnap[], plugged: KeySnap | null, port: Readonly<Stand> = this.port): void {
     toPort(this, port);
     setKeys(this, tray, plugged);
   }

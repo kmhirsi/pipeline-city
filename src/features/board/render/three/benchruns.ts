@@ -9,9 +9,9 @@ import { heights, wallClip } from './roomruns';
 import type * as roomrunsTypes from './roomruns';
 
 /** The trunk along the foot of the glass: its middle, half its height, its depth, and its west end, under the cords' lanes behind the bench. */
-const TRUNK = { y: 1450 - FLOOR_Y, half: 190, depth: 360, x0: PC2_SPOT.x0 - 1500 } as const;
+export const TRUNK = { y: 1450 - FLOOR_Y, half: 190, depth: 360, x0: PC2_SPOT.x0 - 1500 } as const;
 /** The raceway up the column, west of the ISP's plate. */
-const RISER = { x: -8190, half: 140, depth: 230 } as const;
+export const RISER = { x: -8190, half: 140, depth: 230 } as const;
 /** Each cord's place in the raceway: the LAN lead's on the west side, the video cable's beside it. */
 const LANE = { lan: RISER.x - 62, video: RISER.x + 62 } as const;
 /** The raceway's foot, where the LAN lead goes into the trunk. */

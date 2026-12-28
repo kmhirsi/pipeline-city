@@ -5,24 +5,27 @@ import { Raycaster, Vector2, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { machinesView } from '@/app/machinesView';
 import { caseOf } from '@/app/pcId';
+import { seenFrom } from '@/core/render/three/stand';
+import type * as standTypes from '@/core/render/three/stand';
+import { boxOut, nearFrom, putAt } from '@/core/render/three/standview';
 import { CASE } from '../../layout/layout';
 import type { Held } from './held';
-import { machineHeight, seenFrom } from './machineview';
-import { atTiers, spotOf } from './pcs';
+import { machineHeight } from './machineview';
+import { spotOf } from './pcs';
+import { atTiers } from './tiers';
 import type * as pcsTypes from './pcs';
 import { rgbStep } from './pclamps';
 import { rackHeightSeen } from './rackids';
 import type { Box, OrbitView } from './types';
 import type { Core } from './world';
 
+type Stand = standTypes.Stand;
+
 /** The live layers' place and their camera follow the PC in focus. Call it after each move of the camera. */
 export function placeStep({ stage, held }: Core): void {
-  const { place, near, camera } = stage,
-    { x, y, z } = spotOf(held);
-  place.position.set(x, y, z);
-  near.copy(camera, false);
-  near.position.sub(place.position);
-  near.updateMatrixWorld(true);
+  const spot = spotOf(held);
+  putAt(stage.place, spot);
+  nearFrom(stage.near, stage.camera, spot);
 }
 
 /** Both machines' level of detail. */
@@ -59,14 +62,14 @@ export function besideFrame(held: Held, dt: number): void {
 }
 
 /** The least that `f` gives for the PCs that stand, by the place and the case (in the layout) of each. */
-export function nearest(held: Held, f: (spot: Vector3, box: Box) => number): number {
+export function nearest(held: Held, f: (spot: Readonly<Stand>, box: Box) => number): number {
   const { other } = held,
     here = f(spotOf(held), CASE);
   if (!other) {
     return here;
   }
   const { min, max } = other.m.caseBox;
-  return Math.min(here, f(other.m.root.position, { x: min.x, y: -max.y, w: max.x - min.x, h: max.y - min.y }));
+  return Math.min(here, f(other.m.spot.at, { x: min.x, y: -max.y, w: max.x - min.x, h: max.y - min.y }));
 }
 
 /** The height a view shows at the PC or the server rack it is nearest to (`machineHeight`). */
@@ -93,7 +96,7 @@ export function besideHit(
     return null;
   }
   RAY.setFromCamera(AT.set(nx, ny), camera);
-  const box = other.m.caseBox.clone().translate(other.m.root.position),
+  const box = boxOut(other.m.spot.at, other.m.caseBox.clone()),
     p = RAY.ray.intersectBox(box, new Vector3()),
     eye = RAY.ray.origin;
   return p && (!before || p.distanceTo(eye) < before.distanceTo(eye)) ? p : null;

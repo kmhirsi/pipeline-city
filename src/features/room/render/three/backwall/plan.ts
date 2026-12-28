@@ -48,10 +48,13 @@ export const LADDER = {
 /** The air conditioner's indoor unit, high on the wall east of the rack: its cold air falls before the rack's front, its socket is on the plain wall between them. */
 export const COOLER = { x: 25_600, y: CEIL_Y + 3300, w: 16_800, h: 5600, d: 4100 } as const;
 
-/** What the eye keeps out of at the back wall (world boxes, y up; `eyeBlocks` has the rest of the room): the full rack, or the low cabinet and its plant. */
-export function rackBlocks(full: boolean): Room[] {
+/** What the eye keeps out of at the back wall (world boxes, y up; `eyeBlocks` has the rest of the room): the full rack, or the low cabinet and its plant. `bare`: that one is gone too. */
+export function rackBlocks(full: boolean, bare = false): Room[] {
   const { x, z, half, d, h } = RACK_PLACE,
     c = CABINET;
+  if (bare && !full) {
+    return [];
+  }
   return [
     full
       ? {

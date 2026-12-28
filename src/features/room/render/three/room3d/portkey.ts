@@ -7,7 +7,12 @@ import { BOARD_Z } from '../roomplan';
 import { FACE, TIP } from '../usbkey/dims';
 import { lookOf } from '../usbkey/kinds';
 import { PortKey } from '../usbkey/live';
+import { outOf, turned } from '@/core/render/three/stand';
+import type * as standTypes from '@/core/render/three/stand';
+import type { V3 } from '@/core/render/three/rope';
 import type { KeyEnd, KeyFacts, P3 } from './types';
+
+type Stand = standTypes.Stand;
 
 /** How far the port's lip stands out of the panel, and the air between it and the seated key's body. */
 const LIP = 18,
@@ -21,14 +26,19 @@ export const PORT_END: KeyEnd = {
   // (just out of the port: the monitor's cable hangs down behind it, 1580 west of the seated key)
   from: { x: -(TIP - FACE + 34), y: 0, z: 0 },
 };
-/** `PORT_END` of a PC that stands `spot` from the desk's place. */
-export const portEnd = (spot: P3): KeyEnd => ({
-  at: { x: PORT_END.at.x + spot.x, y: PORT_END.at.y + spot.y, z: PORT_END.at.z + spot.z },
-  from: PORT_END.from,
+const listed = ({ x, y, z }: P3): V3 => [x, y, z],
+  named = ([x, y, z]: V3): P3 => ({ x, y, z });
+/** `PORT_END` of a PC that stands at `spot`. */
+export const portEnd = (spot: Readonly<Stand>): KeyEnd => ({
+  at: named(outOf(spot, listed(PORT_END.at))),
+  from: named(turned(listed(PORT_END.from), spot.turn)),
   spot,
 });
 /** It lies on its side, as the port holds it. */
-export const PORT_Q = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
+const PORT_Q = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
+/** The same in the port of a PC with this turn. */
+export const portQ = (turn = 0): Quaternion =>
+  new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), turn).multiply(PORT_Q);
 
 /** The key as it sits in the port: the heap's own model, with its light and its inside. */
 export function portKey(k: KeyFacts): PortKey {
