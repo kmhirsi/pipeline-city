@@ -128,7 +128,7 @@ async function openGame(vp, saveJson) {
   });
   p.setDefaultTimeout(8000);
   await p.goto(url);
-  await p.waitForSelector('.mm-btn', { timeout: 60_000 });
+  await p.waitForSelector('.mm-btn', { timeout: 90_000 });
   await p.waitForTimeout(900);
   console.log(
     '  main menu rows:',

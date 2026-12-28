@@ -75,13 +75,13 @@ export async function launch(useFirefox) {
 }
 
 /**
- * The menu, booted: every row enabled (the rows stay disabled "after loading").
+ * The menu, booted: it shows when the world is ready, and every row works.
  * @param {Page} page
  * @param {string} url
  */
 async function openMenu(page, url) {
   await page.goto(url);
-  await page.waitForSelector('.mm-btn', { timeout: 60_000 });
+  await page.waitForSelector('.mm-btn', { timeout: 90_000 });
   await page.waitForFunction(() => document.querySelectorAll('.mm-btn:disabled').length === 0, null, {
     timeout: 90_000,
   });

@@ -105,7 +105,7 @@ p.on('console', (m) => {
 await p.goto(`http://localhost:${PORT}/${R3D ? '?3d' : ''}`, { timeout: 60_000 });
 try {
   // (the server compiles the game for the first page: on a busy machine the menu can take more than ten seconds)
-  await p.waitForSelector('.mm-btn:has-text("New game")', { timeout: 60_000 });
+  await p.waitForSelector('.mm-btn:has-text("New game")', { timeout: 90_000 });
 } catch {
   console.log('the main menu never came');
   process.exit(3);
@@ -113,7 +113,7 @@ try {
 const pl = new Player({ page: p, width: W, height: H, shots: SHOTS });
 
 // ---- play ----
-// New game: a campaign with the tutorial on (Start in the dialog). The 3D world still loads behind the menu, and a press can wait for it.
+// New game: a campaign with the tutorial on (Start in the dialog). The menu shows once the 3D world is ready.
 const LOADING = { timeout: 60_000 };
 await p.click('.mm-btn:has-text("New game")', LOADING);
 await p.waitForSelector('.pl-menu.newgame .pl-row.hero', LOADING);

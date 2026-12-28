@@ -64,8 +64,8 @@ export const watched = async (/** @type {import('playwright-core').BrowserContex
 };
 
 const booted = async (/** @type {Page} */ page) => {
-  await page.waitForSelector('.mm-btn', { timeout: 30_000 });
-  // (the menu rows stay disabled until the loader finishes: "after loading"). A boot that does not finish fails the run here, with the reason.
+  await page.waitForSelector('.mm-btn', { timeout: 90_000 });
+  // (the menu shows when the world is ready, and each row works then). A boot that does not finish fails the run here, with the reason.
   try {
     await page.waitForFunction(() => document.querySelectorAll('.mm-btn:disabled').length === 0, null, {
       timeout: 90_000,
@@ -105,7 +105,7 @@ export async function openAnyway(/** @type {Browser} */ browser, /** @type {View
   const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h } });
   const { page, errors } = await watched(ctx);
   await page.goto(url);
-  await page.waitForSelector('.mm-btn', { timeout: 30_000 });
+  await page.waitForSelector('.mm-btn', { timeout: 90_000 });
   try {
     await page.waitForFunction(() => document.querySelectorAll('.mm-btn:disabled').length === 0, null, {
       timeout: 90_000,
