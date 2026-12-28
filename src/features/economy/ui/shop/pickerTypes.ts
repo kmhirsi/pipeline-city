@@ -113,6 +113,8 @@ export interface LadderStep {
   specId: string;
   name: string;
   tier: number;
+  /** A processor, once the OS runs jobs on every core: how many jobs it runs at once. */
+  atOnce?: number | undefined;
   state: LadderState;
   price?: number | undefined;
   /** Sandbox game: show "free" instead of the price. */
@@ -144,7 +146,7 @@ export interface LadderStep {
 }
 
 /** The fields every rung starts with. */
-export type RungHead = Pick<LadderStep, 'specId' | 'name' | 'tier' | 'goesTo'>;
+export type RungHead = Pick<LadderStep, 'specId' | 'name' | 'tier' | 'atOnce' | 'goesTo'>;
 
 export interface PickerModel {
   id: string;

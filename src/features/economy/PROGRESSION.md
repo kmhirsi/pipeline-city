@@ -443,23 +443,32 @@ Client-base thresholds for the early levels were lowered so the network is reach
 
 ## From a new game to a full room (2026-12-28)
 
-Simulated players, minutes at 1x, two seeds each. They buy as soon as they can, so a person needs more time. Level, income in $1,000 a minute (the mean), machines.
+Simulated players, minutes at 1x, two seeds each. They buy as soon as they can, so a person needs more time. The first three buy the processor that the shop names next; the careless one does not. Level, income in $1,000 a minute (the mean), machines.
 
-| Minute       | Web                 | Compute            | Mixed               | Careless        |
-| ------------ | ------------------- | ------------------ | ------------------- | --------------- |
-| 30           | 7/6, 1.3, 1         | 6/6, 1.1, 1        | 6/6, 0.8, 1         | 5/5, 0.6, 1     |
-| 60           | 10/9, 2.7, 1        | 9/9, 2.4, 1        | 9/9, 2.1, 1         | 8/7, 1.6, 1     |
-| 90           | 14/12, 4.8, 2/1     | 12/12, 3.0, 1      | 12/13, 4.7, 1       | 10/10, 1.8, 1   |
-| 120          | 16/16, 16.9, 3/2    | 15/14, 8.6, 2      | 16/15, 10.8, 2      | 14/12, 3.0, 1   |
-| 150          | 18/18, 64.2, 8/5    | 17/16, 31.4, 5/4   | 18/18, 32.6, 5      | 15/14, 3.9, 2/1 |
-| 180          | 18/18, 155.0, 18/15 | 18/17, 122.3, 14/8 | 18/18, 103.3, 11/10 | 16/15, 5.1, 3   |
-| Room is full | 182 and 188         | 182 and 197        | 192 and 193         | not in 300: 9/8 |
+| Minute       | Web                 | Compute             | Mixed               | Careless        |
+| ------------ | ------------------- | ------------------- | ------------------- | --------------- |
+| 30           | 7/6, 1.3, 1         | 6/6, 1.1, 1         | 6/6, 0.8, 1         | 5/5, 0.6, 1     |
+| 60           | 11/9, 3.1, 1        | 9/10, 2.7, 1        | 9/9, 2.1, 1         | 8/7, 1.6, 1     |
+| 90           | 14/14, 6.6, 2       | 13/13, 5.0, 2/1     | 14/14, 5.8, 1/2     | 10/10, 1.8, 1   |
+| 120          | 17/17, 29.2, 4      | 16/15, 21.5, 3/2    | 16/16, 15.4, 3/2    | 14/12, 3.0, 1   |
+| 150          | 18/18, 66.2, 8      | 17/17, 35.9, 7/6    | 18/17, 28.6, 5      | 15/14, 3.9, 2/1 |
+| 160          | 18/18, 121.3, 11    | 17/17, 70.9, 9/7    | 18/18, 51.7, 7/6    |                 |
+| 170          | 18/18, 172.2, 15/16 | 18/18, 145.0, 13/10 | 18/18, 67.7, 9/7    |                 |
+| 180          | 18/18, 305.6, 18/19 | 18/18, 247.5, 15    | 18/18, 125.1, 14/10 | 16/15, 5.1, 3   |
+| Room is full | 175 and 172         | 172 and 179         | 182 and 192         | not in 300: 9/8 |
 
 - **What limits the player:** the internet plan to minute 30, then the network port and the processor to minute 100, then the heat of the processor (72 °C), the drive and the network of the racks, and last the power of the circuits.
-- **The compute way** was 26 to 34 minutes behind the web way. It is at most 9 behind since a graphics or AI job counts as two clients and a high-performance job pays for its cores.
-- **Income is nearly flat from minute 40 to 80** ($2,000 to $3,000). Each 10 minutes still bring a level, new kinds of job and two or three parts.
-- **The last 20 to 30 minutes are copies.** 3,000 W take 13 to 19 machines: 13 servers and PCs with two large processors and cards, 14 to 16 with cards, 19 with web servers. The web player earns no more from his last seven servers: all his clients are served.
+- **The compute way** was 26 to 34 minutes behind the web way. It is at most 7 behind since a graphics or AI job counts as two clients and a high-performance job pays for its cores.
+- **Income was nearly flat from minute 40 to 80** ($2,000 to $3,000). One core was at 93 to 99% load, and the game never named the dual core `cpu2d` (level 9), because it has the tier of `cpu3`. Now it is the next step (`nextUpgrade`), and income at minute 80 goes from 3.2 to 4.3 (web), 2.3 to 3.7 (compute) and 2.9 to 4.3 (mixed). Minutes 40 to 55, before level 9, still bring about $2,000.
+- **The last 20 to 30 minutes are copies, and each copy earns.** 3,000 W take 13 to 19 machines: 13 servers and PCs with two large processors and cards, 14 to 16 with cards, 19 with web servers. Before 2026-12-28 at most one client came in a tick, so the web player earned about $155,000 a minute with 15 machines and with 21. Now income follows the machines up to the power limit.
 - **PCs alone do not fill the room.** The shop sells two. With all 19 places in use, 19 PCs like a good PC 2 take 2,300 to 2,400 W.
+
+### Parts that add no speed
+
+Two parts change no job time, and their shop text says what they are for (`PURPOSE` in `src/core/ui/logicSpecDesc.ts`):
+
+- **`ram4`** saves a slot. Measured with a data campaign (3 seeds, dollars a minute): at level 13 with `cpu3t` and OS 3, two `ram2` 2,178, four `ram2` 2,127, one `ram4` 2,023, two `ram4` 2,066. At level 16 with `cpu5s` and OS 4: 2,705, 2,536, 2,555, 2,770, and four `ram4` 2,800. The error is 20 to 240, so no size of memory above 256K earns more.
+- **`raid2`** is for storage contracts: `mirrorBonus` pays 50% more, and one drive can fail. It needs OS 4 and holds data volumes only.
 
 ## Web pacing (2026-10-29)
 

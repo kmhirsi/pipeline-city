@@ -155,7 +155,14 @@ So the player chooses, and each choice costs (worked out from the means in play,
 | 9                        | 24,981                | 1,846 (2,312) / 1,335 (1,901) W  |
 | 12                       | 22,257                | 2,089 (2,579) / 1,738 (2,293) W  |
 
-At nine the room circuit reaches its line for all day, and more servers earn less. So the power is the limit, and the clients are not: there is work for about ten large servers (`MOST` in `ownMachine.ts`).
+At nine the room circuit reaches its line for all day, and more servers earn less. So the power is the limit, and the clients are not: there is work for about twenty large servers (`MOST` in `ownMachine.ts`).
+
+**Each server up to the line earns** (2026-12-28, the simulated web player, seed 1, dollars a minute at 1x). Before, one client a tick was the most that came, so his income stood still from 14 machines on, whatever he bought:
+
+| Machines        | 14      | 18      |
+| --------------- | ------- | ------- |
+| One client only | 161,800 | 158,800 |
+| All that come   | 203,400 | 328,400 |
 
 **The half rack stage is loose, and it stays so.** Two strong PCs and one server take 1,313 W of the 1,840 W at their full load. The idea was that the room circuit also feeds 400 W of the rest of the flat (the fridge, the freezer, the hall). It is not built: a fridge, a freezer and a light take about 100 W together as a mean, so 400 W is not honest, and with 400 W three short servers still take only 1,330 W of the 1,840 W. In this stage the player fights for money and clients, and the power comes with the full rack.
 
