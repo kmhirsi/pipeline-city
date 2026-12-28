@@ -1,6 +1,8 @@
 import { autosaveAt, continueGame, damagedSave, exportDamaged, loadGame, previousAt } from '@/app/store';
+import { buildMarks } from '@/features/board/ui/heldMarks';
 import { savedBuilds } from '@/features/board/ui/savedbuilds';
 import { galleryGroups } from '@/features/economy/ui/shop/shopdata';
+import { CHALLENGES } from '@/features/sandbox/sim/challenges';
 import { saveSummary } from '../logic';
 import { openNewGame } from './newGameState';
 import { buildOpen, galleryOpen, openSettings } from '../state';
@@ -24,6 +26,9 @@ interface MenuRow {
 
 /** SPEC §5.1 meta of Build my PC: "no saved builds", "1 saved build" or "3 saved builds". */
 const buildsText = (n: number) => (n === 0 ? 'no saved builds' : `${n} saved build${n === 1 ? '' : 's'}`);
+
+/** The marks of the build challenges, once the player has one. */
+const marksText = (n: number) => (n === 0 ? '' : `, ${n} of ${CHALLENGES.length} challenges`);
 
 /** SPEC §5.1 meta of Gallery: the live count of parts in the Gallery list ("75 parts"). The list does not change while the page runs, so it is counted once. */
 let galleryCount: number | null = null;
@@ -65,7 +70,7 @@ const stageRows = (ready: boolean): MenuRow[] => [
   {
     key: 'build',
     label: 'Build my PC',
-    meta: ready ? buildsText(savedBuilds().length) : 'after loading',
+    meta: ready ? buildsText(savedBuilds().length) + marksText(buildMarks.value.size) : 'after loading',
     disabled: !ready,
     run: () => {
       buildOpen.value = true;

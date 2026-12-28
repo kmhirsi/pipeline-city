@@ -5,6 +5,7 @@ import type * as bench from '@/features/sandbox/sim/benchtasks';
 import { overallOfRuns } from './benchhud';
 import { BenchBar, BenchHead, BenchRunFoot, BenchTabs } from './BuildBenchParts';
 import { BenchList } from './BuildBenchRow';
+import { BuildMarks } from './BuildMarks';
 import type * as buildmode3d from '../render/three/buildmode3d';
 import { requireDefined } from '../sim/requireDefined';
 
@@ -80,6 +81,7 @@ export function BuildBench({ stage, onClose }: { stage: Stage; onClose: () => vo
           here={group.tasks.filter((t) => can(t)).map((t) => t.id)}
           pick={pick}
         />
+        <BuildMarks stage={stage} />
         <BenchTabs now={now} counted={(t) => can(t) && picked.has(t.id)} open={group.id} setTab={setTab} />
         <BenchList list={{ group, issues, now, was, running, can, picked, pick, locked, run: runOne }} />
         <BenchRunFoot stage={stage} run={run} locked={locked} runnable={runnable.length} chosen={chosen} />
