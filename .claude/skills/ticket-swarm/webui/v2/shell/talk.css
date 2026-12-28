@@ -1,0 +1,131 @@
+.talk-empty {
+  margin: auto 0;
+  color: var(--muted);
+}
+
+.talk-empty p {
+  margin: 0;
+}
+
+.talk-say {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.talk-say > :first-child {
+  margin-top: 0;
+}
+
+.talk-say > :last-child {
+  margin-bottom: 0;
+}
+
+.talk-shown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-small);
+}
+
+.talk-shown svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.talk-note[data-tone='bad'] {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--red);
+  border-radius: var(--radius-node);
+  color: var(--text);
+}
+
+.talk-compose {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-top: 1px solid var(--line-soft);
+}
+
+.talk-compose-box {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--canvas);
+  transition: border-color 0.15s;
+}
+
+.talk-compose-box:focus-within,
+.ck-box:has(.ck-input:focus-visible) {
+  border-color: var(--blue);
+}
+
+.talk-input:focus-visible {
+  outline-color: transparent;
+}
+
+.talk-input {
+  flex: 1;
+  min-height: 1.5em;
+  max-height: 40vh;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content;
+}
+
+.talk-input::placeholder {
+  color: var(--faint);
+}
+
+.talk-compose-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.talk-compose-foot select {
+  height: 1.5rem;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-small);
+}
+
+.talk-compose-foot .provider-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-right: auto;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.talk-compose-foot .provider-tag img {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.ag-page .row,
+.ae-row,
+.ck-helper > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+[data-pet-landing] .orb {
+  opacity: 0;
+}

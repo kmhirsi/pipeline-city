@@ -1,0 +1,730 @@
+import { spawn as nodeSpawn } from 'node:child_process';
+import { pullDocs, syncDocs } from '../../private/sync.mjs';
+import { refuseAntigravity, withGuards } from '../../private/guards.mjs';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { open } from 'node:fs/promises';
+import path from 'node:path';
+import { recordTurn, usageSince } from '../../agent-streams/usage/ledger.mjs';
+import { FINDINGS_COMMAND, takeNotes } from '../../health/index.mjs';
+import { THREAT_DOC } from '../../health/architecture/threat-model.mjs';
+import { SERVER } from '../../mcp/home-mcp.mjs';
+import { findAgy } from '../../providers/antigravity.mjs';
+import { controlLine, findClaude, interruptLine, modeLine, modelLine } from '../../providers/claude.mjs';
+import { takeAttack } from '../codebase/webui-codebase-attacks.mjs';
+import { takeAudit } from '../codebase/webui-codebase-audits.mjs';
+import { passportOf } from '../home/webui-passport.mjs';
+import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
+import { agyChats, agySkill } from './pet-agy.mjs';
+import { petDrafts } from './pet-drafts.mjs';
+import { extraLabels, extraParts, handover, saveUploads, titleOf, userLine } from './pet-input.mjs';
+import {
+  attachLabels,
+  draftNews,
+  otherChats,
+  passportLines,
+  PetError,
+  petMessage,
+  petParts,
+  readFiles,
+  SYSTEM,
+} from './pet-prompt.mjs';
+import { modelName, normalSettings, PROVIDERS } from './pet-providers.mjs';
+import {
+  ATTACK_CALL,
+  NOTES_CALL,
+  draftId,
+  emptyThread,
+  FINDING_CALLS,
+  PROPOSE_TOOL,
+  reduce,
+  REPORT_TOOL,
+  SHOW_TOOL,
+  since as changedSince,
+  WRITING_CALLS,
+} from './pet-thread.mjs';
+
+export { PetError };
+export const DEFAULTS = PROVIDERS.claude.defaults;
+const IDLE_MS = 30 * 60e3;
+const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit', ...WRITING_CALLS]);
+const WAIT_MS = 25e3;
+const LIST_MAX = 30;
+const TAIL_MAX = 64 * 1024;
+const HOME_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs');
+
+export function petArgs({ settings, session, allow = [], root = process.cwd() }) {
+  const server = { command: process.execPath, args: [HOME_SERVER, path.resolve(root), FINDINGS_COMMAND] };
+  return [
+    '-p',
+    ...(session ? ['--resume', session] : []),
+    '--input-format',
+    'stream-json',
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--include-partial-messages',
+    '--model',
+    settings.model,
+    '--effort',
+    settings.effort,
+    '--permission-mode',
+    settings.mode,
+    '--permission-prompt-tool',
+    'stdio',
+    '--mcp-config',
+    JSON.stringify({ mcpServers: { [SERVER]: server } }),
+    '--settings',
+    JSON.stringify(
+      withGuards(root, {
+        permissions: {
+          allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ATTACK_CALL, NOTES_CALL, ...FINDING_CALLS],
+          deny: [`Edit(${THREAT_DOC})`],
+        },
+      }),
+    ),
+    '--append-system-prompt',
+    SYSTEM,
+  ];
+}
+
+export function answerLine(id, choice, ask) {
+  const response =
+    choice === 'no'
+      ? { behavior: 'deny', message: 'The owner said no. Do not try it again; say what you would do instead.' }
+      : {
+          behavior: 'allow',
+          updatedInput: ask.input,
+          ...(choice === 'always' && ask.suggestions.length > 0 ? { updatedPermissions: ask.suggestions } : {}),
+        };
+  return `${JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: id, response } })}\n`;
+}
+
+function childEnv() {
+  const env = { ...process.env, SWARM_HEADLESS: '1', AGY_CLI_DISABLE_AUTO_UPDATE: 'true' };
+  delete env.CLAUDE_CODE_ENTRYPOINT;
+  return env;
+}
+
+function onLines(stream, each) {
+  let buf = '';
+  stream?.on?.('data', (chunk) => {
+    buf += String(chunk);
+    const lines = buf.split('\n');
+    buf = lines.pop();
+    for (const line of lines) {
+      try {
+        each(JSON.parse(line));
+      } catch {}
+    }
+  });
+}
+
+async function tailOf(file) {
+  const handle = await open(file, 'r');
+  try {
+    const { size } = await handle.stat();
+    const length = Math.min(size, TAIL_MAX);
+    const { buffer } = await handle.read(Buffer.alloc(length), 0, length, size - length);
+    return { text: buffer.toString('utf8'), cut: size > length };
+  } finally {
+    await handle.close();
+  }
+}
+
+function standing(live, { failed }) {
+  const meta = live?.state.meta;
+  const busy = meta?.busy === true;
+  const background = (meta?.tasks ?? []).some((task) => task.state === 'run');
+  const at = live?.asks.size > 0 ? 'need' : busy || background ? 'work' : failed ? 'fail' : 'done';
+  return { busy, at };
+}
+
+export function petSessions({
+  root,
+  spawn = nodeSpawn,
+  bin = null,
+  agyBin = null,
+  home = undefined,
+  passport = passportOf,
+  now = Date.now,
+  idleMs = IDLE_MS,
+  onEdit = null,
+  dir = path.join(root, '.claude', 'swarm', 'pet'),
+  drafts = petDrafts({ root, dir, now }),
+}) {
+  const threads = new Map();
+  const rows = new Map();
+  let skills = [];
+
+  const save = (t) => {
+    mkdirSync(dir, { recursive: true });
+    const { id, title, settings, state, before } = t;
+    writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ id, title, settings, state, before, updated: now() }));
+  };
+
+  function make(id, settings, title = '') {
+    const t = {
+      id,
+      title,
+      settings: normalSettings(settings),
+      state: emptyThread(),
+      before: '',
+      child: null,
+      waiters: new Set(),
+      asks: new Map(),
+      idle: null,
+    };
+    if (t.settings.provider !== 'claude') {
+      t.state = reduce(t.state, {
+        type: 'pet/provider',
+        provider: t.settings.provider,
+        window: PROVIDERS[t.settings.provider].window,
+      });
+    }
+    threads.set(id, t);
+    return t;
+  }
+
+  const load = (id) => {
+    if (threads.has(id)) {
+      return threads.get(id);
+    }
+    let saved = null;
+    try {
+      saved = JSON.parse(readFileSync(path.join(dir, `${id}.json`), 'utf8'));
+    } catch {
+      return null;
+    }
+    const t = make(id, saved.settings, saved.title);
+    const meta = { ...emptyThread().meta, ...saved.state.meta, busy: false, draft: '', phase: null, tool: null };
+    t.state = reduce({ ...saved.state, meta }, { type: 'pet/exit', text: '' });
+    t.before = saved.before ?? '';
+    return t;
+  };
+
+  const keepDocs = () => {
+    try {
+      syncDocs(root);
+    } catch (error) {
+      console.error(`private files not synced: ${error.message}`);
+    }
+  };
+
+  const pullFiles = async () => {
+    try {
+      await pullDocs(root);
+    } catch (error) {
+      console.error(`private files not synced: ${error.message}`);
+    }
+  };
+
+  const apply = (t, event) => {
+    const next = reduce(t.state, event, { root, now: now() });
+    if (next === t.state) {
+      return;
+    }
+    const ended = t.state.meta.busy && !next.meta.busy;
+    t.state = next;
+    if (ended) {
+      keepDocs();
+    }
+    for (const wake of t.waiters) {
+      wake();
+    }
+    t.waiters.clear();
+  };
+
+  const rest = (t) => {
+    clearTimeout(t.idle);
+    t.idle = setTimeout(() => {
+      const { busy, tasks } = t.state.meta;
+      if (busy || t.asks.size > 0 || tasks.some((task) => task.state === 'run' || task.state === 'stopping')) {
+        rest(t);
+      } else {
+        t.child?.stdin?.end?.();
+      }
+    }, idleMs);
+    t.idle.unref?.();
+  };
+
+  const track = (t, event, spent) => {
+    const { meta } = t.state;
+    const { total, usage } = usageSince(t.counted, event.usage);
+    t.counted = total;
+    const usd = Math.max(0, (Number(meta.cost) || 0) - (Number(spent) || 0));
+    if (usd === 0 && Object.values(usage).every((count) => count === 0)) {
+      return;
+    }
+    recordTurn(root, {
+      provider: meta.provider,
+      role: 'delamain',
+      key: 'webui',
+      model: meta.model,
+      effort: meta.effort,
+      usd,
+      usage,
+      durationMs: Number(event.duration_ms) || null,
+      at: new Date(now()),
+    });
+  };
+
+  const onEvent = (t, event) => {
+    if (event.type === 'control_request' && event.request?.subtype === 'can_use_tool') {
+      t.asks.set(event.request_id, {
+        input: event.request.input ?? {},
+        suggestions: event.request.permission_suggestions ?? [],
+      });
+    }
+    if (event.type === 'system' && event.subtype === 'init' && Array.isArray(event.skills) && event.skills.length > 0) {
+      ({ skills } = event);
+    }
+    const spent = t.state.meta.cost;
+    apply(t, event);
+    if (event.type === 'result') {
+      track(t, event, spent);
+    }
+    const used = event.type === 'assistant' ? (event.message?.content ?? []) : [];
+    for (const block of event.parent_tool_use_id ? [] : used) {
+      if (block?.type === 'tool_use' && block.name === PROPOSE_TOOL) {
+        void makeDraft(t, block);
+      }
+      if (block?.type === 'tool_use' && Object.hasOwn(TAKES, block.name)) {
+        takeReport(t, block);
+      }
+    }
+    if (used.some((c) => c?.type === 'tool_use' && EDIT_TOOLS.has(c.name))) {
+      t.edited = true;
+    }
+    if (t.edited && (event.type === 'user' || event.type === 'result')) {
+      t.edited = false;
+      try {
+        onEdit?.();
+      } catch {}
+    }
+    if (event.type === 'result') {
+      save(t);
+      rest(t);
+    }
+  };
+
+  function patchDraft(thread, id, patch, note = null) {
+    const t = typeof thread === 'string' && ID.test(thread) ? load(thread) : null;
+    if (t) {
+      apply(t, { type: 'pet/draft', id, patch, ...(note ? { note: note.text, tone: note.tone } : {}) });
+      save(t);
+    }
+  }
+
+  async function makeDraft(t, block) {
+    const id = draftId(block.id);
+    const made = await drafts
+      .build({ thread: t.id, id, input: block.input ?? {} })
+      .catch((error) => ({ patch: { state: 'failed', error: error.message }, replaced: [] }));
+    for (const old of made.replaced) {
+      patchDraft(old.thread, old.id, { state: 'replaced' });
+    }
+    patchDraft(t.id, id, made.patch);
+  }
+
+  const TAKES = {
+    [REPORT_TOOL]: (_t, input) => {
+      const read = takeAudit(root, input, { now: now() });
+      return read.ok ? { ...read, card: { found: read.findings.length, dropped: read.dropped.length } } : read;
+    },
+    [NOTES_CALL]: (_t, input) => {
+      const read = takeNotes(root, input, { now: now() });
+      return read.ok ? { ...read, card: { found: read.notes.length, dropped: read.dropped.length } } : read;
+    },
+    [ATTACK_CALL]: (t, input) => {
+      return takeAttack(root, input, { provider: t.settings.provider, now });
+    },
+  };
+
+  function takeReport(t, block) {
+    const id = draftId(block.id);
+    let read;
+    try {
+      read = TAKES[block.name](t, block.input ?? {});
+    } catch (error) {
+      read = { ok: false, error: error.message };
+    }
+    patchDraft(
+      t.id,
+      id,
+      read.ok ? { state: 'taken', title: read.title, ...read.card } : { state: 'failed', error: read.error },
+    );
+    if (read.ok) {
+      try {
+        onEdit?.();
+      } catch {}
+    }
+  }
+
+  async function settleDraft(run, { edits = false } = {}) {
+    const done = await run();
+    patchDraft(done.thread, done.id, done.patch);
+    if (!done.ok) {
+      throw new PetError(409, done.error);
+    }
+    if (edits) {
+      try {
+        onEdit?.();
+      } catch {}
+    }
+    const { threatModel } = done;
+    return {
+      ok: true,
+      patch: { state: done.patch.state, commit: done.patch.commit, ...(threatModel ? { threatModel } : {}) },
+    };
+  }
+
+  const draftActs = {
+    accept: ({ id, drop }) =>
+      settleDraft(async () => ({ id, ...(await drafts.accept(id, { drop })) }), { edits: true }),
+    discard: ({ id }) => settleDraft(async () => ({ id, ...drafts.discard(id) })),
+    commit: ({ id, message }) =>
+      settleDraft(async () => ({ id, ...(await drafts.commit(id, message)) }), { edits: true }),
+    open: () => drafts.open(),
+    full: ({ id }) => drafts.full(id),
+    sheet: ({ id, file }) => drafts.sheet(id, file),
+  };
+
+  function watch(t, child, each) {
+    let err = '';
+    t.child = child;
+    t.counted = null;
+    apply(t, { type: 'pet/start', effort: t.settings.effort });
+    onLines(child.stdout, each);
+    child.stderr?.on?.('data', (chunk) => {
+      err = `${err}${chunk}`.slice(-2000);
+    });
+    child.stdin?.on?.('error', () => {});
+    const gone = (text) => {
+      if (t.child !== child) {
+        return;
+      }
+      t.child = null;
+      t.asks.clear();
+      apply(t, { type: 'pet/exit', text });
+      save(t);
+    };
+    child.once?.('close', () => gone(err.trim().split('\n').at(-1)?.slice(0, 300) ?? ''));
+    child.once?.('error', (error) => gone(`The agent could not start: ${error.message}`));
+    return child;
+  }
+
+  const pipes = (env = {}) => ({
+    cwd: root,
+    stdio: ['pipe', 'pipe', 'pipe'],
+    windowsHide: true,
+    env: { ...childEnv(), ...env },
+  });
+
+  function startClaude(t) {
+    const cfg = readBoardConfig(root);
+    const argv = petArgs({ settings: t.settings, session: t.state.meta.session, allow: cfg?.swarm?.allow ?? [], root });
+    return watch(t, spawn(bin ?? findClaude(cfg), argv, pipes()), (event) => onEvent(t, event));
+  }
+
+  const agy = agyChats({
+    root,
+    dir,
+    emit: onEvent,
+    allow: () => readBoardConfig(root)?.swarm?.allow ?? [],
+    launch: (t, argv, env, each) => {
+      refuseAntigravity(root);
+      return watch(t, spawn(agyBin ?? findAgy(readBoardConfig(root)), argv, pipes(env)), each);
+    },
+  });
+
+  const DRIVE = {
+    claude: {
+      write: (t, message, extra) => (t.child ?? startClaude(t)).stdin.write(userLine(message, extra)),
+      stop: (t) => {
+        t.child.stdin.write(interruptLine());
+        for (const [ask, pending] of t.asks) {
+          t.child.stdin.write(answerLine(ask, 'no', pending));
+        }
+      },
+      model: (t, model) => t.child?.stdin.write(modelLine(model)),
+      mode: (t, mode) => t.child?.stdin.write(modeLine(mode)),
+      effort: (t) => {
+        if (t.state.meta.busy) {
+          throw new PetError(409, 'Change the effort when the agent is done.');
+        }
+        const child = t.child;
+        t.child = null;
+        child?.stdin?.end?.();
+      },
+      answer: (t, ask, choice, pending) => t.child.stdin.write(answerLine(ask, choice, pending)),
+      stopTask: (t, task) => t.child.stdin.write(controlLine({ subtype: 'stop_task', task_id: task.id })),
+    },
+    antigravity: agy,
+  };
+
+  const need = (id) => {
+    const t = typeof id === 'string' && ID.test(id) ? load(id) : null;
+    if (!t) {
+      throw new PetError(404, 'There is no such chat.');
+    }
+    return t;
+  };
+
+  const othersOf = (t) =>
+    [...threads.values()]
+      .filter((other) => other !== t && other.state.items.length > 0)
+      .map((other) => ({
+        title: other.title,
+        at: standing(other, { failed: Boolean(other.state.meta.error) }).at,
+        said: other.state.items.findLast((item) => item.kind === 'say')?.text ?? '',
+      }));
+
+  async function parts(t, { text, attach, uploads = [], pastes = [], mentions = [] }) {
+    const files = await readFiles(root, attach.files);
+    const first = t.again === true || !t.state.items.some((item) => item.kind === 'you');
+    const pass = first ? await Promise.resolve(passport(root)).then(passportLines, () => []) : [];
+    return {
+      files,
+      args: {
+        text,
+        attach,
+        files,
+        passport: pass,
+        before: first ? t.before : '',
+        extra: [
+          ...draftNews(t.state.items),
+          ...otherChats(othersOf(t)),
+          ...extraParts({ uploads, pastes, mentions, byPath: PROVIDERS[t.settings.provider].byPath }),
+        ],
+      },
+    };
+  }
+
+  async function send(input) {
+    const { id, text, attach, settings, skill = null, uploads = [], pastes = [], mentions = [] } = input;
+    const t = id ? need(id) : make(randomUUID(), settings, titleOf(input));
+    const steer = t.state.meta.busy;
+    const stops = t.stops ?? 0;
+    const first = t.again === true || !t.state.items.some((item) => item.kind === 'you');
+    clearTimeout(t.idle);
+    await pullFiles();
+    keepDocs();
+    const stored = await saveUploads(dir, t.id, uploads, now());
+    const { files, args } = await parts(t, { text, attach, uploads: stored, pastes, mentions });
+    const more = extraLabels({ thread: t.id, uploads: stored, pastes, mentions, skill });
+    apply(t, { type: 'pet/you', text, attach: attachLabels(attach, files, more), steer });
+    save(t);
+    t.again = first && (t.stops ?? 0) !== stops;
+    if ((t.stops ?? 0) !== stops) {
+      return { id: t.id };
+    }
+    const message = petMessage({ ...args, ...skillOf(t, skill) });
+    try {
+      DRIVE[t.settings.provider].write(t, message, { uploads: stored });
+    } catch (error) {
+      apply(t, { type: 'pet/exit', text: error.message });
+    }
+    return { id: t.id };
+  }
+
+  const skillOf = (t, skill) =>
+    skill && skill !== 'compact' && t.settings.provider === 'antigravity'
+      ? { skill, call: agySkill({ root, home, name: skill }) }
+      : { skill };
+
+  async function preview(input) {
+    const t = input.id
+      ? need(input.id)
+      : { settings: normalSettings(input.settings), state: emptyThread(), before: '' };
+    const { args } = await parts(t, input);
+    const sizes = petParts(args).map((part) => ({ label: part.label, own: part.own, chars: part.text.length }));
+    const text = petMessage({ ...args, ...skillOf(t, input.skill) });
+    return { text, chars: text.length, parts: sizes };
+  }
+
+  function answer({ id, ask, choice }) {
+    const t = need(id);
+    const pending = t.asks.get(ask);
+    if (!pending || !t.child) {
+      throw new PetError(409, 'This question is no longer open.');
+    }
+    t.asks.delete(ask);
+    DRIVE[t.settings.provider].answer(t, ask, choice, pending);
+    apply(t, { type: 'pet/answered', id: ask, choice });
+    return { ok: true };
+  }
+
+  function stop({ id }) {
+    const t = need(id);
+    if (t.state.meta.busy) {
+      t.stops = (t.stops ?? 0) + 1;
+      if (t.child) {
+        DRIVE[t.settings.provider].stop(t);
+      }
+      for (const ask of t.asks.keys()) {
+        apply(t, { type: 'pet/answered', id: ask, choice: 'no' });
+      }
+      t.asks.clear();
+      apply(t, { type: 'pet/stopped' });
+    }
+    return { ok: true };
+  }
+
+  function set({ id, ...given }) {
+    const t = need(id);
+    const { provider } = t.settings;
+    const drive = DRIVE[provider];
+    const next = normalSettings({ ...given, provider }, t.settings);
+    if (next.model !== t.settings.model) {
+      t.settings.model = next.model;
+      drive.model(t, next.model);
+      apply(t, { type: 'pet/model', model: next.model });
+      apply(t, {
+        type: 'pet/note',
+        text: `Now on ${modelName(provider, next.model)}. The next answer reads the chat again, so it costs a bit more.`,
+      });
+    }
+    if (next.mode !== t.settings.mode) {
+      t.settings.mode = next.mode;
+      drive.mode(t, next.mode);
+      apply(t, { type: 'pet/mode', mode: next.mode });
+    }
+    if (next.effort !== t.settings.effort) {
+      drive.effort(t);
+      t.settings.effort = next.effort;
+      apply(t, { type: 'pet/effort', effort: next.effort });
+    }
+    save(t);
+    return { ok: true };
+  }
+
+  function moveTo({ id, settings }) {
+    const from = need(id);
+    if (from.state.meta.busy) {
+      throw new PetError(409, 'Wait until the agent is done, or stop it, then change the provider.');
+    }
+    const t = make(randomUUID(), settings, from.title);
+    const name = PROVIDERS[from.settings.provider].name;
+    t.before = handover(from.state.items, name);
+    apply(t, {
+      type: 'pet/note',
+      tone: 'plain',
+      text: `A new chat with ${PROVIDERS[t.settings.provider].name}. It gets a summary of the chat with ${name} with your first message.`,
+    });
+    save(t);
+    return { id: t.id };
+  }
+
+  function stopTask({ id, task }) {
+    const t = need(id);
+    const found = t.state.meta.tasks.find((entry) => entry.id === task);
+    if (!found || found.state !== 'run' || !t.child) {
+      throw new PetError(409, 'This task is no longer running.');
+    }
+    apply(t, { type: 'pet/task', id: task });
+    DRIVE[t.settings.provider].stopTask(t, found);
+    return { ok: true };
+  }
+
+  async function taskOutput({ id, task }) {
+    const t = need(id);
+    const found = t.state.meta.tasks.find((entry) => entry.id === task);
+    const steps = t.state.items.flatMap((item) => (item.kind === 'work' ? item.steps : []));
+    const step = steps.find((entry) => entry.task === task);
+    const file = found?.out ?? step?.outFile ?? null;
+    if (!found || !file) {
+      throw new PetError(404, 'This task kept no output.');
+    }
+    const tail = await tailOf(file).catch(() => ({ text: '', cut: false }));
+    return { task, state: found.state, title: found.title, cmd: step?.cmd ?? null, ...tail };
+  }
+
+  function view({ id, since = -1, wait = WAIT_MS }) {
+    const t = need(id);
+    const from = since > t.state.seq ? -1 : since;
+    const answerNow = () => ({ id: t.id, title: t.title, settings: t.settings, ...changedSince(t.state, from) });
+    if (t.state.seq !== from || wait <= 0) {
+      return Promise.resolve(answerNow());
+    }
+    return new Promise((resolve) => {
+      const wake = () => {
+        clearTimeout(timer);
+        resolve(answerNow());
+      };
+      const timer = setTimeout(() => {
+        t.waiters.delete(wake);
+        resolve({ id: t.id, seq: t.state.seq, same: true });
+      }, wait);
+      timer.unref?.();
+      t.waiters.add(wake);
+    });
+  }
+
+  function savedRow(name) {
+    try {
+      const file = path.join(dir, name);
+      const { mtimeMs, size } = statSync(file);
+      const stamp = `${mtimeMs}:${size}`;
+      if (rows.get(name)?.stamp !== stamp) {
+        const { id, title, updated, settings, state } = JSON.parse(readFileSync(file, 'utf8'));
+        const row = {
+          id,
+          title,
+          updated,
+          provider: settings?.provider ?? 'claude',
+          model: settings?.model ?? null,
+          failed: Boolean(state?.meta?.error),
+          born: state?.items?.find((item) => item.kind === 'you')?.at ?? updated,
+        };
+        rows.set(name, { stamp, row });
+      }
+      return rows.get(name).row;
+    } catch {
+      return null;
+    }
+  }
+
+  function list() {
+    let names = [];
+    try {
+      names = readdirSync(dir).filter((n) => n.endsWith('.json'));
+    } catch {
+      return [];
+    }
+    return names
+      .map(savedRow)
+      .filter(Boolean)
+      .map((row) => Object.assign({}, row, standing(threads.get(row.id), row)))
+      .toSorted((a, b) => b.updated - a.updated)
+      .slice(0, LIST_MAX);
+  }
+
+  function close() {
+    for (const t of threads.values()) {
+      clearTimeout(t.idle);
+      for (const wake of t.waiters) {
+        wake();
+      }
+      t.child?.stdin?.end?.();
+      t.child?.kill?.();
+    }
+  }
+
+  return {
+    send,
+    preview,
+    answer,
+    stop,
+    set,
+    moveTo,
+    stopTask,
+    taskOutput,
+    view,
+    list,
+    close,
+    drafts: draftActs,
+    dir,
+    skills: () => skills,
+  };
+}

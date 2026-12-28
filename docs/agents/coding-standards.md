@@ -29,6 +29,8 @@ The pre-commit hook (lefthook) formats the staged files and runs `check:types` a
 
 Every gate is strict: any violation fails it. Fix the violation, or add a reasoned suppression.
 
+`.claude/skills/` and `.claude/agents/` are vendored copies of `@kmhirsi/delamain` that the `format`, `lint`, `md` and `editor` gates skip: update them with `npm install -D @kmhirsi/delamain@<version>` and then `npx delamain init --force`.
+
 Secrets: gitleaks runs in CI on the full history. Import cycles: oxlint `import/no-cycle`. Layer rules: `src/architecture.test.ts`.
 
 An inline suppression is allowed when the rule is wrong for that line. It must give a reason: `// oxlint-disable-next-line <rule> -- <why>`, `# noqa: <code>  # <why>`.

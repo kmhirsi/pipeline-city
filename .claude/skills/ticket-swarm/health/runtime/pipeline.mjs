@@ -1,0 +1,150 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { agentFile } from '../../agent-streams/agent-files/agent-files.mjs';
+import { loadPipeline, PIPELINE_FILE, resolvePipeline, validatePipeline } from '../../runner/interface-files.mjs';
+import { configOf, result, tryExec } from '../registry/shared.mjs';
+import { uiCheckRow } from '../ui-check/ui-check.mjs';
+
+const hasFile = (root) => existsSync(path.join(root, ...PIPELINE_FILE.split('/')));
+
+const describe = (errors) => errors.map((e) => `${e.field}: ${e.message}`).join('; ');
+
+const dirtyOf = (root, exec) => tryExec(exec, 'git', ['-C', root, 'status', '--porcelain', '--', PIPELINE_FILE]);
+
+function stepOf(stage, i) {
+  const agents = Array.isArray(stage?.agents) ? stage.agents.map((a) => `${a?.role} (${a?.agent})`) : [];
+  const commands = Array.isArray(stage?.commands) ? stage.commands : [];
+  const who = [...agents, ...commands].join(', ');
+  return `${i + 1}. ${stage?.id} [${stage?.kind}]${who ? `: ${who}` : ''}`;
+}
+
+export function pipelineSteps(root) {
+  const stages = loadPipeline(root)?.stages;
+  if (!Array.isArray(stages)) {
+    throw new Error(`${PIPELINE_FILE}: no list of stages`);
+  }
+  const source = hasFile(root) ? PIPELINE_FILE : 'default pipeline';
+  return [`Steps of the ${source}`, '', ...stages.map((stage, i) => stepOf(stage, i))].join('\n');
+}
+
+const OPEN = { open: PIPELINE_FILE };
+
+function pipelineFile(root, { exec }) {
+  if (!hasFile(root)) {
+    return result('pass', 'default pipeline', OPEN);
+  }
+  let pipeline;
+  try {
+    pipeline = loadPipeline(root);
+  } catch (error) {
+    return result('fail', error.message, OPEN);
+  }
+  const errors = validatePipeline(pipeline, root);
+  if (errors.length > 0) {
+    return result('fail', `${PIPELINE_FILE} is invalid: ${describe(errors)}`, OPEN);
+  }
+  return dirtyOf(root, exec)
+    ? result('warn', `${PIPELINE_FILE} has changes that are not committed`, OPEN)
+    : result('pass', `${PIPELINE_FILE} is valid and committed`, OPEN);
+}
+
+const UI_REVIEWER = 'swarm-ui-reviewer';
+
+function namedAgents(pipeline) {
+  const stages = Array.isArray(pipeline?.stages) ? pipeline.stages : [];
+  const names = stages.flatMap((s) => {
+    const agents = Array.isArray(s?.agents) ? s.agents.map((a) => a?.agent) : [];
+    return s?.kind === 'merge' ? agents.concat([s.resolver]) : agents;
+  });
+  return names.filter((name) => typeof name === 'string');
+}
+
+function fileOf(root) {
+  if (!hasFile(root)) {
+    return null;
+  }
+  try {
+    return loadPipeline(root);
+  } catch {
+    return null;
+  }
+}
+
+const unitsOf = (pipeline) => Object.keys(pipeline?.profiles ?? {});
+
+function resolvedUnit(pipeline, name) {
+  const resolved = resolvePipeline(pipeline, { body: `Unit: ${name}` });
+  if (resolved.unknownUnit !== undefined) {
+    throw new Error(`no unit "${name}"`);
+  }
+  return resolved;
+}
+
+function unitRow(root, name) {
+  const pipeline = fileOf(root);
+  if (!pipeline) {
+    return result('skip', `no ${PIPELINE_FILE} to resolve the unit "${name}" in`, OPEN);
+  }
+  let resolved;
+  try {
+    resolved = resolvedUnit(pipeline, name);
+  } catch (error) {
+    return result('fail', `unit "${name}" does not resolve: ${error.message}`, OPEN);
+  }
+  const missing = [...new Set(namedAgents(resolved).filter((agent) => !agentFile(root, agent)))];
+  if (missing.length > 0) {
+    const lines = missing.map(
+      (agent) => `unit "${name}" names ${agent}: no agent definition .claude/agents/${agent}.md`,
+    );
+    return result('fail', lines.join('; '), OPEN);
+  }
+  return result('pass', `unit "${name}" resolves, and its agents have definitions`, OPEN);
+}
+
+function shotRow(root, pipeline) {
+  const resolved = unitsOf(pipeline).flatMap((name) => {
+    try {
+      return [resolvedUnit(pipeline, name)];
+    } catch {
+      return [];
+    }
+  });
+  const usesUi = [pipeline, ...resolved].some((p) => namedAgents(p).includes(UI_REVIEWER));
+  if (!usesUi) {
+    return result('pass', `no unit names ${UI_REVIEWER}`);
+  }
+  if (configOf(root)?.swarm?.shot) {
+    return result('pass', `${UI_REVIEWER} is used, and board.json has swarm.shot`);
+  }
+  return result('warn', `${UI_REVIEWER} is used, and board.json has no swarm.shot`, { open: 'docs/agents/board.json' });
+}
+
+export function pipelineChecks(ctx = {}) {
+  const file = { id: 'pipeline-file', group: 'swarm', title: 'Swarm pipeline', blocking: true, run: pipelineFile };
+  const uiCheck = {
+    id: 'ui-check',
+    group: 'swarm',
+    title: 'Swarm UI check',
+    blocking: false,
+    run: (root) => uiCheckRow(root),
+  };
+  const pipeline = ctx.root ? fileOf(ctx.root) : null;
+  if (!pipeline) {
+    return [file, uiCheck];
+  }
+  const units = unitsOf(pipeline).map((name) => ({
+    id: `pipeline-unit-${name}`,
+    group: 'swarm',
+    title: `Swarm unit ${name}`,
+    blocking: true,
+    run: (root) => unitRow(root, name),
+  }));
+  const shot = {
+    id: 'pipeline-shot',
+    group: 'swarm',
+    title: 'Swarm screenshots',
+    blocking: false,
+    run: (root) => shotRow(root, fileOf(root) ?? pipeline),
+  };
+  return [file, ...units, shot, uiCheck];
+}

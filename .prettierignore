@@ -7,5 +7,7 @@ e2e/shots/
 .claude/worktrees/
 .cocoindex_code/
 package-lock.json
-.claude/skills/ticket-swarm/vendor/
+# Copies from the @kmhirsi/delamain package (docs/agents/coding-standards.md).
+.claude/skills/
+.claude/agents/
 .claude/journeys/

@@ -1,120 +1,70 @@
 #!/usr/bin/env node
-// Board CLI for a GitHub Projects board. Config: <repo>/docs/agents/board.json.
-// Usage: node board.mjs <show|json|status|planned|rounds|done|sync|init> ...  (run with no args for help)
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import './path-only.mjs';
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 import {
-  STATUSES,
+  ARCHIVE_DAYS,
   PLANNED,
-  gh,
-  repoRoot,
-  configPath,
-  loadConfig,
+  STATUSES,
+  archive,
+  done,
   getIssue,
-  setStatus,
+  loadConfig,
+  setCost,
   setPlanned,
   setRounds,
-  setCost,
-  done,
+  setStatus,
   sync,
-} from './api.mjs';
+} from './github.mjs';
+import { boardJson } from './board-json.mjs';
+import { init } from './init.mjs';
 
 export {
-  STATUSES,
+  ARCHIVE_DAYS,
   PLANNED,
-  run,
-  gh,
-  repoRoot,
-  configPath,
-  loadConfig,
-  getIssue,
-  ensureItem,
-  setStatus,
-  setPlanned,
-  setRounds,
-  setCost,
+  STATUSES,
+  archive,
+  childrenPlanned,
+  codeRepo,
   comment,
+  configPath,
   done,
+  gh,
+  getIssue,
+  historyPath,
+  loadConfig,
+  plannedName,
+  readHistory,
+  readWaits,
+  repoFlag,
+  repoRoot,
+  run,
+  setCost,
+  setPlanned,
+  setStatus,
+  statusName,
   sync,
-} from './api.mjs';
+  whileWaiting,
+} from './github.mjs';
+export { init };
+export { commonGitDir, markFile, readMark, scrubShared, refuseSharedText, textRule } from './private-mark.mjs';
+export { TIERS, tierKey, tierTitle } from './tiers.mjs';
 
-// The option ids of a single-select field, by option name. Throws when the field lacks one.
-function optionIds(f, names) {
-  const o = {};
-  for (const nm of names) {
-    const hit = (f.options || []).find((x) => x.name.toLowerCase() === nm.toLowerCase());
-    if (!hit) {
-      throw new Error(`Field "${f.name}" lacks option "${nm}". Add it in the board UI, then rerun init.`);
-    }
-    o[nm] = hit.id;
-  }
-  return o;
-}
-
-function createMissingFields({ owner, number }, find) {
-  if (!find('Planned model')) {
-    gh([
-      'project',
-      'field-create',
-      String(number),
-      '--owner',
-      owner,
-      '--name',
-      'Planned model',
-      '--data-type',
-      'SINGLE_SELECT',
-      '--single-select-options',
-      PLANNED.join(','),
-    ]);
-  }
-  for (const nm of ['Rounds', 'Cost']) {
-    if (!find(nm)) {
-      gh(['project', 'field-create', String(number), '--owner', owner, '--name', nm, '--data-type', 'NUMBER']);
-    }
-  }
-}
-
-/** Discover ids for a project and write docs/agents/board.json. Creates missing Planned model and Rounds fields. */
-export function init({ owner, number, repo, root = repoRoot() }) {
-  const listFields = () =>
-    JSON.parse(gh(['project', 'field-list', String(number), '--owner', owner, '--format', 'json'])).fields;
-  let fields = listFields();
-  const find = (name) => fields.find((f) => f.name.toLowerCase() === name.toLowerCase());
-  createMissingFields({ owner, number }, find);
-  fields = listFields();
-  const status = find('Status');
-  const planned = find('Planned model');
-  const p = configPath(root);
-  const prev = existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : {};
-  const cfg = {
-    ...prev,
-    owner,
-    number: Number(number),
-    repo,
-    projectId: gh(['project', 'view', String(number), '--owner', owner, '--format', 'json', '--jq', '.id']),
-    fields: {
-      status: { id: status.id, options: optionIds(status, STATUSES) },
-      planned: { id: planned.id, options: optionIds(planned, PLANNED) },
-      rounds: { id: find('Rounds').id },
-      cost: { id: find('Cost').id },
-    },
-  };
-  mkdirSync(path.dirname(p), { recursive: true });
-  writeFileSync(p, `${JSON.stringify(cfg, null, 2)}\n`);
-  return p;
-}
-
-const HELP = `board.mjs: GitHub Projects board CLI (config docs/agents/board.json)
+const HELP = `delamain board: GitHub Projects board CLI (config docs/agents/board.json)
   show <n>                 status, planned model, rounds, open blockers, children
   json <parent>            parent and children as one JSON document (read only)
-  issue <n>                text, blockers and blocked issues as one JSON document (read only)
+  issue <n>                text, board fields and blockers as one JSON document (read only)
   status <n> <Status>      ${STATUSES.join(' | ')}
-  planned <n> <Model>      ${PLANNED.join(' | ')}
+  planned <n> <Model>      ${PLANNED.join(' | ')} (also tier1 | tier2 | tier3)
   rounds <n> <k>
   cost <n> <usd>
   done <n> [rounds] [msg]  close with msg, set Rounds and Done
   sync <parent> [--dry]    children: closed->Done, held->Backlog, unblocked->Ready, blocked->Backlog
-  init <owner> <number> <owner/repo>   write board.json (creates Planned model and Rounds fields)`;
+  archive [--dry] [--before <days>]  move finished items (closed, parent closed, ${ARCHIVE_DAYS}+ days) to
+                           docs/agents/board-history.jsonl and off the board
+  init <owner> <number> <owner/repo>                  write board.json (configures fields & Status options)
+  init --create <owner> <owner/repo> [--title <name>] create & link project, then write board.json`;
 
 function show(cfg, n) {
   const is = getIssue(cfg, n);
@@ -145,22 +95,30 @@ function showSync(cfg, n, a) {
   }
 }
 
-/** The JSON document for `json <parent>`: a parent and its children, from getIssue objects. Pure. */
-const head = (is) => ({ n: is.n, title: is.title, state: is.state, status: is.item?.status ?? null });
-
-export function boardJson(parent, children) {
-  return {
-    parent: head(parent),
-    children: children.map((c) => ({
-      ...head(c),
-      planned: c.item?.planned ?? null,
-      rounds: c.item?.rounds ?? null,
-      cost: c.item?.cost ?? null,
-      openBlockers: c.openBlockers,
-    })),
-  };
+function showArchive(cfg, argv) {
+  const { values } = parseArgs({
+    args: argv,
+    options: { dry: { type: 'boolean', default: false }, before: { type: 'string' } },
+  });
+  const before = values.before === undefined ? ARCHIVE_DAYS : Number(values.before);
+  if (!Number.isFinite(before) || before < 0) {
+    throw new Error('Usage: delamain board archive [--dry] [--before <days>]');
+  }
+  const r = archive(cfg, { dry: values.dry, before });
+  for (const line of r.finished) {
+    console.log(`${values.dry ? 'would archive' : 'archive'} #${line.number} ${line.title}`);
+  }
+  for (const f of r.failed) {
+    console.log(`#${f.n} stays on the board, delete failed: ${f.error}`);
+  }
+  const tally = values.dry
+    ? `${r.finished.length} to archive`
+    : `${r.deleted.length} archived, ${r.written.length} lines written`;
+  console.log(`${tally} of ${r.total} items`);
+  if (r.failed.length > 0) {
+    process.exitCode = 1;
+  }
 }
-
 function json(cfg, n) {
   const p = getIssue(cfg, n);
   const kids = p.children.map((c) => getIssue(cfg, c.number));
@@ -168,11 +126,12 @@ function json(cfg, n) {
 }
 
 function issue(cfg, n) {
-  const { title, body, blockers, blocks } = getIssue(cfg, n);
-  console.log(JSON.stringify({ n, title, body, blockedBy: blockers.map((x) => x.number), blocks }));
+  const { title, body, updatedAt, item, blockers, blocks } = getIssue(cfg, n);
+  const blockedBy = blockers.map((x) => x.number);
+  const [status, planned] = [item?.status ?? null, item?.planned ?? null];
+  console.log(JSON.stringify({ n, title, body, updatedAt, status, planned, blockedBy, blocks }));
 }
 
-// Commands that act on one issue: (cfg, issue number, the other args).
 const COMMANDS = {
   show,
   json,
@@ -194,14 +153,41 @@ const COMMANDS = {
   sync: showSync,
 };
 
+function parseInitArgs(argv) {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    options: {
+      create: { type: 'boolean', default: false },
+      title: { type: 'string' },
+    },
+    allowPositionals: true,
+  });
+  if (values.create) {
+    const [owner, repo] = positionals;
+    if (!owner || !repo) {
+      throw new Error('Usage: delamain board init --create <owner> <owner/repo> [--title <name>]');
+    }
+    return { owner, repo, create: true, title: values.title };
+  }
+  const [owner, number, repo] = positionals;
+  if (!owner || !number || !repo) {
+    throw new Error('Usage: delamain board init <owner> <number> <owner/repo>');
+  }
+  return { owner, number, repo };
+}
+
 function main(argv) {
   const [cmd, ...a] = argv;
-  if (!cmd || cmd === 'help' || cmd === '--help') {
+  if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') {
     console.log(HELP);
     return;
   }
+  if (cmd === 'archive') {
+    showArchive(loadConfig(), a);
+    return;
+  }
   if (cmd === 'init') {
-    console.log(`wrote ${init({ owner: a[0], number: a[1], repo: a[2] })}`);
+    console.log(`wrote ${init(parseInitArgs(a))}`);
     return;
   }
   const cfg = loadConfig();
@@ -212,7 +198,18 @@ function main(argv) {
   command(cfg, Number(a[0]), a);
 }
 
-if (process.argv[1] && import.meta.filename === path.resolve(process.argv[1])) {
+function isMain() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  try {
+    return realpathSync(import.meta.filename) === realpathSync(path.resolve(process.argv[1]));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   try {
     main(process.argv.slice(2));
   } catch (error) {

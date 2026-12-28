@@ -1,0 +1,361 @@
+.map {
+  min-width: 0;
+}
+
+.legend,
+.pg-acts {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.legend i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.lane-error {
+  max-width: 14rem;
+  color: var(--red);
+  font-size: var(--text-small);
+}
+
+.provider-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: var(--space-1);
+  max-width: 18rem;
+  text-align: right;
+  cursor: default;
+}
+
+.provider-pick svg {
+  display: inline-block;
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-right: var(--space-1);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+}
+
+.provider-pick button svg {
+  margin-right: 0;
+}
+
+.provider-pick code {
+  display: block;
+}
+
+.provider-pick .switch {
+  align-self: flex-end;
+}
+
+.graph {
+  position: relative;
+  flex: none;
+}
+
+.graph svg.edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1.5;
+}
+
+.edge.wait {
+  stroke-dasharray: 2 5;
+}
+
+.edge.ok {
+  stroke: color-mix(in srgb, var(--green) 45%, var(--line));
+}
+
+.edge.flow {
+  stroke: var(--blue);
+  stroke-dasharray: 5 5;
+  animation: dash 0.9s linear infinite;
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge.flow {
+    animation: none;
+  }
+}
+
+.mini {
+  --state: var(--grey);
+  --st: var(--state);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: var(--space-half);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-left: var(--bar) solid var(--state);
+  border-radius: var(--radius-node);
+  background: var(--panel);
+  color: inherit;
+  font-size: var(--text-small);
+  text-decoration: none;
+}
+
+a.mini:hover,
+.mini[role='button']:hover {
+  border-color: var(--grey);
+  border-left-color: var(--state);
+}
+
+.mini-title {
+  display: flex;
+  gap: var(--space-1);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.mini .progress {
+  --fill: var(--st);
+  height: 0.1875rem;
+}
+
+.bees {
+  display: flex;
+  position: absolute;
+  z-index: 2;
+  top: -0.75rem;
+  right: -0.5rem;
+  gap: var(--space-half);
+  pointer-events: none;
+}
+
+.bee {
+  padding: var(--space-half);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bee {
+    animation: bee 4s ease-in-out infinite;
+  }
+
+  .bee.still {
+    animation-duration: 12s;
+  }
+
+  .bee:nth-child(2) {
+    animation-delay: -1.33s;
+  }
+
+  .bee:nth-child(3) {
+    animation-delay: -2.67s;
+  }
+}
+
+@keyframes bee {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-0.25rem);
+  }
+}
+
+.mini-title b {
+  color: var(--muted);
+  font: 500 var(--text-label)/1.5 var(--mono);
+}
+
+.mini-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-meta,
+.ck-opt-text span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-label);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mini[data-state='blocked'] {
+  border-top-style: dashed;
+  border-right-style: dashed;
+  border-bottom-style: dashed;
+  background: color-mix(in srgb, var(--panel) 55%, var(--canvas));
+}
+
+.mini[data-state='ready'] {
+  --state: var(--text);
+}
+
+.mini[data-state='progress'] {
+  --state: var(--blue);
+}
+
+.mini[data-state='review'] {
+  --state: var(--purple);
+}
+
+.mini[data-state='done'] {
+  --state: var(--green);
+}
+
+.mini[data-state='need'] {
+  --state: var(--amber);
+
+  border-color: var(--amber);
+}
+
+.mini[data-state='stopped'] {
+  --state: var(--red);
+
+  border-color: var(--red);
+}
+
+.mini.fold {
+  justify-content: center;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.land {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-half);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+.land b {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text);
+  font-size: var(--text-small);
+}
+
+.caps {
+  margin: var(--space-4) 0 var(--space-1);
+}
+
+.no-feature {
+  justify-items: center;
+  gap: var(--space-3);
+  height: auto;
+  padding: var(--space-8);
+}
+
+.graph > .mini,
+.graph > .land {
+  position: absolute;
+}
+
+.land.ready {
+  border-color: var(--purple);
+}
+
+.land.ready b {
+  color: var(--purple);
+}
+
+.land[data-landing='bad'] {
+  border-color: var(--red);
+}
+
+.land[data-landing='bad'] > span:last-child {
+  color: var(--red);
+}
+
+.land[data-end='running'] {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 var(--edge) var(--purple);
+}
+
+.land[data-end='running'] .end-ring {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.5rem;
+}
+
+.land[data-end='running'] .gate {
+  --tone: var(--purple);
+}
+
+.land[data-end='passed'] .end-line {
+  color: var(--green);
+}
+
+.land[data-end='failed'] .end-line {
+  color: var(--red);
+}
+
+.end-sub {
+  color: var(--muted, var(--text));
+  font-size: var(--text-small);
+}
+
+.land-bars {
+  display: flex;
+  gap: var(--space-half);
+}
+
+.land-bars i {
+  width: 1rem;
+  height: 0.25rem;
+  border-radius: var(--radius-card);
+  background: var(--line);
+}
+
+.land-bars i[data-bar='done'] {
+  background: var(--green);
+}
+
+.land-bars i[data-bar='run'] {
+  background: var(--blue);
+}
+
+.land-bars i[data-bar='bad'] {
+  background: var(--red);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .land-bars i[data-bar='run'] {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}
+
+.mini.tall .mini-title {
+  white-space: normal;
+}
+
+.mini.tall .mini-title b {
+  margin-right: var(--space-1);
+}

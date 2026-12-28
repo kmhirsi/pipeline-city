@@ -13,7 +13,6 @@
     "test:heavy:changed": "vitest run --project heavy --changed origin/main --passWithNoTests --reporter=dot",
     "test:fast": "vitest run --project fast --reporter=dot",
     "test:heavy": "vitest run --project heavy --reporter=dot",
-    "test:skills": "node --test .claude/skills/update-gh-board/*.test.mjs",
     "test:browser": "vitest run --project browser",
     "bench:speed": "node tools/bench-speed.mjs",
     "bench:fleet": "node tools/bench-fleet.mjs",
@@ -69,7 +68,7 @@
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
     "@gltf-transform/cli": "^4.5.1",
-    "@kmhirsi/delamain": "^0.1.2",
+    "@kmhirsi/delamain": "^0.5.0",
     "@preact/preset-vite": "^2.10.6",
     "@types/three": "0.187.0",
     "@vitest/coverage-v8": "5.0.5",

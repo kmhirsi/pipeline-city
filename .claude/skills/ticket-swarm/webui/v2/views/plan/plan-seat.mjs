@@ -1,0 +1,95 @@
+import { h } from '../../shell/dom.mjs';
+import { VIEW_NAMES } from '../../shell/seat.mjs';
+import { heldFor, hostView } from '../contract/contract-host.mjs';
+import { contractItems } from '../contract/contract-items.mjs';
+import { unread } from './plan-lenses.mjs';
+import { asks } from './plan-pane.mjs';
+import { waitBox } from './plan-wait.mjs';
+
+const hosts = new Map();
+const NOT_READ = 'The planner did not read this file';
+let last = null;
+let drawn = 0;
+
+const list = (value) => (Array.isArray(value) ? value : []);
+
+function sinceOf(session, part, { kind, at }) {
+  const found = list(session.signatures?.[part]?.changes).find((one) => one.kind === kind && one.key === at[0]);
+  return found ? 'Changed since you approved it' : null;
+}
+
+export function planItems(session, part) {
+  const items = contractItems(session.impact, { screens: session.screens })[part];
+  const skipped = new Set(
+    list(session.impact?.files)
+      .filter(unread)
+      .map(({ path }) => path),
+  );
+  return items.map((one) => {
+    const why = sinceOf(session, part, one) ?? (one.kind === 'file' && skipped.has(one.at[0]) ? NOT_READ : null);
+    return Object.assign(one, { why });
+  });
+}
+
+function hostOf(session, part) {
+  const key = `${session.id}:${part}`;
+  if (!hosts.has(key)) {
+    hosts.set(key, h('div', { class: 'pf-seat', 'data-seat': part }));
+  }
+  return hosts.get(key);
+}
+
+function extrasOf(session, fx, part, sections) {
+  const aim = asks(fx, part);
+  const items = planItems(session, part);
+  const held = heldFor(session.id, part);
+  const { impact } = session;
+  if (sections) {
+    drawn += 1;
+  }
+  return {
+    key: JSON.stringify([session.id, part, impact, items.map(({ why, bad }) => [why, bad]), sections ? drawn : null]),
+    impact: impact ?? null,
+    branch: null,
+    items,
+    held,
+    title: VIEW_NAMES[part],
+    lead: part === 'story' ? (impact?.story?.text ?? null) : null,
+    top: () => [],
+    foot: () => [],
+    onPick: (one) => aim(one ? { name: one.name, title: one.title ?? one.name } : null),
+    sections: sections ?? [],
+    sectionsFirst: true,
+  };
+}
+
+const NEXT = {
+  story: ['What changes for the person using it', 'New places, and new ways to reach them.'],
+  code: ['What changes in the code to do that', 'Files, interfaces and assets.'],
+};
+
+export const lensEmpty = (session, part) =>
+  Object.hasOwn(NEXT, part) && (!session.impact || list(session.impact.waits).includes(part));
+
+export function syncSeat() {
+  if (last?.host.isConnected) {
+    void hostView(last.host, last.part, last.extras, { model: last.model(), redraw: syncSeat });
+  }
+}
+
+export function seatStage(session, fx, part, sections = null, above = null) {
+  const host = hostOf(session, part);
+  last = { host, part, extras: extrasOf(session, fx, part, sections), model: () => fx.model?.() ?? null };
+  queueMicrotask(syncSeat);
+  if (!lensEmpty(session, part)) {
+    return h('div', { class: 'pf-seated' }, above, host);
+  }
+  const [title, line] = NEXT[part];
+  const works = Boolean(session.impactRunning || fx.impacting);
+  return h(
+    'div',
+    { class: 'pf-seated', 'data-wait': part },
+    host,
+    waitBox(session, { title, line, act: works ? 'searching' : 'idle' }),
+  );
+}

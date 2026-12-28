@@ -10,7 +10,8 @@
     ".cocoindex_code",
     "e2e/shots",
     "LICENSE[.]txt$",
-    "ticket-swarm/vendor/"
+    "[.]claude/skills/",
+    "[.]claude/agents/"
   ],
   "Disable": {
     "IndentSize": true

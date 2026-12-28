@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ticket swarm pipeline (docs/agents/pipeline.json)",
+  "type": "object",
+  "required": ["version", "stages"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "stages": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/work" },
+          { "$ref": "#/$defs/merge" },
+          { "$ref": "#/$defs/gates" },
+          { "$ref": "#/$defs/review" },
+          { "$ref": "#/$defs/land" }
+        ]
+      }
+    },
+    "back": {
+      "type": "object",
+      "required": ["to", "who"],
+      "additionalProperties": false,
+      "properties": {
+        "to": { "$ref": "#/$defs/name" },
+        "who": { "enum": ["roles-in-findings", "all-workers"] }
+      }
+    },
+    "ladder": { "$ref": "#/$defs/ladder" },
+    "agents": { "$ref": "#/$defs/agentMap" },
+    "profiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "about": { "type": "string", "minLength": 1 },
+          "when": { "type": "string", "minLength": 1 },
+          "remove": { "type": "array", "items": { "$ref": "#/$defs/name" } },
+          "stages": { "type": "object", "additionalProperties": { "type": "object" } },
+          "drop": { "type": "array", "items": { "$ref": "#/$defs/name" } },
+          "add": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["after", "stage"],
+              "additionalProperties": false,
+              "properties": {
+                "after": { "$ref": "#/$defs/name" },
+                "stage": { "$ref": "#/properties/stages/items" }
+              }
+            }
+          },
+          "agents": {
+            "type": "object",
+            "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "object" } }
+          },
+          "ladder": { "$ref": "#/$defs/ladder" },
+          "settings": { "$ref": "#/$defs/agentMap" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[A-Za-z][\\w-]*$" },
+    "commands": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "fail": { "enum": ["soft", "hard"] },
+    "stageBack": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "who": {},
+        "recheck": { "enum": ["all", "from-failed"] }
+      }
+    },
+    "model": { "enum": ["tier1", "tier2", "tier3"] },
+    "effort": { "enum": ["medium", "high", "xhigh"] },
+    "ladder": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "models": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/model" } },
+        "efforts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/effort" } },
+        "softFailsPerTier": { "type": "integer", "minimum": 1 },
+        "pin": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "agentMap": {
+      "$comment": "The run settings of each agent, by the name of its definition. pipeline.mjs checks the names.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/agentSettings" }
+    },
+    "rules": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "agentSettings": {
+      "$comment": "Every key is optional: a missing key is the default of the runner. pipeline.mjs checks autocompact and budgetUsd: the checker of pipeline-schema.mjs does not read anyOf.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": { "enum": ["claude", "antigravity"] },
+        "autocompact": { "anyOf": [{ "const": "auto" }, { "type": "integer", "minimum": 100000 }] },
+        "budgetUsd": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }] },
+        "tokenCap": { "type": "integer", "minimum": 1 },
+        "timeoutMin": { "type": "integer", "minimum": 1 },
+        "attempts": { "enum": [1, 2, 3, 4, 5] },
+        "atCap": { "enum": ["optimizer", "climb", "stop", "ask"] },
+        "afterKeep": { "enum": ["raise", "stop"] },
+        "permissionMode": { "enum": ["default", "acceptEdits", "auto"] },
+        "tools": { "$ref": "#/$defs/rules" },
+        "allow": { "$ref": "#/$defs/rules" },
+        "deny": { "$ref": "#/$defs/rules" },
+        "mcp": { "$ref": "#/$defs/rules" },
+        "staticPrompt": { "enum": [true, false] }
+      }
+    },
+    "worker": {
+      "type": "object",
+      "required": ["role", "agent", "owns"],
+      "additionalProperties": false,
+      "properties": {
+        "role": { "$ref": "#/$defs/name" },
+        "agent": { "$ref": "#/$defs/name" },
+        "owns": { "type": "string", "minLength": 1 },
+        "skipWhen": { "type": "string", "minLength": 1 },
+        "model": { "$ref": "#/$defs/model" },
+        "effort": { "$ref": "#/$defs/effort" }
+      }
+    },
+    "reviewer": {
+      "type": "object",
+      "required": ["role", "agent"],
+      "additionalProperties": false,
+      "properties": {
+        "role": { "$ref": "#/$defs/name" },
+        "agent": { "$ref": "#/$defs/name" },
+        "model": { "$ref": "#/$defs/model" },
+        "effort": { "$ref": "#/$defs/effort" }
+      }
+    },
+    "work": {
+      "type": "object",
+      "required": ["id", "kind", "agents"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "kind": { "const": "work" },
+        "agents": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/$defs/worker" } }
+      }
+    },
+    "merge": {
+      "type": "object",
+      "required": ["id", "kind", "order", "resolver"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "kind": { "const": "merge" },
+        "order": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/name" } },
+        "conflict": { "enum": ["owner"] },
+        "resolver": { "$ref": "#/$defs/name" }
+      }
+    },
+    "gates": {
+      "type": "object",
+      "required": ["id", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "kind": { "const": "gates" },
+        "commands": { "$ref": "#/$defs/commands" },
+        "rerun": { "$ref": "#/$defs/commands" },
+        "fail": { "$ref": "#/$defs/fail" },
+        "back": { "$ref": "#/$defs/stageBack" }
+      }
+    },
+    "review": {
+      "type": "object",
+      "required": ["id", "kind", "agents"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "kind": { "const": "review" },
+        "agents": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/reviewer" } },
+        "splitAbove": { "type": "integer", "minimum": 1 },
+        "fail": { "$ref": "#/$defs/fail" },
+        "back": { "$ref": "#/$defs/stageBack" }
+      }
+    },
+    "land": {
+      "type": "object",
+      "required": ["id", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "kind": { "const": "land" }
+      }
+    }
+  }
+}

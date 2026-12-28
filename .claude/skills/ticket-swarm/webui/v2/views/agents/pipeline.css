@@ -1,0 +1,156 @@
+.statusbar > #status-pipeline,
+.statusbar > #status-origin {
+  color: var(--amber);
+}
+
+.pipe-changes {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-small);
+}
+
+.pipe-changes:empty {
+  display: none;
+}
+
+.pipe-changes li {
+  min-height: 2rem;
+  padding: var(--space-1) var(--space-4);
+  border-top: 1px solid var(--line-soft);
+}
+
+.pipe-changes li > span {
+  color: var(--muted);
+}
+
+.pipe-changes li[data-mark='added'] > span {
+  color: var(--green);
+}
+
+.pipe-changes button {
+  height: 1.5rem;
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  font-size: var(--text-small);
+}
+
+.ag-low > .pipe-bar {
+  position: relative;
+  display: grid;
+  flex: 0 1 44rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  font-size: var(--text-small);
+}
+
+.ag-low > .pipe-bar[hidden],
+.ag-page:has(.ae) .pipe-bar:not([data-bad]) {
+  display: none;
+}
+
+.pipe-all-errors:empty {
+  display: none;
+}
+
+.pipe-file {
+  color: var(--faint);
+}
+
+.pipe-tools .pipe-status {
+  flex: 1;
+  margin: 0;
+}
+
+.pipe-settings button {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pipe-settings button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.pipe-errors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--red);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.pipe-settings {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.pipe-settings header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pipe-settings h2,
+.pipe-settings p {
+  margin: 0;
+}
+
+.pipe-settings h2 {
+  font-size: var(--text-title);
+}
+
+.pipe-settings fieldset,
+.pipe-agents {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.pipe-settings fieldset {
+  padding: var(--space-2) var(--space-2) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-node);
+}
+
+.pipe-field :is(input, select, textarea) {
+  min-width: 0;
+}
+
+.pipe-settings [data-invalid] > :is(input, select, textarea),
+.pipe-settings fieldset[data-invalid],
+.pipe-agents[data-invalid] {
+  border-color: var(--red);
+}
+
+.pipe-agents[data-invalid] {
+  outline: 1px solid var(--red);
+}
+
+.pipe-settings :is(.pipe-buttons, .pipe-removed)[data-invalid] {
+  outline: 1px solid var(--red);
+  outline-offset: 4px;
+  border-radius: var(--radius-mark);
+  color: var(--red);
+}
+
+.pipe-settings [data-invalid] > span {
+  color: var(--red);
+}
+
+.ask .pipe-diff {
+  white-space: pre;
+}
+
+.pipe-settings fieldset[data-mark='added'] {
+  border-style: dashed;
+  border-color: var(--blue);
+}

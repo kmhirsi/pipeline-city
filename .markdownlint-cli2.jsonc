@@ -7,6 +7,9 @@
     "docs/pipeline-city-*/**",
     ".claude/worktrees/**",
     ".claude/swarm/**",
+    // Copies from the @kmhirsi/delamain package.
+    ".claude/skills/**",
+    ".claude/agents/**",
     "docs/agents/swarm-log.md",
     "e2e/shots/**",
   ],
