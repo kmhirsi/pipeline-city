@@ -64,12 +64,12 @@ describe('the next goal', () => {
       id: 'pc2',
       name: 'Second PC',
       kind: 'pc',
-      price: 65_000,
+      price: 50_000,
       affordable: false,
     };
     const goalWith = (purchases: Snapshot['purchases'], money: number) =>
       levelBar(snap({ level, purchases, money })).goal;
-    expect(goalWith([offer], 12_300)).toStrictEqual({ need: 'Save for a second PC', gain: '$12,300 of $65,000' });
+    expect(goalWith([offer], 12_300)).toStrictEqual({ need: 'Save for a second PC', gain: '$12,300 of $50,000' });
     expect(goalWith([{ ...offer, affordable: true }], 70_000)?.need).toBe('You can buy a second PC');
     expect(goalWith([], 70_000)?.need).toMatch(/clients to Level 11$/u);
     expect(goalWith([{ ...offer, locked: { level: 10, name: 'Tech Quarter' } }], 9)?.need).toMatch(/Level 11$/u);

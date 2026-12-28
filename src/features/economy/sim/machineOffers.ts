@@ -23,7 +23,7 @@ export interface MachineOffer {
 export const SECOND_PC: MachineOffer = {
   id: 'pc2',
   name: 'Second PC',
-  price: 65_000,
+  price: 50_000,
   board: 1,
   kit: ['cpu2', 'psu1', 'ram2', 'cooler1', 'fan120'],
   description:
