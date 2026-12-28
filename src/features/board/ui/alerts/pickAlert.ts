@@ -2,7 +2,7 @@
 // opens the card of that thing (the loose cable, the part, the empty socket), whose first button is the fix. One about no thing opens the place that has the fix.
 import { networkLens, selected } from '@/app/hover';
 import { snapshot } from '@/app/store';
-import { openMachine, openShopAt, osOpen } from '@/core/ui/state';
+import { openMachine, openShopAt, osOpen, roomPowerOpen } from '@/core/ui/state';
 import { openLaptop } from '@/features/business/ui/laptopState';
 import { SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import type { Snapshot } from '@/worker/game/game';
@@ -45,6 +45,9 @@ const PLACES: Record<string, (s: Snapshot) => void> = {
     } else {
       networkLens.value = true;
     }
+  },
+  breaker: () => {
+    roomPowerOpen.value = true;
   },
   'power-cut': () => {
     openMachine('power');

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { must } from '@/core/sim/must';
+import { snap } from '@/core/ui/testdata';
+import { stopAlert } from '../../sim/alerts/run';
 import type { Alert } from '../../sim/alerts/types';
 import * as lead from './leadModel';
 
@@ -42,6 +45,16 @@ describe('the first line of the Machine window', () => {
       act: { do: 'look' },
     });
     expect(leadOf({ ...calm, powered: false, alerts: [alert('warn')] }).act?.do).toBe('boot');
+  });
+
+  it('a breaker that is off is the cause, and its button opens Room power', () => {
+    const s = snap({ noPowerReason: 'the breaker of the room circuit is off: take load away, then switch it on' }),
+      stop = must(stopAlert(s), 'the alert');
+    expect(leadOf({ ...calm, powered: false, alerts: [stop] })).toMatchObject({
+      tone: 'bad',
+      head: 'The breaker of the room circuit is off.',
+      act: { do: 'look', alert: stop, label: 'Open Room power' },
+    });
   });
 
   it('what slows it leads to the shop, or says when the better part comes', () => {

@@ -72,12 +72,18 @@ function slowed({ slow, kindOf, next }: LeadIn): Lead | null {
   };
 }
 
-const ofAlert = (alert: Alert): Lead => ({
-  tone: alert.level,
-  head: `${alert.title}.`,
-  text: alert.fix === '' ? alert.text : alert.fix,
-  act: alert.at === null && alert.part === null ? null : { do: 'look', alert, label: 'Show me' },
-});
+/** The alerts about no thing of the world whose press opens a window with the fix (`pickAlert.ts`): what the button says. */
+const WINDOWS: Record<string, string> = { breaker: 'Open Room power', 'power-cut': 'See the bill' };
+
+function ofAlert(alert: Alert): Lead {
+  const label = WINDOWS[alert.id] ?? (alert.at === null && alert.part === null ? null : 'Show me');
+  return {
+    tone: alert.level,
+    head: `${alert.title}.`,
+    text: alert.fix === '' ? alert.text : alert.fix,
+    act: label === null ? null : { do: 'look', alert, label },
+  };
+}
 
 /** What the first line speaks of: a machine that cannot run, one that is off, one that is hot, another warning, then what slows it down. */
 export function leadOf(now: LeadIn): Lead {
