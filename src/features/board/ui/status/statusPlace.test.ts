@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { overlaps } from '@/core/ui/place';
-import { belowMessages, hangPlace, listPlace, otherPlace, pillPlace, tagPlace, warningsPlace } from './statusPlace';
+import {
+  belowMessages,
+  hangPlace,
+  listPlace,
+  otherPlace,
+  pillPlace,
+  tagPlace,
+  underCard,
+  warningsPlace,
+} from './statusPlace';
 
 // The room view of the approved design: 1600 x 900, the case at the right of the desk and the heap at its foot.
 const pc = { x: 1075, y: 312, w: 372, h: 328 };
@@ -52,6 +61,14 @@ describe('where the Status overlay stands', () => {
     expect(warningsPlace(pc, few, clear)).toStrictEqual({ x: 1103, y: 108 });
     expect(warningsPlace(pc, many, clear)).toStrictEqual({ x: 1103, y: 324 });
     expect(overlaps({ x: 1103, y: 108, ...few }, tag)).toBe(false);
+  });
+
+  it("goes down below the guide's card, where there is room", () => {
+    const card = { x: 0, y: 90, w: 375, h: 205 },
+      size = { w: 314, h: 48 };
+    expect(underCard({ x: 257, y: 127 }, size, { ...room, card })).toStrictEqual({ x: 257, y: 307 });
+    expect(underCard({ x: 400, y: 127 }, size, { ...room, card })).toStrictEqual({ x: 400, y: 127 });
+    expect(underCard({ x: 257, y: 127 }, { w: 314, h: 600 }, { ...room, card })).toStrictEqual({ x: 257, y: 127 });
   });
 
   it('puts the pill right of the heap, and left of it at the edge', () => {

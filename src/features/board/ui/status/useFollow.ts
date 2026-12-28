@@ -3,7 +3,7 @@
 import { effect } from '@preact/signals';
 import type { RefObject } from 'preact';
 import { useEffect } from 'preact/hooks';
-import { viewInset } from '@/app/hover';
+import { cornerCard, viewInset } from '@/app/hover';
 import { cameraRev, highlight } from '@/app/interaction';
 import { snapshot } from '@/app/store';
 import * as place from '@/core/ui/place';
@@ -73,8 +73,8 @@ function write(el: HTMLElement, at: string, box: place.Rect | null): void {
 /** Runs `update` when the view, the free area or the tutorial's target changed, and at each snapshot while the box has no place. Returns the stop. */
 const onMove = (update: () => void, lost: () => boolean): (() => void) =>
   effect(() => {
-    // Read the three signals so that the effect runs again when one of them changes.
-    const watched = [cameraRev.value, viewInset.value, highlight.value];
+    // Read the signals so that the effect runs again when one of them changes.
+    const watched = [cameraRev.value, viewInset.value, highlight.value, cornerCard.value];
     if (watched.length > 0) {
       update();
     }
@@ -95,7 +95,9 @@ function follow(el: HTMLElement, where: Place): () => void {
   const update = (): void => {
     const room = roomNow(rem),
       to = where(size, room),
-      p = to && messages ? places.belowMessages(to, size, { ...messages, gap: room.gap / 2 }) : to,
+      card = cornerCard.peek(),
+      clear = to && card ? places.underCard(to, size, { ...room, card }) : to,
+      p = clear && messages ? places.belowMessages(clear, size, { ...messages, gap: room.gap / 2 }) : clear,
       at =
         p !== null && !coversTarget({ ...p, ...size }) ? `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)` : '';
     if (at === last) {

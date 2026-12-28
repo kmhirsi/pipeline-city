@@ -124,6 +124,12 @@ export function listPlace(
   return inside({ x: heap.x + heap.w / 2 - size.w / 2, y: heap.y - gap - size.h }, size, room);
 }
 
+/** A box that would stand under the guide's card goes down below it, where the free area has the room. */
+export function underCard(at: Point, size: Size, { free, gap, card }: Room & { card: place.Rect }): Point {
+  const y = card.y + card.h + gap;
+  return place.overlaps({ ...at, ...size }, card) && y + size.h <= free.y + free.h ? { x: at.x, y } : at;
+}
+
 /** A box that would stand under the messages at the top of the screen goes down until it is clear of them. */
 export function belowMessages(at: Point, size: Size, messages: place.Rect & { gap: number }): Point {
   return place.overlaps({ ...at, ...size }, messages) ? { x: at.x, y: messages.y + messages.h + messages.gap } : at;
