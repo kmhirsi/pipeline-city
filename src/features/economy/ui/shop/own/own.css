@@ -1,4 +1,5 @@
 /* What the player has of a part, how many he buys, and the press that fits or sells them: the shop, Parts and a part's card (docs/UI.md). */
+/* stylelint-disable no-descending-specificity -- each block of rules stands on its own part of the shop or the shelf */
 .buybox {
   display: flex;
   flex-direction: column;
@@ -181,4 +182,103 @@
   border-color: var(--k-line-3);
   background: var(--k-cell-2);
   color: var(--k-ink);
+}
+
+/* Parts and what is fitted, in the head of the shelf. */
+.inv .own-tabs {
+  flex: none;
+}
+
+.inv .own-tabs > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.8rem;
+  font: 600 0.86rem/1 var(--f-sans);
+}
+
+.own-tabs em {
+  font: 500 0.8rem/1 var(--f-mono);
+  color: var(--k-ink-3);
+}
+
+/* What is fitted, or a whole machine, is not dragged from here. */
+.inv .tile.still,
+.inv .tile.still:hover {
+  transform: none;
+  cursor: default;
+}
+
+.tile .tacts button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.own-others {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+/* The places that take the part, on the card of the part that was pressed. */
+.inv-info.picked {
+  pointer-events: auto;
+}
+
+.own-places {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.own-places button {
+  justify-content: flex-start;
+  gap: 0.4rem;
+  min-height: 1.75rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--k-line-2);
+  border-radius: 0;
+  background: var(--k-cell);
+  font: 500 0.76rem/1 var(--f-sans);
+  color: var(--k-ink-2);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.own-places p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: 400 0.76rem/1.2 var(--f-sans);
+}
+
+.own-places button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.own-places button:hover {
+  border-color: var(--k-cyan-line);
+  color: var(--k-ink);
+}
+
+/* (the news takes the place of the line that tells how the shelf works) */
+.own-news ~ .inv-drag {
+  display: none;
+}
+
+/* Over the shelf there is less height than beside it: the numbers stand in two columns. */
+@media (width <= 84em) {
+  .inv-info {
+    width: 26rem;
+  }
+
+  .inv-info .compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 1rem;
+  }
+
+  .own-places {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }

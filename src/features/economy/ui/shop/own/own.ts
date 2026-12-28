@@ -1,6 +1,6 @@
 // What the player has of one part, and what one press does with it. Pure. The shop, Parts and a part's card ask here, so all of them count and fit the same way.
 import { getSpec } from '@/features/board/sim/specs';
-import type { InventorySnap, Snapshot } from '@/worker/game/game';
+import type { DeviceSnap, InventorySnap, Snapshot } from '@/worker/game/game';
 import type { FitPart } from '@/worker/protocol';
 import { boardId, caseId } from '../pickerKinds';
 import { shortName } from '../pickerText';
@@ -102,3 +102,10 @@ export function ownOf(s: Snapshot, specId: string): Own {
 /** "1 fitted · 4 in Parts"; empty when the player has none. */
 export const ownWords = (fitted: number, spare: number): string =>
   [fitted > 0 ? `${fitted} fitted` : '', spare > 0 ? `${spare} in Parts` : ''].filter((x) => x !== '').join(' · ');
+
+/** A part in the machine in view. (Equal ones make a stack, as those of Parts do: none of them is "installable".) */
+export type Fitted = Omit<DeviceSnap, 'kind'> & { kind: Exclude<DeviceSnap['kind'], 'display'>; installable: false };
+
+/** The parts of the machine in view, without the monitor on the desk. */
+export const fittedParts = (s: Snapshot): Fitted[] =>
+  s.devices.flatMap((d) => (d.kind === 'display' ? [] : { ...d, kind: d.kind, installable: false as const }));

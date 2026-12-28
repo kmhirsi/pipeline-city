@@ -4,17 +4,20 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { InventorySnap, Snapshot } from '@/worker/game/game';
 import { selected } from '@/app/hover';
 import { dragging, highlight, landing, overInventory } from '@/app/interaction';
-import { nameInView, several } from '@/app/machinesView';
 import * as uiLogic from '@/core/ui/logic';
-import { Icon } from '@/core/ui/kit/Icons';
 import { StatCard } from './StatCard';
-import { kindIcon, kindLabel } from './shopdata';
-import { fitTarget, inventoryKind, inventoryOpen, toggleInventory } from '@/core/ui/state';
+import { fitTarget, inventoryKind, inventoryOpen } from '@/core/ui/state';
 import { LaptopButton } from '@/features/business/ui/LaptopButton';
 import { AlmanacButton, InventoryButton, LogButton, MachineButton, ShopButton } from './DockButtons';
 import { Tile } from './InventoryTile';
-import { PartsNews } from './own/CameOut';
-import { fitPlan } from './own/own';
+import { FittedGroups } from './own/Fitted';
+import { PlaceButtons } from './own/PlaceButtons';
+import { ShelfGroup } from './own/ShelfGroup';
+import { shelfTab } from './own/shelfTab';
+import { waiting } from './own/waiting';
+import { WholeMachines } from './own/WholeMachines';
+import { ShelfHead } from './ShelfHead';
+import { fitPlan, fittedParts } from './own/own';
 
 /** The dock (bottom centre): the places of the game. The Parts button sits where the shelf opens, so the button and its shelf are never far apart. */
 export function InventoryBar({ s }: { s: Snapshot }): JSX.Element {
@@ -68,10 +71,13 @@ function infoPart(s: Snapshot, hover: string | null): InventorySnap | undefined 
 }
 
 function InfoCard({ s, info }: { s: Snapshot; info: InventorySnap }): JSX.Element {
-  const text = info.installable ? 'Fits: drag it onto a socket' : (info.reason ?? 'Nothing to fit it to right now');
+  const picked = selected.value === `inv:${info.id}`;
+  const text = info.installable ? 'It fits' : (info.reason ?? 'Nothing to fit it to right now');
   return (
-    <aside class="card inv-info" aria-label={`${info.name} stats`}>
-      <StatCard s={s} specId={info.spec} fit={{ ok: info.installable, text }} />
+    <aside class={`card inv-info ${picked ? 'picked' : ''}`} aria-label={`${info.name} stats`}>
+      <StatCard s={s} specId={info.spec} fit={{ ok: info.installable, text }}>
+        {picked && <PlaceButtons s={s} item={info} />}
+      </StatCard>
     </aside>
   );
 }
@@ -85,94 +91,6 @@ function shelfView(s: Snapshot): { fitLabel: string | null; shown: InventorySnap
   }
   const kind = inventoryKind.value;
   return { fitLabel: null, shown: kind === null ? s.inventory : s.inventory.filter((it) => it.kind === kind) };
-}
-
-function FitChip({ label }: { label: string }): JSX.Element {
-  return (
-    <span class="inv-fit">
-      <span class="chip ok" title={`Only the parts that fit ${label}`}>
-        <Icon name="check" size={11} /> Fits {label}
-      </span>
-      <button
-        type="button"
-        class="link"
-        data-cue="ui_click"
-        onClick={() => {
-          fitTarget.value = null;
-        }}
-      >
-        Show all
-      </button>
-    </span>
-  );
-}
-
-function KindChips({ s }: { s: Snapshot }): JSX.Element | null {
-  const kind = inventoryKind.value;
-  const kinds = uiLogic.inventoryGroups(s.inventory).map((g) => g.k);
-  if (kinds.length <= 1) {
-    return null;
-  }
-  return (
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset brings its own box styles
-    <span class="inv-chips" role="group" aria-label="Filter by kind">
-      <button
-        type="button"
-        class={kind === null ? 'on' : ''}
-        data-cue="ui_tab_switch"
-        aria-pressed={kind === null}
-        onClick={() => {
-          inventoryKind.value = null;
-        }}
-      >
-        All
-      </button>
-      {kinds.map((k) => (
-        <button
-          type="button"
-          key={k}
-          class={`ic ${kind === k ? 'on' : ''}`}
-          data-cue="ui_tab_switch"
-          aria-pressed={kind === k}
-          aria-label={kindLabel(k)}
-          title={kindLabel(k)}
-          onClick={() => {
-            inventoryKind.value = kind === k ? null : k;
-          }}
-        >
-          <Icon name={kindIcon(k)} size={12} /> <span>{kindLabel(k)}</span>
-        </button>
-      ))}
-    </span>
-  );
-}
-
-function InventoryHead({ s, fitLabel }: { s: Snapshot; fitLabel: string | null }): JSX.Element {
-  return (
-    <header class="inv-head k-head">
-      <span class="k-head-ico" aria-hidden="true">
-        <Icon name="box" size={20} />
-      </span>
-      <h2 class="k-title inv-title">
-        Parts <b>{s.inventory.length}</b>
-      </h2>
-      {fitLabel === null ? <KindChips s={s} /> : <FitChip label={fitLabel} />}
-      <PartsNews s={s} />
-      <span class="inv-drag">
-        {several.value ? `Drag a part onto ${nameInView.value}` : 'Drag a part onto the board'}
-      </span>
-      <button
-        type="button"
-        class="k-close close"
-        data-cue="ui_panel_close"
-        aria-label="Close inventory"
-        title="Close (1)"
-        onClick={toggleInventory}
-      >
-        <Icon name="close" size={14} />
-      </button>
-    </header>
-  );
 }
 
 function EmptyShelf(): JSX.Element {
@@ -219,15 +137,16 @@ function Groups({
   shown: InventorySnap[];
   onHover: (id: string | null) => void;
 }): JSX.Element {
+  if (s.inventory.length === 0 && waiting.value.length === 0) {
+    return <EmptyShelf />;
+  }
   return (
     <div class="inv-groups">
+      <WholeMachines />
       {uiLogic.inventoryGroups(shown).map((g) => (
-        <div class="inv-group" key={g.k}>
-          <div class="inv-gname" title={kindLabel(g.k)}>
-            <Icon name={kindIcon(g.k)} size={12} /> {kindLabel(g.k)}
-          </div>
-          <div class="inv-tiles">{uiLogic.stackItems(g.items).map((st) => stackTile(s, st, onHover))}</div>
-        </div>
+        <ShelfGroup key={g.k} kind={g.k}>
+          {uiLogic.stackItems(g.items).map((st) => stackTile(s, st, onHover))}
+        </ShelfGroup>
       ))}
     </div>
   );
@@ -252,6 +171,8 @@ export function InventoryPanel({ s }: { s: Snapshot }): JSX.Element | null {
   }
   const away = (dragging.value?.kind === 'part' || landing.value) && !lifted;
   const { fitLabel, shown } = shelfView(s);
+  // (a part from the board is dropped in Parts)
+  const tab = lifted ? 'spare' : shelfTab.value;
   const info = infoPart(s, hover);
   return (
     <section
@@ -260,8 +181,12 @@ export function InventoryPanel({ s }: { s: Snapshot }): JSX.Element | null {
       aria-label="Inventory"
     >
       {info && !away && <InfoCard s={s} info={info} />}
-      <InventoryHead s={s} fitLabel={fitLabel} />
-      {s.inventory.length === 0 ? <EmptyShelf /> : <Groups s={s} shown={shown} onHover={onHover} />}
+      <ShelfHead s={s} tab={tab} parts={{ spare: s.inventory, fitted: fittedParts(s) }} fitLabel={fitLabel} />
+      {tab === 'fitted' ? (
+        <FittedGroups s={s} kind={inventoryKind.value} />
+      ) : (
+        <Groups s={s} shown={shown} onHover={onHover} />
+      )}
     </section>
   );
 }

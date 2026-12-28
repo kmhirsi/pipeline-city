@@ -87,7 +87,7 @@ describe('toasts', () => {
 const PANELS: [string, string][] = [
   ['Build flyout', 'src/features/board/ui/BuildMode.tsx'],
   ['machine list', 'src/features/board/ui/BuildMachine.tsx'],
-  ['inventory', 'src/features/economy/ui/shop/Inventory.tsx'],
+  ['inventory', 'src/features/economy/ui/shop/ShelfHead.tsx'],
   ['Shop', 'src/features/economy/ui/shop/Shop.tsx'],
   ['Almanac', 'src/features/jobs/ui/AlmanacPanel.tsx'],
   ['Jobs', 'src/features/jobs/ui/window/JobsWindow.tsx'],
