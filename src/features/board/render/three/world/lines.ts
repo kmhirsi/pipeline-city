@@ -1,4 +1,4 @@
-// The second PC's lines (`benchline.ts`) stand in the room while two PCs do, at the layout of the PC on the desk.
+// The second PC's lines (`benchline.ts`) stand in the room while two PCs or more do, at the layout of the PC on the desk.
 import { disposeTree } from '@/core/render/three/geometry';
 import type { RoomEnv } from '@/features/room/render/three/roomenv';
 import { benchLine } from '../benchline';
@@ -29,7 +29,7 @@ function stillFor(had: Lines | null, room: Held['room'], key: string | null): Li
 /** The lines follow the two PCs: they come with the second one, and the switch box shows which has the monitor. While that PC links its programs they are there, unseen, to link theirs. */
 export function linesFollow(held: Held): void {
   const { room } = held,
-    stand = held.other !== null || !deskFocused(held),
+    stand = held.others.length > 0 || !deskFocused(held),
     two = stand || ['links', 'built'].includes(held.coming?.state ?? ''),
     router = routerTier(held.snap?.net?.router?.id);
   const key = two ? `${held.roomKey}|${router}` : null;

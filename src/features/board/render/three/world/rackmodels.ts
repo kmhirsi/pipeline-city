@@ -7,15 +7,15 @@ import type { ServerFit } from '../rack/serverfit';
 export { RackHands } from './rackhands';
 export { RackLife } from './racklife';
 // (the leads' ways in the room, `rackleads.ts`: they need the plugs' models)
-export { roomWays } from '../rack/gear/roomways';
+export { bayWays, roomWays } from '../rack/gear/roomways';
 export { switchState } from '../rack/gear/state';
 export { UPLINK, WIRED, portsOf } from '../rack/gearstate';
 export { ROLL_S, farther, rollAt } from '../rack/roll';
 export { offState, runningState } from '../rack/state';
 
-export const makeRack = (id: keyof typeof RACKS, gear: readonly Gear[], fit: ServerFit): Rack =>
+export const makeRack = (kind: keyof typeof RACKS, gear: readonly Gear[], fit: ServerFit): Rack =>
   new Rack(
-    RACKS[id],
+    RACKS[kind],
     gear,
-    Array.from({ length: RACKS[id].units / 2 }, () => fit),
+    Array.from({ length: RACKS[kind].units / 2 }, () => fit),
   );

@@ -136,6 +136,7 @@ try {
   await p.click('.pl-menu.settings [role=tab][id=st-tab-display]');
   await p.click('.pl-menu.settings [role=radiogroup][aria-label=Auto-adjust] >> text=Off');
   await p.click('.pl-menu.settings .pl-back');
+  await p.click('role=menuitem[name=/Resume/]'); // (Settings goes back to the pause menu)
   const g = await p.evaluate(savedGraphics, 'pipeline-city.graphics');
   const t = await p.evaluate(savedGraphics, 'pipeline-city.graphics.tier');
   const autoOff = typeof g === 'object' && g !== null && 'auto' in g && g.auto === false;

@@ -12,14 +12,14 @@ import { PICTURE, RACK_LAMP, RACK_PLACE } from './plan';
 export const RACK_LAMP_LIGHT = { value: new Color(0, 0, 0) };
 /** The wall lamp's, the same way, and where it hangs (world). The light it leaves behind the rack does not go far in between the servers (`IN`). */
 export const WALL_LAMP_LIGHT = { value: new Color(0, 0, 0) };
-const WALL_LAMP = { x: PICTURE.x + PICTURE.w / 2, y: 400 - PICTURE.y, z: FRONT_Z - 1600 };
+export const WALL_LAMP = { x: PICTURE.x + PICTURE.w / 2, y: 400 - PICTURE.y, z: FRONT_Z - 1600 };
 /** How far in from a rack's rear the wall lamp's light goes. */
 export const IN = 4500;
 /** Where the wall lamp's light is on a thing: `dot(it, vec4(world, 1))` is 0 where it ends and 1 where it is whole. This one is for what hangs on the back wall; a rack sets its own (`setShade`). */
 export interface LampIn {
   value: threeTypes.Vector4;
 }
-const ON_WALL: LampIn = { value: new Vector4(0, 0, 1 / IN, 1 - RACK_PLACE.z / IN) };
+export const ON_WALL: LampIn = { value: new Vector4(0, 0, 1 / IN, 1 - RACK_PLACE.z / IN) };
 /** Nowhere: its shade sends the light down, so what hangs over it (the cable ladder) has none. */
 export const OVER_LAMP: LampIn = { value: new Vector4(0, 0, 0, -1) };
 
@@ -59,12 +59,15 @@ const SPOT = `#include <lights_fragment_begin>
     }
   }`;
 
-/** The solid things under `root` take the lamp's light (or another `patch`): each material as a copy of its own, for the room and the PC share some of them. */
+/**
+ * The solid things under `root` take the lamp's light (or another `patch`): each material as a copy of its own, for the room and the PC share some of them.
+ * `lit`: the copies made so far, where several roots share them.
+ */
 export function lampLitUnder(
   root: threeTypes.Object3D,
   patch: (m: threeTypes.MeshStandardMaterial) => threeTypes.MeshStandardMaterial = lampLit,
+  lit = new Map<threeTypes.Material, threeTypes.MeshStandardMaterial>(),
 ): void {
-  const lit = new Map<threeTypes.Material, threeTypes.MeshStandardMaterial>();
   root.traverse((o) => {
     if (!isMesh(o) || !(o.material instanceof MeshStandardMaterial) || glows(o)) {
       return;

@@ -1,6 +1,6 @@
 // Warnings on the rungs of a ladder: what the rest of the machine lacks for each tier on offer.
 
-import { ONE_DRIVE_OS } from '@/features/board/sim/alerts/run';
+import { ONE_DRIVE_OS } from '@/features/board/sim/alerts/facts';
 import { getSpec } from '@/features/board/sim/specs';
 import { getOsSpec } from '@/features/os/sim';
 import type { Snapshot } from '@/worker/game/game';

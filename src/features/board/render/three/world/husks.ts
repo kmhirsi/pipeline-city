@@ -1,0 +1,96 @@
+// The PCs that need no machine (docs/render/farpc.md "Memory"): a maxed machine holds some 0.4 GB of the page. One that draws as its far model for a while is freed, and a
+// `Husk` stands in its place. It is built again, by its last snapshot, when the eye comes near, the pointer is on it, its parts change or the focus goes to it.
+import { hover } from '@/app/hover';
+import { pcOf } from '@/app/pcId';
+import { Husk, isHusk } from '../far/husk';
+import { farNow, takeSeat, willBeFar } from './far';
+import type { Held } from './held';
+import { freeMachine, startPc } from './pcbuild';
+import { isFull } from './pcs';
+import type * as pcsTypes from './pcs';
+import type { Core } from './world';
+
+type StillPc = pcsTypes.StillPc;
+
+/** This many machines stay beside the one in focus: a change between two PCs is at once. */
+const KEPT = 1;
+/** With this many beside it, the next PC of a game waits until one of them is freed. */
+const MOST = 3;
+/** The machine is built from this near on (`farNow`), and freed under the other one. */
+const WAKE = 0.75,
+  FREE = 0.6;
+/** It stands this long before it is freed (ms). */
+const REST_MS = 4000;
+
+const hovered = (id: number): boolean => pcOf(hover.peek()?.id ?? null) === id;
+
+/** How much a PC with no machine wants one: 0, or more the nearer the eye is. */
+function wants(c: Core, pc: StillPc): number {
+  const at = farNow(c, pc);
+  if (!at) {
+    return 1;
+  }
+  return !at.fits || hovered(pc.id) || at.near > WAKE ? 1 + at.near : 0;
+}
+
+/** Builds one machine again. */
+function wakeOne(c: Core): void {
+  const { held } = c;
+  if (held.coming || !held.warmed) {
+    return;
+  }
+  const [first] = held.others
+    .filter((pc) => isHusk(pc.m))
+    .map((pc) => ({ pc, k: wants(c, pc) }))
+    .filter(({ k }) => k > 0)
+    .toSorted((a, b) => b.k - a.k);
+  if (first) {
+    startPc(c, first.pc.id, first.pc.s);
+  }
+}
+
+/** The machines beside the one in focus. */
+const fulls = ({ others }: Held): pcsTypes.FullPc[] => others.filter((pc) => isFull(pc));
+
+/** Frees one machine that draws nothing. */
+function freeOne(c: Core): void {
+  const { held } = c,
+    all = fulls(held);
+  if (all.length <= KEPT) {
+    return;
+  }
+  const last = Math.max(...all.map((pc) => pc.leftAt ?? 0)),
+    now = performance.now(),
+    pc = all.find((x) => {
+      const at = farNow(c, x),
+        stays = (x.leftAt ?? 0) === last && last > 0;
+      return (
+        !stays &&
+        at?.whole === true &&
+        at.fits &&
+        at.near < FREE &&
+        held.lamps !== x.m &&
+        !hovered(x.id) &&
+        now - (x.leftAt ?? 0) > REST_MS
+      );
+    });
+  if (pc) {
+    const { m, chips } = pc,
+      husk = new Husk(m);
+    takeSeat(held, m, husk);
+    freeMachine(c, { m, chips });
+    Object.assign(pc, { m: husk, chips: null });
+  }
+}
+
+/** One frame of them, after the far PCs' own (`farStep`). */
+export function huskStep(c: Core): void {
+  freeOne(c);
+  wakeOne(c);
+}
+
+/** Has the page machines enough for now? Some of them are freed soon, as they draw from afar. */
+export const crowded = (c: Core): boolean => {
+  const all = fulls(c.held);
+  return all.length >= MOST && all.some((pc) => farNow(c, pc) !== null || willBeFar(c, pc));
+};

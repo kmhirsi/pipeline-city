@@ -65,7 +65,27 @@ function Inverter(): JSX.Element {
   );
 }
 
+const PORTS = Array.from({ length: 8 }, (_, k) => 14 + k * 11.8);
+
+/** The small switch: a flat box, eight jacks in a row, a light over each one in use, and the cable to the router. */
+function SmallSwitch(): JSX.Element {
+  return (
+    <>
+      <rect x={6} y={26} width={108} height={34} rx={4} class="plate edge" />
+      {PORTS.map((x, k) => (
+        <g key={x}>
+          <rect x={x} y={40} width={9} height={11} rx={1} class="ink2" />
+          <rect x={x + 2.5} y={38} width={4} height={3} class="ink2" />
+          {k < 5 && <circle cx={x + 4.5} cy={33} r={1.4} class="led-on" />}
+        </g>
+      ))}
+      <path d="M18.5 47V66q0 8 8 8H60" class="blade" />
+    </>
+  );
+}
+
 const ART: Record<string, () => JSX.Element> = {
+  switch8: SmallSwitch,
   circuit20: WallOutlet,
   aircon1: AirConditioner,
   aircon2: Inverter,

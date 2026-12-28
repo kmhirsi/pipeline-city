@@ -52,7 +52,7 @@ export class Lamps {
     private readonly root: threeTypes.Object3D,
     most: number,
   ) {
-    // (from the room it is a pixel or two: `farmarks.ts` takes the square)
+    // (from the room it is a pixel or two: `farlights.ts` takes the square)
     const disc = withLow(new CircleGeometry(0.5, SEG.part), () => new PlaneGeometry(0.9, 0.9));
     this.mesh = new InstancedMesh(disc, new MeshBasicMaterial({ color: 0xff_ff_ff }), most);
     this.mesh.count = 0;

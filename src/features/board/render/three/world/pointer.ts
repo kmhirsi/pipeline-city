@@ -8,9 +8,11 @@ import { caseOf, pcOf } from '@/app/pcId';
 import { snapshot } from '@/app/store';
 import { idOf, pick, pickSurface } from '@/core/render/three/pick';
 import { heapId } from '@/features/jobs/ui/nextKey';
-import { besideHit, besideId } from './beside';
+import { besideHit } from './beside';
+import type * as besideTypes from './beside';
 import { TARGET_Z0 } from './consts';
 import { ndc, roots } from './anchors';
+import { standsOf } from './rackstand';
 import { serverInView } from './serverview';
 import type { Scope } from './world';
 import type { At, Object3D } from './types';
@@ -31,14 +33,14 @@ export const surfaceAt = (s: Scope, e: At): Hold => {
     h = pickSurface(roots(s), s.stage.camera, { ...at, skip: (o) => idOf(o) === 'case.side' }),
     pc = besideHit(s.held, s.stage.camera, { ...at, before: h?.point ?? null });
   if (pc) {
-    return { p: pc, firm: true };
+    return { p: pc.p, firm: true };
   }
   if (!h || h.point.z < TARGET_Z0) {
     return { p: null, firm: false };
   }
   // (the machine and the server racks: the eye walks round them, and a zoom stops at their face)
   const { machine, racks } = s.held,
-    solid = new Set<Object3D | undefined>([machine?.root, racks.half?.root, racks.full?.root]);
+    solid = new Set<Object3D | undefined>([machine?.root, ...standsOf(racks).map(({ rack }) => rack.root)]);
   let o: Object3D | null = h.object;
   while (o && !solid.has(o)) {
     o = o.parent;
@@ -61,14 +63,14 @@ const cableAt = (s: Scope, e: At, top: string | null): string | null =>
     top,
   );
 
-/** Is the PC that is not in focus the nearest thing there? */
-const overOther = ({ held, stage, ...s }: Scope, at: { nx: number; ny: number }): boolean => {
+/** The PC that is not in focus, when it is the nearest thing there. */
+const overOther = ({ held, stage, ...s }: Scope, at: { nx: number; ny: number }): besideTypes.BesideHit | null => {
   // (its box first: most of the time the ray misses it)
   if (!besideHit(held, stage.camera, { ...at, before: null })) {
-    return false;
+    return null;
   }
   const h = pickSurface(roots({ held, stage, ...s }), stage.camera, at);
-  return besideHit(held, stage.camera, { ...at, before: h?.point ?? null }) !== null;
+  return besideHit(held, stage.camera, { ...at, before: h?.point ?? null });
 };
 
 /** Is `o` in the tree of `root`? */
@@ -105,8 +107,9 @@ export const idAt = (s: Scope, e: At, how: { raw?: boolean; grab?: boolean } = {
   if (!server && inView.peek() !== s.held.focus) {
     return null; // (the PC in view does not stand yet: what shows is not what a command goes to)
   }
-  if (overOther(s, { nx, ny })) {
-    return besideId(s.held);
+  const pcThere = overOther(s, { nx, ny });
+  if (pcThere) {
+    return pcThere.id;
   }
   const { hit, pc } = hitAt(s, { nx, ny });
   if (server && pc) {

@@ -3,6 +3,7 @@ import { effect } from '@preact/signals';
 import { worldHooks } from '@/app/firstSnapshot';
 import { snapshot, starting } from '@/app/store';
 import { refillMaps } from '@/core/render/three/lightmapmix';
+import { dropFar } from './far';
 import { dropGame, prepareGame } from './gameload';
 import { rebuild } from './rebuild';
 import { asideRev } from './serverview';
@@ -28,6 +29,7 @@ function restored(c: Core): void {
   held.linking = null;
   held.kit = null;
   held.priming = null;
+  dropFar(held);
   held.warmed = false;
   held.moves.wait = null;
   if (held.next) {

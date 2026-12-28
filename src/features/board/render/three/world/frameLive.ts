@@ -12,8 +12,11 @@ import { besideLod, placeStep } from './beside';
 import { roomStep } from './frameRoom';
 import { atMachine } from './machineview';
 import { rackMoves, rackStep } from './racks';
+import { shelvesFollow } from './shelves';
+import { smallStep } from './smallswitches';
 import { lensRoom, spotOf } from './pcs';
 import type { Graphics, Snapshot } from './types';
+import { wallPcsStep } from './wallpcs';
 import type { World } from './world';
 
 /** What a step of the frame reads: the snapshot, the step (s), the pixel ratio and the settings. */
@@ -28,7 +31,7 @@ export interface Step {
 const layersStep = (w: World, { s, dt, ratio, g }: Step): FrameStep => {
   const { stage, held, live, cam } = w,
     { camera, near, H } = stage;
-  besideLod(w, ratio * (TEXTURE_LEVELS[g.textures] ?? 1));
+  besideLod(w, { dpr: ratio * (TEXTURE_LEVELS[g.textures] ?? 1), dt });
   const scale = worldPace(speed.peek()),
     // (the zoom at the PC, or at a processor of the server in view)
     zoom = atMachine(cam.view, spotOf(held)) ? H / cam.view.height : (held.racks.life?.zoom ?? 0),
@@ -72,6 +75,9 @@ export const liveStep = (w: World, p: Step): ReturnType<typeof roomStep> => {
     hour = roomStep(w, p);
   rackMoves(w, Math.min(0.1, p.dt));
   rackStep(w, w.clock.air / 1000, step);
+  shelvesFollow(w);
+  smallStep(w, w.clock.air / 1000);
+  wallPcsStep(w.held);
   airconStep(w, w.clock.air / 1000);
   return hour;
 };

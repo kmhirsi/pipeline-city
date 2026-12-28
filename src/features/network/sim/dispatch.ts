@@ -23,29 +23,42 @@ export function viaOf(biz: Business, cls: string): Game | null {
 /** The facts of one tick that decide who takes a client. */
 export class Desk {
   private readonly caps = new Map<Game, levels.Caps>();
-  /** What the load balancer said for a client (by its id). It holds until a download starts. */
+  /** The machine that each waiting client (by its id) starts on, or null, and all of these machines. It holds until a download starts. */
   private readonly picks = new Map<Key['id'], number | null>();
+  private busy: Set<number | null> | null = null;
 
   constructor(private readonly biz: Business) {}
 
   /** The next client `k` starts on `g` now. */
   takes(g: Game, k: Key): boolean {
-    const type = clientTypeOf(k.cls);
-    if (this.biz.room.balancer.groups[type] === undefined) {
-      return this.biz.serverFor(k.cls) === g && this.can(g, k);
-    }
-    if (liveBalancer(this.biz) === null) {
-      return false;
-    }
-    const known = this.picks.get(k.id),
-      to = known === undefined ? this.pick(k) : known;
-    this.picks.set(k.id, to);
-    return to === g.id;
+    return this.goal(k) === g.id;
+  }
+
+  /** One of the clients that wait starts on `g` now. */
+  hasOne(g: Game): boolean {
+    this.busy ??= new Set(this.biz.first.offersQ.waiting().map((k) => this.goal(k)));
+    return this.busy.has(g.id);
   }
 
   /** A download started: the machines have other places free now. */
   forget(): void {
     this.picks.clear();
+    this.busy = null;
+  }
+
+  private goal(k: Key): number | null {
+    const known = this.picks.get(k.id),
+      to = known === undefined ? this.goalNow(k) : known;
+    this.picks.set(k.id, to);
+    return to;
+  }
+
+  private goalNow(k: Key): number | null {
+    if (this.biz.room.balancer.groups[clientTypeOf(k.cls)] === undefined) {
+      const g = this.biz.serverFor(k.cls);
+      return this.can(g, k) ? g.id : null;
+    }
+    return liveBalancer(this.biz) === null ? null : this.pick(k);
   }
 
   /** The load balancer asks the machines of the group in its order: one that cannot do the job, or has no place for it, refuses and the next one is asked. */

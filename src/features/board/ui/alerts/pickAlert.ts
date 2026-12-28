@@ -3,12 +3,13 @@
 import { networkLens, selected } from '@/app/hover';
 import { snapshot } from '@/app/store';
 import { openMachine, openShopAt, osOpen } from '@/core/ui/state';
-import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
-import { ladderFor, nextUpgrade } from '@/features/economy/ui/shop/pickerLadder';
+import { openLaptop } from '@/features/business/ui/laptopState';
+import { SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import type { Snapshot } from '@/worker/game/game';
 import { flyTo } from '../../render/board';
-import { ONE_DRIVE_OS } from '../../sim/alerts/run';
+import { atServer, ONE_DRIVE_OS } from '../../sim/alerts/facts';
 import type { Alert } from '../../sim/alerts/types';
+import { shopFor } from './shopWay';
 
 /** The id the card is about; null when the alert is about no thing of the world. */
 export function cardOf({ at, part, cable }: Alert): string | null {
@@ -17,20 +18,6 @@ export function cardOf({ at, part, cable }: Alert): string | null {
   }
   return at?.startsWith('seat.') === true ? at.replace(/^seat\./u, 'cable.') : (part ?? at);
 }
-
-/** The Shop at the next part of a kind; at the top tier there is nothing to buy, and the card of the part says so. */
-export const shopFor =
-  (kind: PickerKind, card: string): ((s: Snapshot) => void) =>
-  (s) => {
-    // (a part that a later level sells is no fix while the shop has one now)
-    const ladder = ladderFor(s, kind),
-      next = nextUpgrade(ladder.filter((r) => r.state !== 'level' && r.state !== 'locked')) ?? nextUpgrade(ladder);
-    if (next === undefined) {
-      selected.value = card;
-    } else {
-      openShopAt(next.specId);
-    }
-  };
 
 const restart = (): void => {
   selected.value = 'power';
@@ -47,6 +34,16 @@ const PLACES: Record<string, (s: Snapshot) => void> = {
   'memory-full': shopFor('ram', 'dimm0'),
   'link-down': () => {
     networkLens.value = true;
+  },
+  // (a server hangs on the switch of its rack, a PC on the small one that the shop has as soon as it is of use)
+  'no-jack': (s) => {
+    if (atServer(s)) {
+      openLaptop('servers');
+    } else if (s.purchases.some((p) => p.id === SMALL_SWITCH_OFFER.id)) {
+      openShopAt(SMALL_SWITCH_OFFER.id);
+    } else {
+      networkLens.value = true;
+    }
   },
   'power-cut': () => {
     openMachine('power');

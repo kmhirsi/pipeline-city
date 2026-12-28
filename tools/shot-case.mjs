@@ -183,6 +183,7 @@ async function setPreset(p) {
   await p.click('.pl-menu.settings [role=tab][id=st-tab-display]');
   await p.click('.pl-menu.settings [role=radiogroup][aria-label=Auto-adjust] >> text=Off');
   await p.click('.pl-menu.settings .pl-back');
+  await p.click('role=menuitem[name=/Resume/]'); // (Settings goes back to the pause menu)
   const graphics = await p.evaluate(savedGraphics, 'pipeline-city.graphics');
   const tier = await p.evaluate(savedGraphics, 'pipeline-city.graphics.tier');
   const autoOff = typeof graphics === 'object' && graphics !== null && 'auto' in graphics && graphics.auto === false;

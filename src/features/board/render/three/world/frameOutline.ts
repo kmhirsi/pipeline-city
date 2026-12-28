@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the outline goes round parts, machines, far PCs and what a drag can go in */
 // The frame's outline (board3d.ts): round the hovered, the selected and the tutorial's parts, and the sockets a drag can go in.
 import { hover, selected } from '@/app/hover';
 import { highlight } from '@/app/interaction';
@@ -5,16 +6,18 @@ import { pcOf } from '@/app/pcId';
 import { ownerOf } from '@/core/render/three/pick';
 import { outlinedNow } from '../partmotion';
 import { objOf, real } from './anchors';
-import type { Machine3D } from '../machine3d';
+import { caseRootsOf } from './far';
+import type { Standing } from '../far/husk';
+import { stillOf } from './pcs';
 import { namedMachine } from './serverview';
 import type { World } from './world';
 
-/** The machine of the PC `id`, when it is one to go to: the PC beside, and while a server is in view the PC in focus. */
-function caseOfPc({ held }: World, id: number | null): Machine3D | null {
+/** The machine of the PC `id`, when it is one to go to: a PC beside, and while a server is in view the PC in focus. */
+function caseOfPc({ held }: World, id: number | null): Standing | null {
   if (id === held.focus && !namedMachine(held)) {
     return held.machine;
   }
-  return id !== null && held.other?.id === id ? held.other.m : null;
+  return stillOf(held, id)?.m ?? null;
 }
 
 /** The outline: the hovered part, the selected one and the tutorial's targets; none while a part moves (`moving`), as on Build my PC's stage. */
@@ -29,7 +32,8 @@ export const outlineStep = (w: World, moving: boolean): void => {
   );
   const picked: NonNullable<ReturnType<typeof ownerOf>>[] = [];
   for (const id of ids) {
-    picked.push(...(caseOfPc(w, pcOf(id))?.caseRoots ?? []));
+    const pc = caseOfPc(w, pcOf(id));
+    picked.push(...(pc ? caseRootsOf(w.held, pc) : []));
     const o = objOf(w, real(w, id)),
       owner = o && ownerOf(o);
     if (owner) {

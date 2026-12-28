@@ -7,18 +7,21 @@ import { isNat, isObj } from '../saveGuards';
 import { checkRacks, restoreRacks, savedRacks } from './rackSave';
 import type * as rackSaveTypes from './rackSave';
 import type { Site } from './site';
+import { checkSmall, restoreSmall, savedSmall } from './smallSwitch';
+import type * as smallTypes from './smallSwitch';
 
 export { checkPlaces } from './placeSave';
 
 export interface SavedSite extends roomSaveTypes.SavedRoom {
   racks?: rackSaveTypes.SavedRacks;
+  small?: smallTypes.SavedSmall;
 }
 
 type Raw = Readonly<Record<string, unknown>>;
 
 export function savedSite(site: Site): { site?: SavedSite } {
   const racks = savedRacks(site.racks);
-  const out: SavedSite = { ...(racks ? { racks } : {}), ...savedRoom(site) };
+  const out: SavedSite = { ...(racks ? { racks } : {}), ...savedRoom(site), ...savedSmall(site) };
   return Object.keys(out).length > 0 ? { site: out } : {};
 }
 
@@ -27,6 +30,7 @@ export function restoreSite(site: Site, saved: SavedSite | undefined): void {
     restoreRacks(site.racks, saved.racks);
   }
   restoreRoom(site, saved ?? {});
+  restoreSmall(site, saved?.small);
 }
 
 /** How deep the chassis of this machine of the save is, mm; undefined when it is no server. (`machines` is checked before.) */
@@ -51,4 +55,5 @@ export function checkSite(s: Raw): void {
     checkRacks(site['racks'], (id) => depthIn(machines, id));
   }
   checkRoom(site);
+  checkSmall(site['small']);
 }

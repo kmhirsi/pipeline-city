@@ -17,7 +17,14 @@ export { keySnap, levelSnap, stageOf } from './snapshotJobs';
 /** The reference engine keeps no view. */
 const isTimed = (e: Engine | null): e is cpuEngines.PipelineEngine => e !== null && 'view' in e;
 
-export function snapshot(this: Game): Snapshot {
+/** The parts that cost the most and change slowly: the market on the laptop, and the network of the racks. */
+export type SlowParts = Pick<Snapshot, 'business' | 'rackNet'>;
+
+const slowParts = (g: Game): SlowParts => ({ business: g.businessSnap(), ...g.rackNetSnap() });
+
+/** `slow`: the slow parts of an earlier snapshot, to have them again. */
+export function snapshot(this: Game, slow: SlowParts = slowParts(this)): Snapshot {
+  const { business, ...rack } = slow;
   const raw = this.machine.engine;
   const eng = isTimed(raw) ? raw : null;
   // a multicore CPU: every hardware core's pipeline, and `pipe` is the selected one's (the same object, so it crosses the thread boundary once)
@@ -31,13 +38,13 @@ export function snapshot(this: Game): Snapshot {
   return {
     ...queuePart(this, raw),
     ...machinePart(this, { eng, cores, live, jobs }),
-    ...recordPart(this, rep),
+    ...recordPart(this, rep, business),
     ...boardPart(this, purchases),
     ...powerPart(this, { phase, live, chk }),
     ...shelfPart(this, jobs),
     ...statusPart(this, { phase, jobs }),
     ...this.siteSnap(),
-    ...this.rackNetSnap(),
+    ...rack,
     ...this.driveSetSnaps(),
   };
 }

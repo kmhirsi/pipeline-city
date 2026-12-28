@@ -1,16 +1,19 @@
 /* oxlint-disable import/max-dependencies -- the PCs that are not in view, with what builds and frees them */
-// The PC beside the one in focus follows the game (pcs.ts). The page has no parts of it: the sim is asked for its snapshot once (`readMachine`), and the
+// The PCs beside the one in focus follow the game (pcs.ts). The page has no parts of them: the sim is asked for its snapshot of each once (`readMachine`), and the
 // machine is built from that (`pcbuild.ts`).
 import { machinesView } from '@/app/machinesView';
 import * as simLink from '@/app/simLink';
 import type { FromSim } from '@/worker/protocol';
+import { isHusk } from '../far/husk';
 import { machineKey } from '../machine3d';
 import { atDetail } from './build';
+import { crowded } from './husks';
 import { linesFollow } from './lines';
 import { dropComing, freePc, startPc } from './pcbuild';
-import { atTiers } from './pcs';
+import { stillOf } from './pcs';
 import type * as pcsTypes from './pcs';
-import { DESK_PC } from './places';
+import { atTiers } from './tiers';
+import { movePcs } from './pcmove';
 import { asideRev, serverInView, shownPc } from './serverview';
 import type { Core } from './world';
 
@@ -26,16 +29,24 @@ const AGAIN_MS = 1500;
  * The PC beside as the sim has it now: a plug or a key that went in or out meanwhile. The layout is at its tiers for that. One whose parts changed (a
  * delivery fitted while the focus was here) is built again.
  */
-function freshen(c: Core, pc: StillPc, s: StillPc['s']): void {
+function freshen(c: Core, pc: StillPc | null, s: StillPc['s']): void {
   const { room } = c.held;
+  if (!pc) {
+    return;
+  }
+  if (isHusk(pc.m)) {
+    pc.s = s; // (its machine is built again when its parts are others: `husks.ts`)
+    return;
+  }
   if (machineKey(s) !== pc.key || !room) {
     c.held.coming = { id: pc.id, state: 'asked', pc: null, programs: [] };
     startPc(c, pc.id, s);
     return;
   }
   pc.s = s;
+  const { m } = pc;
   atTiers(pc.at, () => {
-    pc.m.syncCables(s, room.geo);
+    m.syncCables(s, room.geo);
   });
   c.held.cheaps.get(pc.m.root)?.sync();
   c.stage.demand.ask();
@@ -49,8 +60,8 @@ function ask(c: Core, id: number): void {
     worker.addEventListener('message', ({ data }: MessageEvent<FromSim>) => {
       if (data.type === 'machine' && c.held.coming?.id === data.machine) {
         startPc(c, data.machine, data.snapshot);
-      } else if (data.type === 'machine' && c.held.other?.id === data.machine) {
-        freshen(c, c.held.other, data.snapshot);
+      } else if (data.type === 'machine' && stillOf(c.held, data.machine)) {
+        freshen(c, stillOf(c.held, data.machine), data.snapshot);
       } else if (data.type === 'machine' && c.held.focus === data.machine && serverInView()) {
         c.held.aside = data.snapshot;
         asideRev.value++;
@@ -60,26 +71,25 @@ function ask(c: Core, id: number): void {
   simLink.send({ type: 'readMachine', machine: id });
 }
 
-/** The PC that stands beside the one in focus: the desk's, else the one that stands on the bench, else the first other one. Null: the game has one PC. */
-function besideId({ held }: Core): number | null {
-  const ids = machinesView
+/** The PCs that stand beside the one in focus: all that the game has in the room (one that waits in Parts does not stand). */
+const besideIds = ({ held }: Core): number[] =>
+  machinesView
     .peek()
-    .machines.filter((m) => m.kind === 'pc' && m.id !== held.focus)
+    .machines.filter((m) => m.kind === 'pc' && m.id !== held.focus && m.place !== null)
     .map((m) => m.id);
-  return [DESK_PC, held.other?.id].find((id) => id !== undefined && ids.includes(id)) ?? ids[0] ?? null;
-}
 
 /** Was it built at the detail that the page draws now? */
 const sameDetail = ({ at }: StillPc): boolean => at.key === atDetail(at).key;
 
-/** The PC that stands beside did something: the sim tells what it is like now. */
+/** A PC that stands beside did something: the sim tells what it is like now. */
 function askAgain(c: Core): void {
-  const { other } = c.held,
-    now = performance.now();
-  if (other?.stale === true && now - (other.askedAt ?? -Infinity) > AGAIN_MS) {
-    other.stale = false;
-    other.askedAt = now;
-    ask(c, other.id);
+  const now = performance.now();
+  for (const pc of c.held.others) {
+    if (pc.stale === true && now - (pc.askedAt ?? -Infinity) > AGAIN_MS) {
+      pc.stale = false;
+      pc.askedAt = now;
+      ask(c, pc.id);
+    }
   }
 }
 
@@ -101,25 +111,42 @@ export function pcAway(c: Core): boolean {
   return true;
 }
 
-/** The PC beside the one in focus follows the game: one that is not there yet is asked for, one that is gone goes; the lines of the second one with it. */
-export function followBeside(c: Core): void {
+/** One that is not there yet is asked for and built, one at a time. */
+function askNext(c: Core, ids: readonly number[]): void {
   const { held } = c,
-    id = held.inGame ? besideId(c) : null;
-  // (a change of detail builds every part again)
-  if (held.coming?.pc && !sameDetail(held.coming.pc)) {
+    { coming } = held;
+  if (coming && !ids.includes(coming.id)) {
     dropComing(c);
   }
-  if (held.other && (held.other.id !== id || !sameDetail(held.other))) {
-    freePc(c, held.other);
-    held.other = null;
+  if (!held.warmed || !simLink.link.worker || (held.coming && held.coming.state !== 'failed')) {
+    return;
   }
-  if (id === null || (held.other && held.coming?.id !== held.other.id)) {
-    dropComing(c);
-  } else if (held.warmed && simLink.link.worker && held.coming?.id !== id) {
+  // (one that could not be built waits until all the others stand)
+  const id = ids.find((x) => !stillOf(held, x) && held.coming?.id !== x);
+  if (id !== undefined && !crowded(c)) {
     dropComing(c);
     held.coming = { id, state: 'asked', pc: null, programs: [] };
     ask(c, id);
   }
+}
+
+/** The PCs beside the one in focus follow the game: one that is gone goes, one whose place changed goes there; the lines of the second one come with them. */
+export function followBeside(c: Core): void {
+  const { held } = c,
+    ids = held.inGame ? besideIds(c) : [];
+  // (a change of detail builds every part again)
+  if (held.coming?.pc && !sameDetail(held.coming.pc)) {
+    dropComing(c);
+  }
+  const gone = held.others.filter((pc) => !ids.includes(pc.id) || !sameDetail(pc));
+  if (gone.length > 0) {
+    held.others = held.others.filter((pc) => !gone.includes(pc));
+    for (const pc of gone) {
+      freePc(c, pc);
+    }
+  }
+  askNext(c, ids);
+  movePcs(c);
   askAgain(c);
   askFocus(c);
   linesFollow(held);

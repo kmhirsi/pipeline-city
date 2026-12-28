@@ -119,7 +119,7 @@ All machines share one line (`sim/line.ts`). The client slots (`clients`) count 
 
 The router sends clients by port (`sim/ports.ts`): `everyday` 22, `data` 5432, `web` 443, `secure` 8443, `compute` 9000, `maths` 7070. Each type goes to one machine, by default the first (`setPort`, `Business.serverFor`). An offer waits for its machine even if another one is free. The USB keys retire when the first machine gets a link. `lacksOf` (`sim/portNeeds.ts`) lists what a machine lacks for each type, from the needs of the job classes that come at this level; the port table shows it, and the router does not act on it. `slowOf` lists the types that it can do but slowly, for want of the part made for them (Calculation with no maths coprocessor).
 
-The router has four jacks (`RouterSpec.ports`). Servers hang on the switch of their rack, and its uplink is one more limit: `uplink` in the list of limiters. With the load balancer a type goes to a group of machines (`Business.serversFor`, `dispatch.ts`). Both: [`docs/SERVER_RACK.md`](../../../docs/SERVER_RACK.md) "The network of the rack" and "Sharing the work".
+The router has four jacks (`RouterSpec.ports`). A PC that finds none hangs on the nearest switch, and without a switch it has no link (`no-cable`, with the reason). Servers hang on the switch of their rack. The uplink of a switch is one more limit: `uplink` in the list of limiters. With the load balancer a type goes to a group of machines (`Business.serversFor`, `dispatch.ts`). Both: [`docs/SERVER_RACK.md`](../../../docs/SERVER_RACK.md) "The network of the rack" and "Sharing the work".
 
 ### Power, heat and unlock summary
 

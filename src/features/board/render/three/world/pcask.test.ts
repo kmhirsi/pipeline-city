@@ -1,7 +1,9 @@
+/* oxlint-disable import/max-dependencies -- the PCs, what asks for them and the layout they are read at */
 // The PC beside the one in focus: which one stands, what the page asks the sim for, and when the machine goes.
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { machinesView, NO_MACHINES } from '@/app/machinesView';
 import * as simLink from '@/app/simLink';
+import { must } from '@/core/render/must';
 import { snap } from '@/core/ui/testdata';
 import type { MachineSummary } from '@/worker/protocol';
 import { LAYOUT_TIER, setLayoutTier } from '../../layout/layout';
@@ -47,7 +49,7 @@ function worker() {
 /** The world with PC 1 alone. */
 function alone() {
   const { c } = twoPcs();
-  c.held.other = null;
+  c.held.others = [];
   return c;
 }
 
@@ -97,7 +99,7 @@ describe('the PC beside', () => {
     const now = { ...s2, powered: true };
     answer({ type: 'machine', machine: 2, snapshot: now });
     expect(calls.two.syncCables).toHaveBeenCalledWith(now, expect.anything());
-    expect([c.held.other?.s, LAYOUT_TIER]).toStrictEqual([now, 2]);
+    expect([c.held.others[0]?.s, LAYOUT_TIER]).toStrictEqual([now, 2]);
   });
 
   it('is built again when the answer has other parts', () => {
@@ -111,14 +113,29 @@ describe('the PC beside', () => {
     expect(startPc).toHaveBeenCalledWith(c, 2, s);
   });
 
+  it('is one of as many as the game has in the room: they come one at a time, and one in Parts does not', () => {
+    const { c } = twoPcs(),
+      { sent } = worker();
+    game(1, 2, 3, 4);
+    const [a, b, third, d] = machinesView.value.machines;
+    machinesView.value = {
+      inView: 1,
+      machines: [a, b, { ...must(third, 'PC 3'), place: null }, d].map((m) => must(m, 'a PC')),
+    };
+    followBeside(c);
+    followBeside(c);
+    expect(sent).toStrictEqual([{ type: 'readMachine', machine: 4 }]);
+    expect(c.held.others.map(({ id }) => id)).toStrictEqual([2]);
+  });
+
   it('stays while the game has it, and goes with it', () => {
     const { c, two, calls } = twoPcs();
     game(1, 2);
     followBeside(c);
-    expect(c.held.other?.m).toBe(two);
+    expect(c.held.others[0]?.m).toBe(two);
     game(1);
     followBeside(c);
-    expect([c.held.other, two.root.parent]).toStrictEqual([null, null]);
+    expect([c.held.others, two.root.parent]).toStrictEqual([[], null]);
     expect(calls.two.dispose).toHaveBeenCalledOnce();
   });
 });

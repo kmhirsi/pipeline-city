@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PurchaseSnap, SlotSnap } from '@/worker/game/game';
+import type { OsSnap, PurchaseSnap, SlotSnap } from '@/worker/game/game';
 import { ladderFor, nextUpgrade, pickerFor } from './picker';
 import { dev, EMPTY_SLOTS, snap } from '@/core/ui/testdata';
 
@@ -142,6 +142,45 @@ describe('next tier on the heatsink rows', () => {
     const m = must(pickerFor('vrm-sink0', s));
     expect(m.emptyText).toBeUndefined();
     expect(nextUpgrade(m.ladder)?.specId).toBe('vsink0');
+  });
+});
+
+const osOf = (tier: number): OsSnap => ({
+  spec: `os${tier}`,
+  tier,
+  name: '',
+  deviceId: 'd',
+  slot: 'sata0',
+  programSlots: 1,
+  queueSlots: 4,
+  up: true,
+  queue: [],
+  runningKeyId: null,
+  spool: { slotBytes: 4096, slots: 4, used: 0, freeBytes: 0, full: false },
+});
+
+/** The processor that the shop names next, with `spec` fitted and the OS of this tier. */
+function next(spec: string, osTier: number): string | undefined {
+  const s = snap({ devices: [dev({ id: 'c', spec, kind: 'cpu' })], os: osOf(osTier) });
+  const ladder = ladderFor(s, 'cpu');
+  return nextUpgrade(ladder)?.specId;
+}
+
+describe('the next processor', () => {
+  it('with OS 2 the dual core of the same tier is the next step from one core', () => {
+    expect(next('cpu3', 2)).toBe('cpu2d');
+    expect(next('cpu4', 2)).toBe('cpu3t');
+  });
+
+  it('before OS 2 only the tier counts: the other cores sleep', () => {
+    expect(next('cpu3', 1)).toBe('cpu3t');
+  });
+
+  it('from two cores it never names a part that runs fewer jobs at once', () => {
+    expect(next('cpu2d', 2)).toBe('cpu5s');
+    expect(next('cpu2d', 3)).toBe('cpu3t');
+    expect(next('cpu3t', 3)).toBe('cpu5s');
+    expect(next('cpu5s', 3)).toBeUndefined();
   });
 });
 

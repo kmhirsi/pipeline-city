@@ -7,7 +7,7 @@ import { CASE_FRONT, CHAIR_AT, DESK_D } from '@/features/room/render/three/roomp
 import { CASE, MONITOR, setLayoutTier } from '../../layout/layout';
 import { BENCH_SWING, OVER, SWING } from '../casedoor';
 import { quietCanvas } from '../testutil';
-import { onBench } from '../world/places';
+import { spotAt } from '../world/places';
 
 quietCanvas();
 afterAll(() => {
@@ -32,7 +32,7 @@ function chairPoints(): Vector3[] {
 
 /** The angles from shut at which the panel's plane meets the chair, where its edge can reach. */
 function meets(): number[] {
-  const at = onBench(),
+  const { at } = spotAt('bench', null),
     hinge = { x: CASE.x + CASE.w + at.x, z: CASE_FRONT + at.z },
     [low, high] = [-CASE.y - CASE.h + at.y, -CASE.y + at.y];
   return chairPoints()

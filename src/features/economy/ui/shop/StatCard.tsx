@@ -1,6 +1,6 @@
 import type { ComponentChildren, JSX } from 'preact';
 import type { Snapshot } from '@/worker/game/game';
-import { describeId } from '@/core/ui/logic';
+import { describeId, purposeOf } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import { getOsSpec } from '@/features/os/sim/specs';
 import { PartArt } from './PartArt';
@@ -56,12 +56,12 @@ export function StatCard({
   const rows = kind ? compareRows(kind, current, specId) : [];
   // (the spec alone: with the snapshot a spec id like `cooler0` also matches the fitted device of that id, and names that part instead)
   const d = describeId(specId);
-  const os = getOsSpec(specId);
+  const gain = getOsSpec(specId)?.gain ?? purposeOf(specId);
   return (
     <div class="statcard" aria-label={d?.title ?? specId}>
       <PartTitle specId={specId} kind={kind} />
       {children}
-      {os && <p class="os-gain">{os.gain}</p>}
+      {gain !== undefined && <p class="os-gain">{gain}</p>}
       {onPreview && hasModel(kind) && (
         <button type="button" class="sc-3d" title="Look at it in 3D: turn and zoom" onClick={onPreview}>
           <Icon name="box" size={12} /> 3D view

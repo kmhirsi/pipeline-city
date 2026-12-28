@@ -3,7 +3,8 @@ import type * as threeTypes from 'three';
 import { Vector3 } from 'three';
 import { earsAt } from '@/app/audio/ears';
 import { COOLER, RACK_PLACE } from '@/features/room/render/three/backwall/plan';
-import type { Rack } from '../rack/rack';
+import { standsOf } from './rackstand';
+import type * as rackstandTypes from './rackstand';
 
 /** A rack is 38,690 units high, and 2.05 m. */
 const PER_M = 18_900;
@@ -20,13 +21,15 @@ const metres = (from: threeTypes.Vector3, to: threeTypes.Vector3): number =>
 /** The eye is at `eye` and these stand in the room. */
 export function listen(
   eye: threeTypes.Vector3,
-  { half, full, lists }: { half: Rack | null; full: Rack | null; lists: { cooler?: boolean } },
+  racks: { stands: rackstandTypes.Stands; lists: { cooler?: boolean } },
 ): void {
-  const to = (rack: Rack | null, mid: number): number | null =>
-    rack && metres(eye, AT.copy(rack.root.position).setY(rack.root.position.y + mid));
   earsAt({
-    half: to(half, MID.half),
-    full: to(full, MID.full),
-    cooler: lists.cooler === true ? metres(eye, COLD) : null,
+    racks: Object.fromEntries(
+      standsOf(racks).map(({ id, kind, rack: { root } }) => [
+        id,
+        metres(eye, AT.copy(root.position).setY(root.position.y + MID[kind])),
+      ]),
+    ),
+    cooler: racks.lists.cooler === true ? metres(eye, COLD) : null,
   });
 }

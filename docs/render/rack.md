@@ -14,18 +14,22 @@ Code: `src/features/board/render/three/rack/`. The game draws it from `Snapshot.
 - One scale for all hardware: 23 units a mm (`MM`), as the PC. A stick or a fan is the same model in both. All measures are in mm in `plan.ts`.
 - The server's frame: x across from its middle, y up from its floor, z 0 at the back of its ears, its rear at `-d`. `serverplan.ts` has the places of the parts, `ports.ts` the mouths of the jacks and the inlets.
 - The room's scale is 18.7 units a mm, so `RACK_SPOT` holds a rack of **9 units** at the hardware's.
-- `RACK_SPOT` is under the desk's **east** end. The drawer unit and the backpack go, and two legs hold the desk there. `RACK_PLACE` (`backwall/plan.ts`) is the full rack's place, 40 cm off the back wall ([room.md](../../src/features/room/room.md) "The back wall").
+- **A rack stands at a place of the room** (`worker/game/site/places.ts`): a full rack at the bays `a`, `b`, `c`, a half rack under the desk or at the foot of any bay. `rackSpot` (`room/render/three/spots.ts`) gives the middle of its back on the floor and its turn. `world/rackstand.ts` puts it there.
+- `RACK_SPOT` is under the desk's **east** end. The drawer unit and the backpack go, and two legs hold the desk there. `RACK_PLACE` (`backwall/plan.ts`) is the full rack at bay `c`, 40 cm off the back wall ([room.md](../../src/features/room/room.md) "The back wall").
 - Behind the half rack there are about 75 mm to the wall. The folded cable arm stays in 80 mm. A supply needs more (about 330 mm for all its way), so the rack rolls out for that work (below).
 
 ## The half rack rolls out
 
 - `roll.ts` (pure): `rollAt(u)` gives its place for 0 (under the desk) to 1 (out). At 1 its rear is clear of the desk's front edge, with 55 cm behind it. The front castors climb the rug's edge, so it tilts a little on its way.
-- `held.racks.roll.to` is the one switch: at 0 or 1 `world/rackroll.ts` moves the rack in `ROLL_S` seconds, while the game is paused too. The hands set it (`rollTo` in `world/rackhands.ts`): the rack rolls out for its rear (`roll.rear`) or for a supply, once all its servers are in. `roll.test.ts` keeps the way clear of the chair, the desk's legs and the bed, with a server out too.
+- A half rack at the foot of a bay rolls out the same way, straight out from its wall. A view of one rack sends the others home.
+- `roll.to` of each `Standing` is the one switch: at 0 or 1 `world/rackroll.ts` moves that rack in `ROLL_S` seconds, while the game is paused too. The hands set it (`rollTo` in `world/rackhands.ts`): the rack rolls out for its rear (`roll.rear`) or for a supply, once all its servers are in. `roll.test.ts` keeps the way clear of the chair, the desk's legs and the bed, with a server out too.
 - The sockets stay on the wall. `farther` gives their places as the rolled rack sees them, and `RackGear.reach` lays only the leads that go there.
 
 ## In the game
 
-- `world/site.ts` (`followSite`) turns `site.racks` into lists; `askRacks` (`world/racks.ts`) stands the racks. A device that stays keeps its model.
+- `world/site.ts` (`followSite`) turns `site.racks` into a list of rows: the id, the kind, the place, the devices. A rack in Parts has no row. `askRacks` (`world/racks.ts`) keeps a `Standing` for each row in `held.racks.stands`. A rack that moves and a device that stays keep their models.
+- **Everything goes over that list** (`standsOf`): the views, the roll, the hands, the leads, the sound, the overlays. A rack out of the picture gets no state (`showWork`) and no lights.
+- `world/rackleads.ts` lays the leads of a half rack at a bay: the power to the plate over it (`HALF_OUTLET`), the network down into the raceway along the skirting (`RACEWAY`).
 - `world/rackpower.ts` reads `site.power`: the battery supply, the strips and each server's two supplies show what is live. `world/aircon.ts` hangs the air conditioner by `site.climate` (`src/features/site/SITE.md`, "The air conditioner in 3D").
 - `world/rackwork.ts` (`showWork`) gives each server its state from its `MachineSummary`: on or off, the load, the watts, the air at its two ends, its worn and dead parts (`care`). The server in view takes the temperature and the watts of each part from its own snapshot (`world/serverparts.ts`).
 - `switchOf` (`world/rackpower.ts`) gives the switch its lamps from `rackNet.switches[].ports`. `portsOf` (`gearstate.ts`) says which port each lead of a server ends in. The find light of a controller lights the blue lamps of its server.
@@ -45,7 +49,12 @@ The light bake has no map for a thing that moves, so a rack's materials work out
 
 ## From afar
 
-`farshape.ts` gives each part a plain shape for the room view: no walls in the holes, no part smaller than `TINY`, no face smaller than `SPECK`, no body inside a box. `farmarks.ts` takes the marks and the unit numbers out there and draws a server's lamps as squares.
+`farshape.ts` gives each part a plain shape for the room view: no walls in the holes, no part smaller than `TINY`, no face smaller than `SPECK`, no body inside a box. `farmarks.ts` takes the marks and the unit numbers out there.
+
+The servers of a rack join, so a rack takes the same draws with one server or with eight:
+
+- `alike.ts`: the punched sheets and the small glowing parts that look the same share one material, so one stand-in draws them all. A new part that such a face shows goes through `alike` when it is built.
+- `farlights.ts`: the lights of all servers are one set of squares, a copy of each server's own. It reads them again when a server wrote them.
 
 ## Inside a server
 
@@ -212,6 +221,7 @@ Code: `rack/gear/`. `RackGear` (`gear.ts`) is all of a rack that is not a server
 - **The shapes**: patch leads hang in loops of a different depth and drop (`patchleads.ts`). Behind the servers, power has the low lanes and data the high ones (`rearlanes.ts`), so that they do not cross at the post. Power leads run low along the server and loop up into the arm (`rearleads.ts`). Data plugs there have a lead that leaves upward (`rj45up`).
 - **The cable arm**: `arm.ts` has the sums (`armLinks`, `armPath`, `armPoint`), `armlead.ts` the way of a lead on it. The leads follow it when a server comes out. The arm itself is the server's (`../arm.ts`).
 - **A device that comes out** loses its leads in the first third of the way (`gearpose.ts`).
+- **The small switch** (`smallswitch.ts`, `smallleads.ts`) is no part of a rack: it hangs on the post of a shelf for PCs (`world/smallswitches.ts`). It takes the jacks, the lights, the plugs and the loom from here, and loads as a chunk of its own with the first one of the game.
 
 From afar (`see`, the same limit as the rack's) the gear is a body with painted faces, thin leads and a box for each plug: 6 draws a rack. The two racks together may take 12 draws and 25,000 vertices (`gear.test.ts`). A device that is out keeps its real model.
 
@@ -242,7 +252,7 @@ Draws and vertices, without the shadow pass. The racks bring no light to the sce
 | the full rack, one server open, near | 307   | 1,237,185 |
 | the half rack, one server open, near | 273   | 892,395   |
 
-The budget is the room view: 35 draws and 105,000 vertices for the half rack, 60 and 150,000 for **both racks together**, and the same for the half rack once a server was open. The servers and the frame of the half rack, one open near, take 165 draws and 480,000 vertices at most (`rack.test.ts`).
+The budget is the room view: 40 draws and 150,000 vertices for the first half rack and the full rack **together**, without the cards of a game; 60 draws for the half rack once a server was open. In a game a far rack takes 22 to 27 draws (`../ROOM_PLACES.md`, "To draw", has the room with seven). The servers and the frame of the half rack, one open near, take 165 draws and 480,000 vertices at most (`rack.test.ts`).
 
 What keeps it there:
 
@@ -259,7 +269,7 @@ With both, the longest picture of the first service on a processor took 64 ms (H
 - `__board.rack({ rack: 'full', server: 1, pose: { slide: 1, lid: 1 }, overlay: 'air', work: 0.8 })`. `at: { x, z, turn }` stands it at another place. `null` takes it away.
 - `stand: 'game'` poses a server of the game that runs. `feed: () => snapshot` gives the posed server a snapshot of its own: its processors at work.
 - `await __board.rackSheet({ play: 'heatsink' })` gives a picture: eight moments side by side (`sheet.ts`).
-- `stand: 'half' | 'full' | 'both'` says which racks stand, `roll: 1` rolls the half rack out, `half` and `full` take lists of devices, `out` and `lid` move the server, `cooler: true` hangs the air conditioner.
+- `stand: 'half' | 'full' | 'both'` says which racks stand, or a list says where: `[['a', 'full'], ['under', 'half'], ['e-low', 'half']]`. Their ids are the game's: the first of a kind has its name, the next ones are `rack3`, `rack4`. `roll: 1` rolls the half rack out, `half` and `full` take lists of devices, `out` and `lid` move the server, `cooler: true` hangs the air conditioner.
 - `?preview=rack` (or `open`, `server`, `inside`, `rear`) shows it in the Gallery and in the shop's 3D view, with `&rack=full`, `&play=`, `&overlay=`, `&work=` and `&tier=` (`showcase/rack.ts`). `&tier=1` (to `3`) fills the open server with the parts of one tier.
 
 ## Not done

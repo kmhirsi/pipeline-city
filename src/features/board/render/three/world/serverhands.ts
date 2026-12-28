@@ -9,7 +9,9 @@ import { snapshot } from '@/app/store';
 import { fitted } from './press';
 import type * as rackhandsTypes from './rackhands';
 import { serverAt } from './rackids';
-import { seenIn, serversOf } from './rackseen';
+import { seenIn } from './rackseen';
+import { serversIn, standsOf } from './rackstand';
+import type * as rackstandTypes from './rackstand';
 import { flyToRack } from './rackview';
 import { flyToSight, sightNow, tellSight } from './serversights';
 import { serverInView } from './serverview';
@@ -192,28 +194,33 @@ function follow(w: World, hands: Hands, lift: Pick<Drag3D, 'takes'>): void {
   // (back in the room, the server goes back into its rack)
   if (w.cam.atOverview && !last.room && slot === null) {
     hands.shutAll();
-    w.held.racks.roll.rear = false;
+    for (const { roll } of standsOf(w.held.racks)) {
+      roll.rear = false;
+    }
   }
   last.room = w.cam.atOverview;
 }
 
 /** `dt` seconds of the work on the servers, before the racks draw. */
-export function handsStep(w: World, dt: number, seen: (id: 'half' | 'full') => boolean): void {
+export function handsStep(w: World, dt: number, seen: (s: rackstandTypes.Standing) => boolean): void {
   const { racks } = w.held,
-    { hands, roll } = racks;
+    { hands } = racks;
   tellSight(w);
   if (!hands) {
     return;
   }
-  const standing = (['half', 'full'] as const).flatMap((id) => {
-    const rack = racks[id];
-    return rack ? [{ id, rack, list: serversOf(racks, id), seen: seen(id) }] : [];
-  });
-  const mine = seenIn(racks);
+  const standing = standsOf(racks).map((s) => ({
+      kind: s.kind,
+      rack: s.rack,
+      roll: s.roll,
+      list: serversIn(s),
+      seen: seen(s),
+    })),
+    mine = seenIn(racks);
   if (mine && serverInView()) {
     follow(w, hands, w.hands.lift);
   }
-  if (hands.step(dt, standing, { machines: machinesView.peek().machines, roll })) {
+  if (hands.step(dt, standing, machinesView.peek().machines)) {
     w.stage.shadows.reset();
     w.stage.demand.ask();
   }

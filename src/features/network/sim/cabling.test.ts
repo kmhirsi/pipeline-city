@@ -5,7 +5,8 @@ import { must } from '@/core/sim/must';
 import type { Game } from '@/worker/game/game';
 import { rackRig, untilLinked } from '@/worker/game/rack.testkit';
 import { ECONOMY } from '../../economy/sim/economy';
-import { cabling, jackFault, uplinkPorts } from './cabling';
+import { cabling, jackFault } from './cabling';
+import { uplinkPorts } from './switches';
 
 beforeAll(() => {
   ECONOMY.levelGating = false;

@@ -14,6 +14,7 @@ const PLACES = {
   desk: { goes: 'on your desk', tag: 'PC 2' },
   rack: { goes: 'in your room, and its parts into Parts', tag: 'Rack' },
   wall: { goes: 'on your wall', tag: 'The room' },
+  shelf: { goes: 'on the shelf of your PCs', tag: 'The room' },
 } as const;
 
 function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {

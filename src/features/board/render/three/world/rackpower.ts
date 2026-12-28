@@ -4,8 +4,8 @@ import { snapshot } from '@/app/store';
 import type { MachineSummary } from '@/worker/protocol';
 import type { RackPower } from '../rack/gearstate';
 import type { ServerState } from '../rack/state';
-import type { RackId } from './racks';
 import type * as rackmodelsTypes from './rackmodels';
+import type { RackId } from './rackstand';
 
 /** Where the leads of a rack end at its switch (`rack/gearstate.ts`: a part of the racks' own chunk). */
 type Ports = Pick<typeof rackmodelsTypes, 'UPLINK' | 'WIRED' | 'portsOf' | 'switchState'>;

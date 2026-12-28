@@ -1,39 +1,46 @@
 /* oxlint-disable import/max-dependencies -- the machines and the racks beside the one in focus, out of their modules */
-// The PC that stands beside the one in focus, a frame at a time (pcs.ts): it lives on by its last snapshot (its fans turn while it runs) and draws in
+// The PCs that stand beside the one in focus, a frame at a time (pcs.ts): each lives on by its last snapshot (its fans turn while it runs) and draws in
 // the detail that the eye needs there. And the place of the PC in focus, which the live layers hang in.
-import { Raycaster, Vector2, Vector3 } from 'three';
+import { Box3, Raycaster, Vector2, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { machinesView } from '@/app/machinesView';
 import { caseOf } from '@/app/pcId';
+import { seenFrom } from '@/core/render/three/stand';
+import type * as standTypes from '@/core/render/three/stand';
+import { boxOut, nearFrom, putAt } from '@/core/render/three/standview';
 import { CASE } from '../../layout/layout';
+import { drawsItself, farStep } from './far';
 import type { Held } from './held';
-import { machineHeight, seenFrom } from './machineview';
-import { atTiers, spotOf } from './pcs';
+import { machineHeight } from './machineview';
+import { huskStep } from './husks';
+import { isFull, spotOf } from './pcs';
+import { atTiers } from './tiers';
 import type * as pcsTypes from './pcs';
 import { rgbStep } from './pclamps';
 import { rackHeightSeen } from './rackids';
 import type { Box, OrbitView } from './types';
 import type { Core } from './world';
 
+type Stand = standTypes.Stand;
+
 /** The live layers' place and their camera follow the PC in focus. Call it after each move of the camera. */
 export function placeStep({ stage, held }: Core): void {
-  const { place, near, camera } = stage,
-    { x, y, z } = spotOf(held);
-  place.position.set(x, y, z);
-  near.copy(camera, false);
-  near.position.sub(place.position);
-  near.updateMatrixWorld(true);
+  const spot = spotOf(held);
+  putAt(stage.place, spot);
+  nearFrom(stage.near, stage.camera, spot);
 }
 
-/** Both machines' level of detail. */
-export function besideLod({ held, stage }: Core, dpr: number): void {
-  const { other, machine } = held;
-  if (other) {
-    atTiers(other.at, () => {
-      other.m.lod(stage.camera, stage.H, dpr);
+/** The machines' level of detail, one frame of `dt` seconds on. */
+export function besideLod(c: Core, { dpr, dt }: { dpr: number; dt: number }): void {
+  const { held, stage } = c;
+  farStep(c, dt);
+  huskStep(c);
+  for (const { at, m } of held.others.filter((pc) => isFull(pc)).filter((pc) => drawsItself(held, pc.m))) {
+    atTiers(at, () => {
+      m.lod(stage.camera, stage.H, dpr);
     });
   }
-  machine?.lod(stage.camera, stage.H, dpr);
+  held.machine?.lod(stage.camera, stage.H, dpr);
 }
 
 /** The sim's short account of each machine says if it runs: the still PC's snapshot follows that. */
@@ -46,27 +53,25 @@ function told(pc: pcsTypes.StillPc): pcsTypes.StillPc['s'] {
   return pc.s;
 }
 
-/** One frame of `dt` seconds of the PC beside, and of the pair of RGB lights between the two. */
+/** One frame of `dt` seconds of the PCs beside, and of the pair of RGB lights between the cases. */
 export function besideFrame(held: Held, dt: number): void {
   rgbStep(held, dt);
-  const { other } = held;
-  if (other) {
+  for (const pc of held.others) {
     // (its side panel and its lamps stand by the layout of its own case)
-    atTiers(other.at, () => {
-      other.m.frame(told(other), { dt });
+    atTiers(pc.at, () => {
+      pc.m.frame(told(pc), { dt });
     });
   }
 }
 
 /** The least that `f` gives for the PCs that stand, by the place and the case (in the layout) of each. */
-export function nearest(held: Held, f: (spot: Vector3, box: Box) => number): number {
-  const { other } = held,
-    here = f(spotOf(held), CASE);
-  if (!other) {
-    return here;
+export function nearest(held: Held, f: (spot: Readonly<Stand>, box: Box) => number): number {
+  let least = f(spotOf(held), CASE);
+  for (const { m } of held.others) {
+    const { min, max } = m.caseBox;
+    least = Math.min(least, f(m.spot.at, { x: min.x, y: -max.y, w: max.x - min.x, h: max.y - min.y }));
   }
-  const { min, max } = other.m.caseBox;
-  return Math.min(here, f(other.m.root.position, { x: min.x, y: -max.y, w: max.x - min.x, h: max.y - min.y }));
+  return least;
 }
 
 /** The height a view shows at the PC or the server rack it is nearest to (`machineHeight`). */
@@ -76,25 +81,32 @@ export const seenHeight = (held: Held, v: OrbitView): number =>
     rackHeightSeen(held, v),
   );
 
-/** The id that a hover and a click find on the case of the PC beside. */
-export const besideId = ({ other }: Held): string => caseOf(other?.id ?? 0);
-
 const RAY = new Raycaster(),
-  AT = new Vector2();
+  AT = new Vector2(),
+  BOX = new Box3();
 
-/** Where the pointer's ray meets the case of the PC beside, when `before`, the nearest surface of the rest, does not hide it. Null: it does not. */
+/** The case of a PC beside that a ray meets: where, and the id that a hover and a click find on it. */
+export interface BesideHit {
+  p: Vector3;
+  id: string;
+}
+
+/** Where the pointer's ray first meets the case of a PC beside, when `before`, the nearest surface of the rest, does not hide it. Null: it does not. */
 export function besideHit(
   held: Held,
   camera: threeTypes.Camera,
   { nx, ny, before }: { nx: number; ny: number; before: Vector3 | null },
-): Vector3 | null {
-  const { other } = held;
-  if (!other) {
-    return null;
-  }
+): BesideHit | null {
   RAY.setFromCamera(AT.set(nx, ny), camera);
-  const box = other.m.caseBox.clone().translate(other.m.root.position),
-    p = RAY.ray.intersectBox(box, new Vector3()),
-    eye = RAY.ray.origin;
-  return p && (!before || p.distanceTo(eye) < before.distanceTo(eye)) ? p : null;
+  const eye = RAY.ray.origin;
+  let far = before?.distanceTo(eye) ?? Infinity,
+    hit: BesideHit | null = null;
+  for (const { id, m } of held.others) {
+    const p = RAY.ray.intersectBox(boxOut(m.spot.at, BOX.copy(m.caseBox)), new Vector3());
+    if (p && p.distanceTo(eye) < far) {
+      far = p.distanceTo(eye);
+      hit = { p, id: caseOf(id) };
+    }
+  }
+  return hit;
 }

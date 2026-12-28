@@ -25,6 +25,7 @@ export type { KeyInHand } from './keyhand';
 export type { CurvePath, Quaternion } from 'three';
 export type { Slot } from './heapslots';
 export type { KeyEnd, KeyWay, P3 } from './keyway';
+export type { Stand } from '@/core/render/three/stand';
 export type { Carry, DeskPlace } from './carry';
 export type { Envelope } from './envelope';
 export type { BufferGeometry, Matrix4, TypedArray } from 'three';

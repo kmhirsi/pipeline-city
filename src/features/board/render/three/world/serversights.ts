@@ -1,12 +1,11 @@
 // The views of the server in view (docs/render/rack.md "The hands"): its front, its inside from over it once it is out, its processors, its cards, and its rear, for
-// which the half rack rolls out.
-import { Vector3 } from 'three';
+// which a half rack rolls out.
 import { hover } from '@/app/hover';
 import { serverSight } from '@/app/interaction';
 import type * as rackhandsTypes from './rackhands';
-import { rollLeft } from './rackroll';
-import { fitted } from './rackview';
-import type * as racksTypes from './racks';
+import { rollFor } from './rackroll';
+import { standInView } from './rackseen';
+import { fitted, rolled, yawsOf } from './rackview';
 import { flyBack } from './flights';
 import { serverInView } from './serverview';
 import type { OrbitView, Scope } from './types';
@@ -21,32 +20,29 @@ const LOOKS: Readonly<Record<Sight, { yaw: number; pitch: number; fov: number; m
   cards: { yaw: 0, pitch: 0.95, fov: 26, margin: 0.8 },
   rear: { yaw: 1, pitch: 0.12, fov: 34, margin: 0.8 },
 };
-/** The yaw of a rack's front and of its rear: the full rack looks to the window, the half one to the bed. */
-const YAW: Readonly<Record<racksTypes.RackId, readonly [front: number, rear: number]>> = {
-  full: [Math.PI, 2 * Math.PI],
-  half: [0, -Math.PI],
-};
-
 /** The last flight to a server, while the player leaves the view there. */
 let at: { sight: Sight; goal: OrbitView } | null = null;
 
 /** Flies to a view of the server in view. False: none is in view, or its rack does not stand yet. */
 export function flyToSight(s: Scope, sight: Sight): boolean {
-  const { hands, roll } = s.held.racks,
-    where = serverInView()?.rack,
-    box = where ? hands?.sight(sight) : null,
+  const { racks } = s.held,
+    stand = standInView(racks),
+    box = stand && racks.hands?.sight(sight),
     rear = sight === 'rear';
-  if (!where || !box || (where.id !== 'half' && where.id !== 'full')) {
+  if (!stand || !box) {
     return false;
   }
-  if (where.id === 'half') {
-    roll.rear = rear;
-    roll.to = Number(rear);
-    box.translate(new Vector3(0, 0, rollLeft(s)));
-  }
+  rollFor(s, stand, rear);
   const { yaw, ...look } = LOOKS[sight],
-    [front, back] = YAW[where.id];
-  flyBack(s, fitted(s, box, { look: { ...look, yaw: yaw === 0 ? front : back }, open: rear && where.id === 'full' }));
+    [front, back] = yawsOf(stand);
+  flyBack(
+    s,
+    fitted(s, rolled(s, stand, box), {
+      look: { ...look, yaw: yaw === 0 ? front : back },
+      open: rear && stand.kind === 'full',
+      place: stand.place,
+    }),
+  );
   at = { sight, goal: s.cam.goal };
   hover.value = null; // (the pointer rests on nothing while the server goes by)
   s.stage.demand.ask();

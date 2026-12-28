@@ -13,7 +13,7 @@ export type PlaceId =
 type Kind = 'pc' | 'half' | 'full';
 
 /** The things of the room that make way for what stands there. */
-type Decor = 'drawers' | 'backpack' | 'picture' | 'cabinet' | 'plant' | 'fig';
+export type Decor = 'drawers' | 'backpack' | 'picture' | 'cabinet' | 'plant' | 'fig';
 
 export interface PlaceSpec {
   id: PlaceId;
@@ -112,6 +112,18 @@ export const PLACES: readonly PlaceSpec[] = [
 
 /** The cords of a PC that go to the room: to the wall, to the monitor, to the router. */
 export const ROOM_CORDS: readonly string[] = ['pcmains', 'video', 'lan'];
+
+/** A bay whose boards take PCs, and its shelf. */
+export type ShelfId = Shelf | 'd' | 'e';
+export const SHELVES: readonly ShelfId[] = ['a', 'b', 'c', 'd', 'e', 'w'];
+
+/** The shelf that a place is on; null for the floor of a bay that holds a full rack, and for a place with no shelf. */
+export function shelfOf(place: PlaceId | null): ShelfId | null {
+  return place?.includes('-') === true ? (SHELVES.find((id) => place.startsWith(id)) ?? null) : null;
+}
+
+export const shelfName = (id: ShelfId): string =>
+  id === 'w' ? 'shelf at the west wall' : `shelf in bay ${id.toUpperCase()}`;
 
 const BY_ID: ReadonlyMap<string, PlaceSpec> = new Map(PLACES.map((p) => [p.id, p]));
 

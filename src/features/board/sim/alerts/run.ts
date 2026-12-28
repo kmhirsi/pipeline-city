@@ -1,14 +1,14 @@
 // What a machine that runs has to say: its supply, its drives, its OS and its link. The hints' toasts (`core/ui/logicHints.ts`) read the same tests. Pure.
 import type { HealthItem, Snapshot, StorageSnap } from '@/worker/game/types';
 import { fansOut } from './setup';
-import { boardOf, cablesNow } from './facts';
+import { atServer, boardOf, cablesNow, ONE_DRIVE_OS } from './facts';
 import { jackAlerts } from './jack';
 import { serverRunAlerts } from './serverRun';
 import type { Alert } from './types';
 import { usedAlerts } from './used';
 import { alertOf, percent, sentence } from './words';
 
-type RunFault = 'trip' | 'brownout' | 'looseFan' | 'keyIgnored' | 'osFull' | 'spoolFull' | 'linkDown';
+type RunFault = 'trip' | 'brownout' | 'looseFan' | 'keyIgnored' | 'osFull' | 'spoolFull' | 'linkDown' | 'noJack';
 
 /** Why a PC that is switched off, or that starts, has no link: that is no fault. */
 const NO_FAULT: ReadonlySet<string> = new Set(['the machine is off', 'the OS is starting']);
@@ -25,10 +25,9 @@ export const RUN_FAULTS: Record<RunFault, (s: Snapshot) => boolean> = {
     (s.os?.spoolFull ?? s.os?.spool?.full) === true && (s.net.state === 'link-up' || s.net.state === 'saturated'),
   /** The link was up once and is down now (not just the boot that every power-on goes through). */
   linkDown: (s) => s.net.state === 'down' && s.net.usbFallback.state !== 'off' && !NO_FAULT.has(s.net.reason ?? ''),
+  /** Its cable is out of the machine, and no jack of the router or of a switch is free for the other end. */
+  noJack: (s) => s.net.state === 'no-cable' && cablesNow(s)['lan'] === true,
 };
-
-/** The tier of the OS that uses the drive it is on and no other: a second drive gives it no room. */
-export const ONE_DRIVE_OS = 1;
 
 type Words = Pick<Alert, 'id' | 'level' | 'title' | 'text' | 'fix'>;
 
@@ -79,6 +78,13 @@ const WORDS: Partial<Record<RunFault, (s: Snapshot) => Words>> = {
     title: 'The network is down',
     text: s.net.reason === null || s.net.reason === '' ? 'No jobs come in over the link.' : `Cause: ${s.net.reason}.`,
     fix: 'Open the Network overlay to see where the path stops.',
+  }),
+  noJack: (s) => ({
+    id: 'no-jack',
+    level: 'warn',
+    title: 'No free jack for the network cable',
+    text: `${sentence(s.net.reason ?? '')}.`,
+    fix: atServer(s) ? 'Put a switch in the rack.' : 'Buy a small switch for a shelf.',
   }),
 };
 

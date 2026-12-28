@@ -40,6 +40,10 @@ test('an alert about no thing of the world goes to the place that has the fix', 
   }
   press('link-down');
   expect(networkLens.value).toBe(true);
+  const small = { id: 'switch8', name: 'Small switch', kind: 'room', price: 900, affordable: true } as const;
+  snapshot.value = snap({ purchases: [small] });
+  press('no-jack');
+  expect(shopFocus.value).toBe('switch8');
   press('power-cut');
   expect(billOpen.value).toBe(true);
   press('set-failed');

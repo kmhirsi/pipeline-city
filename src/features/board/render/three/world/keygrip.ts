@@ -1,13 +1,17 @@
+/* oxlint-disable import/max-dependencies -- the pointer, the key and the ports of all the PCs */
 // The pointer's hold on a client key (drag3d.ts): the room's key follows it (`room3d/keyhand.ts`), from its depth on the desk to the port's as the
 // pointer comes near the port, in front of the case and never in it.
 import { Box3, Vector3 } from 'three';
 import { findById } from '@/core/render/three/pick';
+import { portEnd } from '@/features/room/render/three/room3d/portkey';
 import { letGoKey, moveKey, takeKey } from '@/features/room/render/three/room3d/keyhand';
+import { isHusk } from '../far/husk';
 import type { DragEnv, Point } from '../drag/types';
 import { anchorsOf, ndc, screenBox } from './anchors';
 import { heldAt, lineUp } from './keyplace';
 import { idAt } from './pointer';
 import { bodyNamed, takesCord } from './serverdrag';
+import type { StillPc } from './pcs';
 import type { Scope } from './world';
 
 /** A drop near the USB port is a drop on it (a key is small and the port smaller). */
@@ -17,14 +21,24 @@ const near = (a: ReturnType<typeof screenBox> | undefined, cx: number, cy: numbe
   Math.hypot(cx - (a.x + a.w / 2), cy - (a.y + a.h / 2)) <= Math.max(36, Math.max(a.w, a.h) / 2 + 16);
 const onPort = (s: Scope, cx: number, cy: number): boolean => near(anchorsOf(s, 'usb')[0], cx, cy);
 
-/** The port of the PC that is not in focus, when the point is on it, and why it takes no key now. */
+/** The side of a port with its frame (units). */
+const PORT = 600;
+/** Where the port of a PC with no machine is. */
+const portBox = (spot: Parameters<typeof portEnd>[0]): Box3 =>
+  new Box3().setFromCenterAndSize(new Vector3().copy(portEnd(spot).at), new Vector3(PORT, PORT, PORT));
+
+/** The PC that is not in focus whose port the point is on. */
+const portAt = (s: Scope, cx: number, cy: number): StillPc | undefined =>
+  s.held.others.find(({ m }) => {
+    const port = isHusk(m) ? null : findById(m.root, 'usb'),
+      box = port ? new Box3().setFromObject(port) : isHusk(m) && portBox(m.spot.at);
+    return box !== false && near(screenBox(s, box), cx, cy);
+  });
+
+/** That PC, and why it takes no key now. */
 function otherPort(s: Scope, cx: number, cy: number): ReturnType<DragEnv['otherPort']> {
-  const { other } = s.held,
-    port = other && findById(other.m.root, 'usb');
-  if (!port || !near(screenBox(s, new Box3().setFromObject(port)), cx, cy)) {
-    return null;
-  }
-  return { machine: other.id, why: other.s.plugged ? 'A key is already in its USB port' : null };
+  const pc = portAt(s, cx, cy);
+  return pc ? { machine: pc.id, why: pc.s.plugged ? 'A key is already in its USB port' : null } : null;
 }
 
 /** What the drag asks of the scene: what is under a point, whether the machine has it, its box on the screen, the port, and the key in the hand. */
@@ -58,18 +72,18 @@ function hold(s: Scope): DragEnv['keys'] {
         const at = ndc(s, { clientX: cx, clientY: cy });
         moveKey(
           room,
-          lined ? lineUp(s, otherPort(s, cx, cy) !== null) : heldAt(s, at, { from, desk: room.heap.top }),
+          lined ? lineUp(s, portAt(s, cx, cy)?.m.spot.at) : heldAt(s, at, { from, desk: room.heap.top }),
           lined,
         );
       }
     },
     letGo: (plugs) => {
-      const { room, other } = s.held;
+      const { room, others } = s.held;
       if (room) {
         letGoKey(room, plugs);
       }
-      if (other) {
-        other.stale = true; // (the key may have gone into its port)
+      for (const pc of others) {
+        pc.stale = true; // (the key may have gone into its port)
       }
     },
   };
