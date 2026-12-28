@@ -5,6 +5,7 @@ import { pcOf } from '@/app/pcId';
 import { ownerOf } from '@/core/render/three/pick';
 import { outlinedNow } from '../partmotion';
 import { objOf, real } from './anchors';
+import { caseRootsOf } from './far';
 import type { Machine3D } from '../machine3d';
 import { namedMachine } from './serverview';
 import type { World } from './world';
@@ -29,7 +30,8 @@ export const outlineStep = (w: World, moving: boolean): void => {
   );
   const picked: NonNullable<ReturnType<typeof ownerOf>>[] = [];
   for (const id of ids) {
-    picked.push(...(caseOfPc(w, pcOf(id))?.caseRoots ?? []));
+    const pc = caseOfPc(w, pcOf(id));
+    picked.push(...(pc ? caseRootsOf(w.held, pc) : []));
     const o = objOf(w, real(w, id)),
       owner = o && ownerOf(o);
     if (owner) {

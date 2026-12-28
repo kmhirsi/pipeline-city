@@ -6,6 +6,7 @@ import type * as threeTypes from 'three';
 import { machinesView } from '@/app/machinesView';
 import { caseOf } from '@/app/pcId';
 import { CASE } from '../../layout/layout';
+import { drawsItself, farStep } from './far';
 import type { Held } from './held';
 import { machineHeight, seenFrom } from './machineview';
 import { atTiers, spotOf } from './pcs';
@@ -25,10 +26,12 @@ export function placeStep({ stage, held }: Core): void {
   near.updateMatrixWorld(true);
 }
 
-/** Both machines' level of detail. */
-export function besideLod({ held, stage }: Core, dpr: number): void {
+/** Both machines' level of detail, one frame of `dt` seconds on. */
+export function besideLod(c: Core, { dpr, dt }: { dpr: number; dt: number }): void {
+  const { held, stage } = c;
+  farStep(c, dt);
   const { other, machine } = held;
-  if (other) {
+  if (other && drawsItself(held, other.m)) {
     atTiers(other.at, () => {
       other.m.lod(stage.camera, stage.H, dpr);
     });

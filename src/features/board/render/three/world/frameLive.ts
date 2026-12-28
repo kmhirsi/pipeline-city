@@ -28,7 +28,7 @@ export interface Step {
 const layersStep = (w: World, { s, dt, ratio, g }: Step): FrameStep => {
   const { stage, held, live, cam } = w,
     { camera, near, H } = stage;
-  besideLod(w, ratio * (TEXTURE_LEVELS[g.textures] ?? 1));
+  besideLod(w, { dpr: ratio * (TEXTURE_LEVELS[g.textures] ?? 1), dt });
   const scale = worldPace(speed.peek()),
     // (the zoom at the PC, or at a processor of the server in view)
     zoom = atMachine(cam.view, spotOf(held)) ? H / cam.view.height : (held.racks.life?.zoom ?? 0),

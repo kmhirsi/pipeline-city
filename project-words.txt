@@ -1744,3 +1744,9 @@ menustills
 menuview
 roomshade
 airclick
+farpc
+farjob
+heckbert
+xyzw
+beginnormal
+defaultnormal

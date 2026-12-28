@@ -60,11 +60,14 @@ function frameLooks(m: MachineParts, s: Snapshot | null, { dt, net }: Tick): voi
   }
 }
 
+/** Has the fan its power lead (or needs none)? */
+export const fanFed = (f: Fan, s: Snapshot | null): boolean =>
+  (f.needs ?? '') === '' || s?.cables.some((c) => c.id === f.needs && c.connected) === true;
+
 /** One fan: it spins up quicker than it coasts down, its ring glows by its speed. */
 function turnFan(m: MachineParts, f: Fan, at: { live: boolean; s: Snapshot | null; dt: number }): void {
   const { live, s, dt } = at,
-    needs = f.needs ?? '';
-  const want = live && (needs === '' || s?.cables.some((c) => c.id === f.needs && c.connected) === true) ? 1 : 0;
+    want = live && fanFed(f, s) ? 1 : 0;
   f.speed += (want - f.speed) * (1 - (want > 0 ? 0.3 : 0.6) ** dt); // spins up quicker than it coasts down
   const a = f.speed * 18 * dt;
   f.rotor.rotation.z -= a;

@@ -74,6 +74,7 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 `three/world/pcs.ts`, `pcask.ts`, `pcbuild.ts`, `beside.ts`, `pclamps.ts`, `lines.ts`.
 
 - **Each PC has a machine of its own** (`Machine3D`). The PC in focus is `held.machine`: it is live. The other (`held.other`) stands still with its last snapshot. A change of focus swaps the two; it never builds a machine again.
+- **From afar the still PC draws as its far model** ([farpc.md](farpc.md)): three draws in place of its machine.
 - **The snapshot of the still PC** comes with `readMachine`, which does not change the focus. When the PC's plate changes (`machines`), the page asks again, at most each 1.5 s, and patches the still machine at its own layout (`atTiers`).
 - **The layout is global** and is the layout of the PC in focus. The room is always read at the layout of the PC on the desk (`atDesk`).
 - **The place.** `machine.root` stands at the bench's offset (`onBench`). Its side panel opens 88 degrees only (`BENCH_SWING`): the chair's back stands in the way past 93. The live layers and the overlays hang in `stage.place`, which follows the PC in focus; they work in the machine's own space, with the camera `stage.near`.

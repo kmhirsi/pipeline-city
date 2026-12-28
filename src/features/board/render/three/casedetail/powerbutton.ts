@@ -9,7 +9,7 @@ const DOWN_S = 0.06,
   BACK_S = 0.12,
   LIGHT_S = 0.2;
 /** A light's full glow. */
-const FULL = 1.5;
+export const LED_FULL = 1.5;
 
 /** What the lights show: the machine runs, it has an error. */
 export interface PowerState {
@@ -65,8 +65,8 @@ export class PowerButton {
     this.was = s.powered;
     this.on = first ? Number(s.on) : toward(this.on, Number(s.on), dt);
     this.err = first ? Number(s.err) : toward(this.err, Number(s.err), dt);
-    this.leds.on.emissiveIntensity = FULL * this.on;
-    this.leds.err.emissiveIntensity = FULL * this.err;
+    this.leds.on.emissiveIntensity = LED_FULL * this.on;
+    this.leds.err.emissiveIntensity = LED_FULL * this.err;
     this.t += dt;
     this.cap.position.y = -this.travel * capDepth(this.t);
     this.moving = this.t < DOWN_S + BACK_S || this.on !== Number(s.on) || this.err !== Number(s.err);

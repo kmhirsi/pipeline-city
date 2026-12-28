@@ -39,6 +39,17 @@ function hang(sheet: Glow, m: Machine3D): void {
   m.root.add(sheet);
 }
 
+/** The sheet in the space of a machine, the layout at its tiers: for a far PC, which has its own (`far/model.ts`). */
+export function glowPlane(): Pick<Glow, 'geometry' | 'material'> {
+  const { geometry, material } = newGlow(),
+    c = CASE_IN;
+  geometry.scale(c.w, c.h, 1);
+  geometry.translate(c.x + c.w / 2, -(c.y + c.h / 2), CASE_Z + BEFORE);
+  return { geometry, material };
+}
+/** How bright the sheet is in the case of `m` while its lights are `on` (0 to 1). */
+export const glowGain = (m: Pick<Machine3D, 'caseRgb'>, on: number): number => (m.caseRgb ? GLOW * on : 0);
+
 /** The sheet hangs in the case without the pair, and is as bright as the pair is in the other: the two go down and come up together. */
 export function glowStep(held: Held): void {
   const { glow, lamps, machine, other } = held,
