@@ -284,6 +284,41 @@ describe('the light meter', () => {
     expect(meterMean(corner, 16, 9)).toBeGreaterThan(0.25);
   });
 
+  it('reads less and less often while the picture stays the same, and at once again when it changes', async () => {
+    const { r, reads } = meterRenderer(),
+      now = vi.spyOn(performance, 'now').mockReturnValue(0),
+      post = new Post({ renderer: r, scene: new Scene(), camera: new PerspectiveCamera(), w: 400, h: 300 });
+    /** Four frames at `ms`; the read they start, if any, gives `light`. */
+    const frames = async (ms: number, light: number) => {
+      const had = reads.length;
+      now.mockReturnValue(ms);
+      for (let i = 0; i < 4; i++) {
+        post.meter();
+      }
+      for (const read of reads.slice(had)) {
+        read.buf.fill(Math.log(light));
+        read.done();
+      }
+      await tick();
+      return reads.length - had;
+    };
+    const started = [];
+    for (const [ms, light] of [
+      [100, 0.5],
+      [110, 0.5],
+      [120, 0.5],
+      [170, 0.5],
+      [180, 0.5],
+      [400, 0.9],
+      [410, 0.9],
+    ] as const) {
+      // oxlint-disable-next-line no-await-in-loop -- the frames come one after the other
+      started.push(await frames(ms, light));
+    }
+    now.mockRestore();
+    expect(started).toStrictEqual([1, 1, 0, 1, 0, 1, 1]);
+  });
+
   it('starts a read every fourth frame, never two at once, and gives each reading once when it has come', async () => {
     const { r, reads } = meterRenderer();
     const post = new Post({ renderer: r, scene: new Scene(), camera: new PerspectiveCamera(), w: 400, h: 300 });

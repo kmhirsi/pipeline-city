@@ -24,6 +24,10 @@ const METER = {
     }`,
 };
 
+/** Two readings this near each other (as a logarithm) are of the same picture; one that stays the same is read this often at least (ms). */
+const SAME = 0.02,
+  REST_MS = 800;
+
 /** The meter's reading from its grid (`cells`: RGBA floats, the mean log luminance in red): the mean weighted to the picture's middle, as a luminance. */
 export function meterMean(cells: ArrayLike<number>, w: number, h: number): number {
   let s = 0,
@@ -53,12 +57,17 @@ export class LightMeter {
   private readonly cells = new Float32Array(METER_W * METER_H * 4);
   private frame = 0;
   private busy = false;
+  /** The last reading, and when the next one may start (ms): a read waits for the GPU process, so a picture that stays the same is read less and less often. */
+  private last = 0;
+  private pause = 0;
+  private from = 0;
   private reading: number | null = null;
   private gone = false;
 
   /** Starts a reading of `picture` on every fourth call, and gives the reading that came (`take`). */
   measure(r: threeTypes.WebGLRenderer, picture: threeTypes.Texture): number | null {
-    if (!(++this.frame % 4) && !this.busy && !this.gone && r.extensions.has('EXT_color_buffer_float')) {
+    const due = !(++this.frame % 4) && performance.now() >= this.from;
+    if (due && !this.busy && !this.gone && r.extensions.has('EXT_color_buffer_float')) {
       this.start(r, picture);
     }
     return this.take();
@@ -92,12 +101,21 @@ export class LightMeter {
     void this.read(r);
   }
 
+  /** Keeps a reading, and says when the next one may start. */
+  private heard(v: number): void {
+    const same = Math.abs(Math.log(v / this.last)) < SAME;
+    this.pause = same ? Math.min(REST_MS, 2 * this.pause + 50) : 0;
+    this.from = performance.now() + this.pause;
+    this.last = v;
+    this.reading = v;
+  }
+
   /** Waits for the grid's cells and keeps their reading. A read that fails gives none. */
   private async read(r: threeTypes.WebGLRenderer): Promise<void> {
     try {
       await r.readRenderTargetPixelsAsync(this.target, 0, 0, METER_W, METER_H, this.cells);
       if (!this.gone) {
-        this.reading = meterMean(this.cells, METER_W, METER_H);
+        this.heard(meterMean(this.cells, METER_W, METER_H));
       }
     } catch {
       // (a later call starts a new reading)
