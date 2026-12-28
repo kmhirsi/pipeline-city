@@ -73,6 +73,7 @@ export interface PickerAction {
     | 'killPart'
     | 'mendPart'
     | 'plugCable'
+    | 'unplugCable'
     | 'parts'
     | 'shop';
   label: string;
@@ -82,8 +83,10 @@ export interface PickerAction {
   slotId?: string | undefined;
   /** `uninstall`: the installed device to take out (`router` for the router spot). */
   deviceId?: string | undefined;
-  /** `plugCable`: the cable that goes in. */
+  /** `plugCable`, `unplugCable`: the cable that goes in or comes out. */
   cable?: string | undefined;
+  /** `unplugCable`: the machine runs on it and is switched off first. */
+  off?: boolean | undefined;
   /** `shop`: the part that the Shop opens at. */
   specId?: string | undefined;
   primary?: boolean | undefined;

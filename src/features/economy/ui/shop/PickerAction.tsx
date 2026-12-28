@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
-import { connectCable, failPart } from '@/app/commands';
+import { connectCable, disconnectCable, failPart } from '@/app/commands';
 import { selected } from '@/app/hover';
 import { ejectKey, formatDrive, install, plugKey, powerButton, powerCycle, uninstall, uninstallOs } from '@/app/store';
 import { inventoryOpen, openShopAt } from '@/core/ui/state';
@@ -64,6 +64,11 @@ const RUN: Record<ActionId, (a: picker.PickerAction) => void> = {
       selected.value = null;
     }
   },
+  unplugCable: ({ cable, off }) => {
+    if (cable !== undefined) {
+      disconnectCable(cable, off); // (the card stays: it offers to plug the cable in again)
+    }
+  },
   parts: () => {
     selected.value = null;
     inventoryOpen.value = true;
@@ -97,7 +102,11 @@ const HELP: Partial<Record<ActionId, string>> = {
 export function Action({ a }: { a: picker.PickerAction }): JSX.Element {
   const [armed, setArmed] = useState(false);
   const ask = a.ask ?? CONFIRM[a.id];
-  const run = (): void => {
+  const run = (e: MouseEvent): void => {
+    // (the cable's button turns into its opposite: the second click of a double click must not undo the first)
+    if (a.cable !== undefined && e.detail > 1) {
+      return;
+    }
     if (ask !== undefined && !armed) {
       setArmed(true);
       return;

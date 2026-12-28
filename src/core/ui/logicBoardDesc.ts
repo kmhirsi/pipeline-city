@@ -3,7 +3,7 @@
 import type { Snapshot } from '../../worker/game/game';
 import { specs } from './logicDeps';
 import { tierAt } from './logicFormat';
-import type * as regions from './regions';
+import * as regions from './regions';
 
 const FAN_CABLE_TIPS: Record<string, { title: string; plain: string; nerd: string }> = {
   'cable.cpufan': {
@@ -42,9 +42,16 @@ function describeCord(id: string): regions.Description | null {
       };
 }
 
+/** The tip of the second to fourth PCIe lead of the supply: the words of the first one. */
+function describeLead(id: string): regions.Description | null {
+  const no = /^cable\.pcie(?<no>[234])$/u.exec(id)?.groups?.['no'],
+    lead = regions.REGIONS['cable.pcie'];
+  return no === undefined || lead === undefined ? null : { ...lead, title: `${lead.title} ${no}` };
+}
+
 /** The tip of a cable (`cable.<id>`): a server's cords, the fixed fan cables by id, and `cable.fan:<mount>` by the mount's place in the case. */
 export function describeFanCable(id: string, s?: Snapshot | null): regions.Description | null {
-  const tip = describeCord(id) ?? FAN_CABLE_TIPS[id];
+  const tip = describeCord(id) ?? describeLead(id) ?? FAN_CABLE_TIPS[id];
   if (tip) {
     return tip;
   }

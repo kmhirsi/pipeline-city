@@ -270,7 +270,7 @@ describe('picker contents per id', () => {
   it('cable: in, it asks for the power off while the power is on only', () => {
     const atx: Snapshot['cables'][number] = { id: 'atx', name: 'Board power', connected: true },
       words = (powered: boolean): string => must(picker('cable.atx', snap({ cables: [atx], powered })).lines[0]).text;
-    expect(words(true)).toBe('Connected. Power off to unplug it.');
+    expect(words(true)).toBe('To unplug it, the PC must be off. No work is lost now.');
     expect(words(false)).toBe('Connected. Drag its plug to pull it out.');
   });
 

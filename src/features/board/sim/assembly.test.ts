@@ -898,6 +898,19 @@ describe('the cord from the wall', () => {
     expect(g.powerButton().ok).toBe(true);
   });
 
+  it('a pull that switches off first does so only for a cable that is in and that the machine runs on', () => {
+    const g = assembled();
+    g.powerButton();
+    expect(g.disconnectCable('video', true).ok).toBe(true);
+    expect(g.disconnectCable('pcie', true).ok).toBe(false);
+    expect(g.powered).toBe(true);
+    expect(g.disconnectCable('atx', true).ok).toBe(true);
+    expect(g.powered).toBe(false);
+    // (off, the same pull must not press the button again)
+    expect(g.disconnectCable('cpu', true).ok).toBe(true);
+    expect(g.powered).toBe(false);
+  });
+
   it('without the video cable the monitor has no picture and the machine keeps running', () => {
     const g = assembled();
     g.disconnectCable('video');

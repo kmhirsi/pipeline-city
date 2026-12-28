@@ -14,7 +14,9 @@ import {
   connectCable as boardConnect,
   deviceSpec,
   disconnectCable as boardDisconnect,
+  workingSupplies,
 } from '..';
+import { bayOf } from '../cableList';
 import { requireDefined } from '../requireDefined';
 import type * as boardSimTypes from '..';
 import type { Game } from '@/worker/game/game';
@@ -123,7 +125,22 @@ export function connectLan(this: Game, port?: string): Result<{ cable: boardSimT
   return { ok: true, cable: 'lan' };
 }
 
-export function disconnectCable(this: Game, cable: string): Result<{ cable: boardSimTypes.CableId }> {
+/** Does the running machine have to stop for this cable: a supply lead, the PC's cord, or the cord of a server's last supply with power? */
+function stopsFor(game: Game, cable: string): boolean {
+  const bay = bayOf(cable);
+  if (bay === null) {
+    return cable === 'pcmains' || !hotPluggable(cable);
+  }
+  const others = new Set(game.fedBays());
+  others.delete(bay);
+  return workingSupplies(game.board, others).length === 0;
+}
+
+/** Pull a cable out. `off`: a machine that runs on it is switched off first, in the same step. */
+export function disconnectCable(this: Game, cable: string, off = false): Result<{ cable: boardSimTypes.CableId }> {
+  if (off && this.powered && this.cables[cable] === true && stopsFor(this, cable)) {
+    this.powerButton();
+  }
   if (cable === 'lan') {
     if (this.cables['lan'] !== true) {
       return { ok: false, reason: 'Ethernet cable is not connected' };

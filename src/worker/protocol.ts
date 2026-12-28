@@ -70,7 +70,8 @@ type Command =
   | { type: 'uninstall'; deviceId: string; confirm?: boolean | undefined }
   /** `port` is for the ethernet cable ("lan"): "board" or a network card's device id (default: the board jack). The lan cable can be plugged while the machine is on. */
   | { type: 'connectCable'; cable: string; port?: string | undefined }
-  | { type: 'disconnectCable'; cable: string }
+  /** `off`: a machine that runs on the cable is switched off first. */
+  | { type: 'disconnectCable'; cable: string; off?: boolean | undefined }
   | { type: 'powerButton' }
   | { type: 'plugKey'; keyId: number }
   | { type: 'ejectKey' }

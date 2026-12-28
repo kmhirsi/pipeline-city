@@ -2,14 +2,15 @@
 // the ray meets, or the plug nearest the pointer within a thumb's reach (a loose plug is small and lies among parts, a seated one is a few pixels).
 import { Box3, Vector3 } from 'three';
 import type * as threeTypes from 'three';
+import { INERT_REGIONS } from '@/app/hover';
 import { OUTSIDE } from '@/features/board/sim/cableList';
 import type { CableSnap } from '@/worker/game/types';
 import type * as cablegeom3dTypes from './cablegeom3d';
 import { isPanelId } from './casetray3d';
 import type { Machine3D } from './machine3d';
 
-/** How near (px) the pointer must be to a loose plug to mean it, and to a seated one's seat. */
-const GRAB_PX = 22,
+/** How near (px) the pointer must be to a plug to mean it: over nothing else that a click means, and to a seated one over a part or another cable. */
+const GRAB_PX = 24,
   SEATED_PX = 12;
 /** The plugs' places on the screen hold this long (ms): they fall and the camera moves. */
 const HOLD_MS = 120;
@@ -37,10 +38,10 @@ interface Pt {
   y: number;
 }
 
-/** A plug on the screen, and how near the pointer must come to it. */
+/** A plug on the screen. */
 interface PlugSpot extends Pt {
   id: string;
-  reach: number;
+  seated: boolean;
 }
 
 /** Is this a cable's plug (`userData.plug`: `true`, or the kind of plug)? */
@@ -79,7 +80,7 @@ function spots(m: Machine, { cables, camera, near = camera, canvas }: PlugView):
         id,
         x: r.left + ((p.x + 1) / 2) * r.width,
         y: r.top + ((1 - p.y) / 2) * r.height,
-        reach: connected ? SEATED_PX : GRAB_PX,
+        seated: connected,
       });
     }
   }
@@ -98,13 +99,17 @@ function cableOf(top: string | null, cables: PlugView['cables']): string | null 
   return id !== undefined && cables.some((c) => c.id === id && c.connected) ? id : null;
 }
 
+/** What lies behind the parts: a click there means no thing of its own, so a plug near it wins from further off. */
+const GROUND: ReadonlySet<string> = new Set(['board', 'case', ...INERT_REGIONS]);
+const isGround = (top: string | null): boolean => top === null || GROUND.has(top);
+
 export class PlugFinder {
   private at = -Infinity;
   private key = '';
   private list: PlugSpot[] = [];
 
-  /** The cable whose plug is nearest `p` (client px) within `maxPx` and its own reach, or null. */
-  private near(v: PlugView & { machine: Machine }, p: Pt, maxPx: number): string | null {
+  /** The cable whose plug is nearest `p` (client px), a loose one within `loose` px and a seated one within `seated` px, or null. */
+  private near(v: PlugView & { machine: Machine }, p: Pt, reach: { loose: number; seated: number }): string | null {
     const now = performance.now(),
       key = `${v.key}|${isOpen(v.machine)}`;
     if (now - this.at > HOLD_MS || this.key !== key) {
@@ -113,10 +118,10 @@ export class PlugFinder {
       this.list = spots(v.machine, v);
     }
     let best: string | null = null,
-      d = maxPx;
+      d = Infinity;
     for (const s of this.list) {
       const k = Math.hypot(s.x - p.x, s.y - p.y);
-      if (k <= Math.min(d, s.reach)) {
+      if (k <= Math.min(d, s.seated ? reach.seated : reach.loose)) {
         d = k;
         best = s.id;
       }
@@ -126,7 +131,7 @@ export class PlugFinder {
 
   /**
    * The cable the client point `p` means (its kind), or null. `top`: the id the ray meets there. On a cable the nearest seat still wins: fan headers
-   * lie 11 px apart, so the ray may meet the neighbour. Inside the case only with the side panel open; a cord outside it at any time. The case's
+   * lie 11 px apart, so the ray may meet the neighbour. A seated plug reaches less far over a part, so that the part beside it can be clicked. Inside the case only with the side panel open; a cord outside it at any time. The case's
    * own leads are inert (nothing to pick).
    */
   cableAt(v: PlugView, p: Pt, top: string | null): string | null {
@@ -135,7 +140,8 @@ export class PlugFinder {
       return null;
     }
     const ray = cableOf(top, v.cables),
-      kind = this.near({ ...v, machine }, p, ray === null ? GRAB_PX : SEATED_PX) ?? ray;
+      reach = { loose: ray === null ? GRAB_PX : SEATED_PX, seated: isGround(top) ? GRAB_PX : SEATED_PX },
+      kind = this.near({ ...v, machine }, p, reach) ?? ray;
     return kind !== null && kind !== '' && (isOpen(machine) || OUTSIDE.has(kind)) && !isPanelId(kind) ? kind : null;
   }
 }

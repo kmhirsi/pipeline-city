@@ -9607,9 +9607,10 @@ button.decline.armed {
   }
 }
 
-/* Coarse pointers (SPEC §6.6, §10): the menu rows and their list items are at least 48 px tall at every UI size. The UI size
-   scales rem, so 3.2 rem divided by it is 48 px at the 15 px root minimum; max() keeps the scaled height where it is the larger one. */
+/* Coarse pointers (SPEC §6.6, §10): the menu rows and their list items are at least 48 px tall at every UI size, and so are
+   the buttons of a part's card. The UI size scales rem, so 3.2 rem divided by it is 48 px at the 15 px root minimum; max() keeps the scaled height where it is the larger one. */
 @media (pointer: coarse) {
+  .part-picker .pactions button,
   .pl-menu .pl-row:not(.hero) {
     min-height: max(3.2rem, calc(3.2rem / var(--ui-scale, 1)));
   }

@@ -47,7 +47,8 @@ export const makeDriveSet = command((order: SetOrder) => ({ type: 'makeDriveSet'
 export const dropDriveSet = command((id: string, confirm: boolean) => ({ type: 'dropDriveSet', id, confirm }));
 export const setSpareBay = command((bay: string, on: boolean) => ({ type: 'setSpareBay', bay, on }));
 export const connectCable = command((cable: string, port?: string) => ({ type: 'connectCable', cable, port }));
-export const disconnectCable = command((cable: string) => ({ type: 'disconnectCable', cable }));
+/** `off`: switch a machine that runs on the cable off first. */
+export const disconnectCable = command((cable: string, off?: boolean) => ({ type: 'disconnectCable', cable, off }));
 export const powerButton = command(() => ({ type: 'powerButton' }));
 export const plugKey = command((keyId: number) => ({ type: 'plugKey', keyId }));
 /** Plug a key into the port of the machine `machine`, in view or not. */
