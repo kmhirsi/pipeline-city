@@ -35,8 +35,9 @@ import type { InvItem } from '@/worker/game/internal';
 import type { InventorySnap } from '@/worker/game/types';
 
 export function canInstall(this: Game, invId: string): boolean {
-  const it = this.inventorySnap().find((i) => i.id === invId);
-  return it !== undefined && it.installable;
+  const it = this.inventory.find((i) => i.id === invId);
+  // (as in `inventorySnap`: power does not matter)
+  return it !== undefined && itemSnap(this, it, true).installable;
 }
 
 export function inventoryItems(this: Game): readonly { id: string; spec: string }[] {

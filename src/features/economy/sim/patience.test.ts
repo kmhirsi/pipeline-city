@@ -69,7 +69,7 @@ function play(os: boolean, seed: number, level: number): Run {
       firstPay = t;
     }
     if (t > 600 && t % 10 === 0) {
-      sum += g.snapshot().reputation;
+      sum += g.reputation();
       n++;
     }
   }
