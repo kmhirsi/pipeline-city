@@ -7,6 +7,7 @@ import { HELD_W, TARGET_MAX_C, TARGET_MIN_C } from '@/features/site/sim/climate'
 import { SMALL_SWITCH } from '@/features/network/sim/rackswitch';
 import { getSiteOffer, SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import { PartArt } from './PartArt';
+import { OfferBlocked } from './PcOffer';
 
 const watts = (w: number): string => `${w.toLocaleString('en-US')} W`;
 
@@ -74,6 +75,7 @@ export function RoomOffer({ id }: { id: string }): JSX.Element | null {
           <span class="mute">{facts.sub}</span>
         </div>
       </header>
+      <OfferBlocked id={id} />
       <ul class="sc-lines">
         {facts.lines.map((text) => (
           <li key={text}>

@@ -1,5 +1,6 @@
 // The shop's card for the second PC: what you get, and what a second PC is good for. It has no stat bars: a bare case has nothing to compare.
 import type { JSX } from 'preact';
+import { snapshot } from '@/app/store';
 import { Icon } from '@/core/ui/kit/Icons';
 import { BOARD_TIERS, CASE_TIERS, caseFor, getSpec } from '@/features/board/sim/specs';
 import { SECOND_PC } from '../../sim/machineOffers';
@@ -22,6 +23,16 @@ interface OfferCardProps {
   lines: readonly string[];
 }
 
+/** Why it cannot be bought now: the tile has room for one word only. */
+export function OfferBlocked({ id }: { id: string }): JSX.Element | null {
+  const why = snapshot.value?.purchases.find((p) => p.id === id)?.blocked;
+  return why === undefined ? null : (
+    <p class="need bad">
+      <Icon name="lock" size={13} /> {`${why.charAt(0).toUpperCase()}${why.slice(1)}`}
+    </p>
+  );
+}
+
 /** The card of a whole thing (a PC, a rack, a server): its picture and what you get. */
 export function OfferCard({ id, name, sub, lines }: OfferCardProps): JSX.Element {
   return (
@@ -33,6 +44,7 @@ export function OfferCard({ id, name, sub, lines }: OfferCardProps): JSX.Element
           <span class="mute">{sub}</span>
         </div>
       </header>
+      <OfferBlocked id={id} />
       <ul class="sc-lines">
         {lines.map((text) => (
           <li key={text}>

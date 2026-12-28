@@ -58,10 +58,17 @@ const tilesOf = (lists: readonly ShownList[]): LadderStep[] =>
 /** The ids on the screen, in reading order: the arrow keys go through them. */
 export const idsOf = (lists: readonly ShownList[]): string[] => tilesOf(lists).map((t) => t.specId);
 
-/** The part that a category opens at: the next one up that the level sells and the machine can carry, else the one that comes later; not the one that is fitted, nor a step down. With all categories open: the first. */
+const SHUT: ReadonlySet<LadderStep['state']> = new Set(['level', 'locked', 'blocked']);
+
+/** The part that one category opens at: the next one up that the level sells and the machine can carry, else the one that comes later; not the one that is fitted, nor a step down. */
+function nextIn(s: Snapshot, tiles: LadderStep[]): LadderStep | undefined {
+  const open = tiles.filter((t) => !SHUT.has(t.state));
+  return upHere(s, open) ?? nextUpgrade(tiles);
+}
+
+/** The part that the shop opens at. With all categories open: the first step up that can be bought. */
 export function firstOf(s: Snapshot, lists: readonly ShownList[]): string | null {
-  const tiles = tilesOf(lists),
-    open = tiles.filter((t) => t.state !== 'level' && t.state !== 'locked'),
-    next = lists.length === 1 ? (upHere(s, open) ?? nextUpgrade(tiles)) : undefined;
-  return (next ?? tiles[0])?.specId ?? null;
+  const each = lists.map((x) => nextIn(s, tilesOf([x]))),
+    next = lists.length === 1 ? each[0] : each.find((t) => t?.state === 'ready');
+  return (next ?? tilesOf(lists)[0])?.specId ?? null;
 }
