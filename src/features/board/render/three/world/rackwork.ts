@@ -3,6 +3,7 @@
 // they say of each rack. `racks.ts` asks for it on the beat of the lights.
 import { finale } from '@/app/finale';
 import { airflowLens, networkLens, performanceLens, powerLens } from '@/app/hover';
+import { placeHand } from '@/app/placeHand';
 import { statusOverlay } from '@/app/statusOverlay';
 import { snapshot } from '@/app/store';
 import { machineWord } from '@/core/ui/logicMachine';
@@ -21,8 +22,8 @@ import { withParts } from './serverparts';
 
 /** The overlay that is on, for the racks; the Status overlay waits while another one is. */
 export function lensMode(): LensMode | null {
-  if (finale.peek() !== null) {
-    return null; // (the ending shows the room alone)
+  if (finale.peek() !== null || placeHand.peek() !== null) {
+    return null; // (the ending shows the room alone, and with a thing in the hand only its places count)
   }
   if (powerLens.peek()) {
     return 'power';

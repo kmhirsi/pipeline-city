@@ -3,14 +3,23 @@
 import { batch, effect } from '@preact/signals';
 import { almanacOpen } from '@/features/jobs/ui/almanacState';
 import { logOpen } from '@/core/ui/panels/logState';
-import { copyOpen, laptopOpen, milestones, osOpen, portsOpen, roomPowerOpen, shopOpen } from '@/core/ui/state';
+import {
+  copyOpen,
+  laptopOpen,
+  milestones,
+  osOpen,
+  portsOpen,
+  roomPowerOpen,
+  sellOpen,
+  shopOpen,
+} from '@/core/ui/state';
 
 interface Win {
   open: () => boolean;
   shut: () => void;
 }
 
-const FLAGS = [shopOpen, logOpen, almanacOpen, osOpen, laptopOpen, portsOpen, copyOpen, roomPowerOpen];
+const FLAGS = [shopOpen, logOpen, almanacOpen, osOpen, laptopOpen, portsOpen, copyOpen, sellOpen, roomPowerOpen];
 
 const WINDOWS: readonly Win[] = FLAGS.map((flag) => ({
   open: () => flag.value,

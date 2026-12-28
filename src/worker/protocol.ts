@@ -53,6 +53,8 @@ type Command =
   | { type: 'purchase'; id: string; n?: number | undefined }
   /** `more`: other parts of the same kind, sold in the same go. */
   | { type: 'sell'; invId: string; more?: string[] | undefined }
+  /** Sell the machine that the message names, or a rack with its servers: with all the parts, or with the parts kept in Parts (`keep`). */
+  | { type: 'sellWhole'; rack?: RackId | undefined; keep: boolean }
   /** Take the last purchase or sale back (for some seconds). */
   | { type: 'undoDeal' }
   /** Take a part out of the queue of installs waiting for the running job (all of them without `invId`). */

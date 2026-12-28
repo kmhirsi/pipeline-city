@@ -102,3 +102,10 @@ effect(() => {
     cordsOut.value = null;
   }
 });
+// (and so does a purchase that the player takes back)
+effect(() => {
+  const hand = placeHand.value;
+  if (hand && !choice.handOf(hand.thing, roomNow())) {
+    putBack();
+  }
+});

@@ -12,6 +12,7 @@ import { deliverRoom, roomOffers } from './roomOffers';
 import { caseFor } from '../../board/sim/specs';
 import { noRoomFor } from '@/worker/game/site/placeGame';
 import type { PurchaseSnap, Result } from '@/worker/game/types';
+import { watchBuy } from './watchBuy';
 
 /** Puts a paid offer where it goes. Returns its id on the shelf, or '' for what does not lie there. */
 function deliver(g: Game, offer: PurchaseSnap): string {
@@ -95,12 +96,14 @@ export function purchase(this: Game, itemId: string, n = 1): Result<{ invId: str
   this.tradeBuy(name, total);
   this.progress.firstPurchase = true;
   this.note('purchase', `bought ${name} ${this.priceText(total)}`);
-  const ids = Array.from({ length: n }, () => deliver(this, offer)),
-    items = this.inventory.filter((i) => ids.includes(i.id));
-  if (items.length === n) {
+  const buy = (): string[] => Array.from({ length: n }, () => deliver(this, offer)),
+    { result: ids, items, whole } = watchBuy(this, buy);
+  if (whole) {
+    this.noteDeal({ kind: 'buy', name: offer.name, money: total, items, whole });
+  } else if (items.length === n) {
     this.noteDeal({ kind: 'buy', name: offer.name, money: total, items });
   } else {
-    this.biz.deal = null; // a PC, a rack or a thing of the room is not in Parts: it stays bought
+    this.biz.deal = null; // an internet plan or a thing of the room is not in Parts: it stays bought
   }
   return { ok: true, invId: ids[0] ?? '' };
 }

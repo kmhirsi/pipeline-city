@@ -2,6 +2,7 @@
 // has now, so it does not matter what the player did first. Pure.
 
 import type { Snapshot } from '@/worker/game/game';
+import { ROOM_CORDS } from '@/worker/game/site/places';
 import { getSpec } from '../../board/sim/specs';
 import * as ask from './tutorialQueries';
 import { INVENTORY_ID } from './tutorialTargets';
@@ -57,7 +58,23 @@ const fanTargets = (s: Snapshot): string[] => {
 const looseCables = (s: Snapshot): string[] =>
   s.cables.filter((c) => c.id !== 'lan' && !c.connected && (c.blocked ?? '') === '').map((c) => c.id);
 
+/** Those in the case, and those that go to the wall and the monitor: they come off when a PC that is built goes to another place. */
+const inCase = (s: Snapshot): string[] => looseCables(s).filter((id) => !ROOM_CORDS.includes(id));
+const toRoom = (s: Snapshot): string[] => looseCables(s).filter((id) => ROOM_CORDS.includes(id));
+
 const cableWords = (n: number): string => (n === 1 ? 'the last cable' : `the cables, ${n} are loose`);
+
+/** The cables `of` a PC, one after the other. */
+const plugIn = (card: PcTask['card'], of: (s: Snapshot) => string[], goal: (n: number) => string): PcTask => ({
+  card,
+  off: true,
+  done: (s) => of(s).length === 0,
+  goal: (s) => goal(of(s).length),
+  targets: (s) =>
+    of(s)
+      .slice(0, 1)
+      .map((id) => `cable.${id}`),
+});
 
 /** A part to buy first and then to fit: it is on the shelf, or the Shop sells it. */
 const buyThenFit = (kind: string, spec: string) => (s: Snapshot) =>
@@ -101,16 +118,8 @@ export const PC_TASKS: readonly PcTask[] = [
   },
   fit('ram', 'the memory'),
   fit('psu', 'the power supply'),
-  {
-    card: 'pc2build',
-    off: true,
-    done: (s) => looseCables(s).length === 0,
-    goal: (s) => `Next: ${cableWords(looseCables(s).length)}.`,
-    targets: (s) =>
-      looseCables(s)
-        .slice(0, 1)
-        .map((id) => `cable.${id}`),
-  },
+  plugIn('pc2build', inCase, (n) => `Next: ${cableWords(n)}.`),
+  plugIn('pc2connect', toRoom, (n) => (n === 1 ? 'Next: the cord to the room.' : `Next: its ${n} cords to the room.`)),
   {
     card: 'pc2connect',
     done: (s) => !ask.ramShort(s),

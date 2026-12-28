@@ -3,7 +3,7 @@
 import { effect } from '@preact/signals';
 import type { RefObject } from 'preact';
 import { useEffect } from 'preact/hooks';
-import { viewInset } from '@/app/hover';
+import { cornerCard, viewInset } from '@/app/hover';
 import { cameraRev, highlight } from '@/app/interaction';
 import { snapshot } from '@/app/store';
 import * as place from '@/core/ui/place';
@@ -31,6 +31,9 @@ export const placedBoxes = new Map<HTMLElement, place.Rect>();
 /** Where the overlay's box with this class is now, or null. */
 export const placedBox = (cls: string): place.Rect | null =>
   [...placedBoxes].find(([el]) => el.classList.contains(cls))?.[1] ?? null;
+
+/** The guide's card in the corner of the screen, or null. */
+export const guideBox = (): place.Rect | null => cornerCard.peek();
 
 /** The area no panel covers, with a margin at the edges. */
 export function roomNow(rem: number): places.Room {
@@ -76,8 +79,8 @@ function write(el: HTMLElement, at: string, box: place.Rect | null): void {
 /** Runs `update` when the view, the free area or the tutorial's target changed. Returns the stop. */
 const onMove = (update: () => void): (() => void) =>
   effect(() => {
-    // Read the three signals so that the effect runs again when one of them changes.
-    const watched = [cameraRev.value, viewInset.value, highlight.value];
+    // Read the signals so that the effect runs again when one of them changes.
+    const watched = [cameraRev.value, viewInset.value, cornerCard.value, highlight.value];
     if (watched.length > 0) {
       update();
     }
