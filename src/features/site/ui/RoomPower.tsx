@@ -85,6 +85,7 @@ export function RoomPower(): JSX.Element | null {
       }}
     >
       <div
+        tabIndex={-1}
         class="card room-power k-win k-plate lit"
         data-cue="ui_panel_open"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box and open state

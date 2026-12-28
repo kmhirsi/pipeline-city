@@ -138,9 +138,21 @@ export function MachineButton(): JSX.Element {
       title="Machine: how it runs, its power, its network and its trace"
       on={machineTab.value !== null}
       hud="machine"
-      run={toggleMachine}
+      run={pressMachine}
     />
   );
+}
+
+/** Machine: opens or shuts the drawer. A centre window lies over the drawer, so a press then shuts the window and shows the drawer. */
+function pressMachine(): void {
+  if (!windowOpen()) {
+    toggleMachine();
+    return;
+  }
+  shutWindows();
+  if (machineTab.value === null) {
+    toggleMachine();
+  }
 }
 
 /** The almanac: every kind of job, what it needs, its code and how to do it better. */

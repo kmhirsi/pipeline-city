@@ -114,6 +114,8 @@ bacts
 bahnschrift
 bakedao
 bakequeue
+bakespare
+depthbuffer
 balmo
 bany
 basedpyright
@@ -480,6 +482,7 @@ gesturechange
 gestureend
 gesturestart
 ghead
+givespasses
 glbs
 glsl
 gltf
@@ -729,6 +732,7 @@ lightmapapply
 lightmapbake
 lightmapmesh
 lightmapmix
+lightmaptexture
 lightmapped
 lightmaps
 linkwait
@@ -1286,6 +1290,7 @@ shadowhold
 shadowmap
 shadowmovers
 shadowreach
+shadowslim
 shadowstill
 shapebase
 shapecontour
@@ -1335,7 +1340,6 @@ smpon
 softpipe
 softplus
 soic
-sourcehands
 sparkline
 speedctl
 spherewide
@@ -1385,6 +1389,7 @@ swisssocket
 synapta
 sysfan
 tallo
+targetdepth
 taskkill
 taubin
 tbar

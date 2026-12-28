@@ -14,8 +14,7 @@
   gap: 0.5rem;
   align-items: center;
   box-sizing: border-box;
-  /* (the dock is 41.7rem wide, in the middle) */
-  max-width: min(31.5rem, 50vw - 21.4rem);
+  max-width: min(31.5rem, 50vw - 21.4rem); /* (the dock is 41.7rem wide, in the middle) */
   height: 2.65rem;
   padding: 0 0.9rem 0 0.5rem;
 }

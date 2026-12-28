@@ -128,6 +128,9 @@ export function TracePanel(): JSX.Element | null {
     card = scrubbedCard(cards);
   return (
     <div class="tracedock">
+      <p class="trace-what">
+        Each line is one thing that the processor or the memory did. Pause the game, then go forward one step at a time.
+      </p>
       <div class="trace-head">
         <b>Cycle</b>
         <span class="mute"> {s?.cycle ?? 0}</span>

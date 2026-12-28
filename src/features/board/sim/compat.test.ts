@@ -74,7 +74,7 @@ describe('compatibility checks', () => {
   });
 
   it("a CPU too big for its board's regulator is a warning, names the part and gives a safe clock that clears it", () => {
-    const b = build(3, ['cpu5h', 'ram0', 'cooler2', 'psu2']),
+    const b = build(2, ['cpu2d', 'ram0', 'cooler2', 'psu2']),
       cpu = must(findDevices(b, 'cpu')[0]);
     expect(cpuVrmRatio(b, cpu.id)).toBeGreaterThan(1);
     const issue = checkCompat(b).find((i) => i.id === 'vrm-overload');
@@ -99,7 +99,7 @@ describe('compatibility checks', () => {
       } // the first ticks: the CPU has not heated up and throttled yet
       return unstable;
     };
-    const b = build(3, ['cpu5h', 'ram0', 'cooler2', 'psu2']),
+    const b = build(2, ['cpu2d', 'ram0', 'cooler2', 'psu2']),
       cpu = must(findDevices(b, 'cpu')[0]);
     expect(run(b)).toBe(true);
     setClock(b, cpu.id, must(safeCpuClock(b, cpu.id)));

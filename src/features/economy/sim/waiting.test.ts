@@ -4,6 +4,9 @@ import { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import { econ } from '@/worker/game/testkit';
 import { must } from '@/core/sim/must';
+import { newDownload } from '../../network/sim/downloads';
+import { cableHop } from '../../network/sim/traffic';
+import { longWait } from './waiting';
 
 const LATE = 500;
 
@@ -41,5 +44,24 @@ describe('one late client among many machines', () => {
 
   it('under level 14 the longest wait counts alone, as before the rack', () => {
     expect(late(13, 2).serviceTurnaround()).toBe(LATE);
+  });
+});
+
+/** The cable that the longest wait names: the job of PC 2 still comes in or is there, and `held` files wait at its cable. */
+function cableOf(held: number, coming: boolean): string | null {
+  const g = late(14, 2),
+    pc2 = must(g.biz.machine(2), 'PC 2');
+  if (coming) {
+    const key = must(pc2.rx.pop(), 'the job');
+    pc2.downloads.push(newDownload(pc2, key, false));
+  }
+  const hop = { mbps: 1000, used: 1000, held, queueMB: 0 };
+  g.biz.room.traffic = { hops: new Map([[cableHop(2, 'down'), hop]]), of: () => 0, balancedMB: 0, passedMB: 0 };
+  return must(longWait(g), 'a wait').cable;
+}
+
+describe('the client who waits the longest', () => {
+  it('names the cable that holds back his files, and only while they come in', () => {
+    expect([cableOf(1, true), cableOf(0, true), cableOf(1, false)]).toStrictEqual(['PC 2', null, null]);
   });
 });

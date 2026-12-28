@@ -69,16 +69,16 @@ describe('the next goal', () => {
       id: 'pc2',
       name: 'New PC',
       kind: 'pc',
-      price: 65_000,
+      price: 50_000,
       affordable: false,
     };
     const goalWith = (purchases: Snapshot['purchases'], money: number) =>
       projectOf(snap({ level, purchases, money }), []);
     expect(goalWith([offer], 12_300)).toStrictEqual({
       need: 'Save for one more PC',
-      gain: '$12,300 of $65,000',
+      gain: '$12,300 of $50,000',
       at: 'pc2',
-      price: 65_000,
+      price: 50_000,
       ready: false,
     });
     expect(goalWith([{ ...offer, affordable: true }], 70_000)?.need).toBe('You can buy one more PC');

@@ -33,19 +33,19 @@ const player = (level: number, money: number): Game => {
 };
 
 describe('the second PC in the shop', () => {
-  it('opens at level 10, for $65,000', () => {
+  it('opens at level 10, for $50,000', () => {
     expect(player(9, 1_000_000).purchase('pc2')).toStrictEqual({
       ok: false,
       reason: 'needs Level 10 (Tech Quarter)',
     });
-    expect(player(10, 64_999).purchase('pc2').ok).toBe(false);
-    const g = player(10, 65_000);
+    expect(player(10, 49_999).purchase('pc2').ok).toBe(false);
+    const g = player(10, 50_000);
     expect(g.purchase('pc2').ok).toBe(true);
     expect([g.money, g.biz.machines.length]).toStrictEqual([0, 2]);
   });
 
   it('comes off and bare, on a board with a network jack, with a starter kit on the shelf', () => {
-    const g = player(10, 65_000);
+    const g = player(10, 50_000);
     const before = g.inventory.length;
     g.purchase('pc2');
     const pc = g.biz.machine(2);
@@ -56,7 +56,7 @@ describe('the second PC in the shop', () => {
   });
 
   it('starts with its kit alone, for a player with no money left', () => {
-    const g = player(10, 65_000);
+    const g = player(10, 50_000);
     g.purchase('pc2');
     const pc = g.biz.machine(2);
     assert.exists(pc);
@@ -93,7 +93,7 @@ describe('the second PC in the shop', () => {
   });
 
   it('gives the clients a random stream of their own', () => {
-    const g = player(10, 65_000);
+    const g = player(10, 50_000);
     expect(g.biz.clientRng).toBe(g.machine.prng);
     g.purchase('pc2');
     expect(g.biz.clientRng).not.toBe(g.machine.prng);

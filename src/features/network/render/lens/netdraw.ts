@@ -4,7 +4,6 @@ import type { Snapshot } from '@/worker/protocol';
 import type { V3 } from '@/core/render/three/rope';
 import type { AirTag } from '@/features/board/render/three/air/airtags';
 import * as netui from '../../ui/netui';
-import { netAddrs } from '../plan/netaddr';
 import type { NetAnchors, NetShape } from './shape';
 
 type LineState = 0 | 1 | 2;
@@ -106,47 +105,20 @@ function tagWord(opts: { ladder: Ladder; id: netui.LimiterId; extra?: string }):
     return { text: `${LABEL[id]} · none`, tone: 'warn' };
   }
   const hit = ladder.binding === id && ladder.downMbps > 0;
-  return { text: `${LABEL[id]} · ${g.text}${extra}${hit ? ' · limit' : ''}`, tone: hit ? 'limit' : 'net' };
+  return { text: `${LABEL[id]} · ${g.text}${extra}${hit ? ' · slowest' : ''}`, tone: hit ? 'limit' : 'net' };
 }
 
-function dimTag(opts: { id: string; under: string; at: V3; text: string }): AirTag {
-  return { ...opts, tone: 'dim' };
-}
-
-function pushPlanTags(opts: {
-  tags: AirTag[];
-  n: Snapshot['net'];
-  addr: ReturnType<typeof netAddrs>;
-  planAt: V3;
-  ladder: Ladder;
-}): void {
-  const { tags, n, addr, planAt, ladder } = opts;
+function pushPlanTags(opts: { tags: AirTag[]; n: Snapshot['net']; planAt: V3; ladder: Ladder }): void {
+  const { tags, n, planAt, ladder } = opts;
   if (n.isp) {
     tags.push({ id: 'plan', at: planAt, ...tagWord({ ladder, id: 'isp' }) });
-    if (addr?.wan) {
-      tags.push(
-        dimTag({
-          id: 'plan-addr',
-          under: 'plan',
-          at: planAt,
-          text: `gateway ${addr.wan.gateway.ip} · ${addr.wan.gateway.mac}`,
-        }),
-      );
-    }
     return;
   }
   tags.push({ id: 'plan', at: planAt, text: 'No plan · click the plate', tone: 'warn' });
 }
 
-function pushRouterTags(opts: {
-  tags: AirTag[];
-  n: Snapshot['net'];
-  addr: ReturnType<typeof netAddrs>;
-  routerAt: V3;
-  ladder: Ladder;
-}): string {
-  const { tags, n, addr, routerAt, ladder } = opts;
-  let routerLast = 'router';
+function pushRouterTags(opts: { tags: AirTag[]; n: Snapshot['net']; routerAt: V3; ladder: Ladder }): void {
+  const { tags, n, routerAt, ladder } = opts;
   if (n.router) {
     const busy = new Set(n.transfers.map((t) => t.jobId)).size;
     tags.push({
@@ -154,33 +126,13 @@ function pushRouterTags(opts: {
       at: routerAt,
       ...tagWord({ ladder, id: 'router', extra: ` · ${busy}/${n.bandwidth.clients || n.router.clients} clients` }),
     });
-    if (addr?.lan) {
-      tags.push(
-        dimTag({ id: 'router-lan', under: routerLast, at: routerAt, text: `LAN ${addr.lan.ip} · ${addr.lan.mac}` }),
-      );
-      routerLast = 'router-lan';
-    }
-    if (addr?.wan) {
-      tags.push(
-        dimTag({ id: 'router-wan', under: routerLast, at: routerAt, text: `WAN ${addr.wan.ip} · ${addr.wan.mac}` }),
-      );
-      routerLast = 'router-wan';
-    }
-    return routerLast;
+    return;
   }
   tags.push({ id: 'router', at: routerAt, text: 'No router · drop one here', tone: 'warn' });
-  return routerLast;
 }
 
-function pushPortTags(opts: {
-  tags: AirTag[];
-  n: Snapshot['net'];
-  a: NetAnchors;
-  addr: ReturnType<typeof netAddrs>;
-  ladder: Ladder;
-  chip: Chip;
-}): void {
-  const { tags, n, a, addr, ladder, chip } = opts;
+function pushPortTags(opts: { tags: AirTag[]; n: Snapshot['net']; a: NetAnchors; ladder: Ladder; chip: Chip }): void {
+  const { tags, n, a, ladder, chip } = opts;
   if (!a.lan) {
     return;
   }
@@ -188,16 +140,6 @@ function pushPortTags(opts: {
     portAt = above(a.lan.jack, 330);
   if (n.port.kind && port) {
     tags.push({ id: 'port', at: portAt, ...tagWord({ ladder, id: 'port' }) });
-    if (addr?.pc) {
-      tags.push(
-        dimTag({
-          id: 'port-addr',
-          under: 'port',
-          at: portAt,
-          text: `${addr.pc.id} · ${addr.pc.ip ?? 'no IP address'} · ${addr.pc.mac}`,
-        }),
-      );
-    }
     return;
   }
   if (chip) {
@@ -208,14 +150,13 @@ function pushPortTags(opts: {
 function netDrawTags(opts: { s: Snapshot; a: NetAnchors; ladder: Ladder; chip: Chip }): AirTag[] {
   const { s, a, ladder, chip } = opts;
   const n = s.net,
-    tags: AirTag[] = [],
-    addr = netAddrs(s);
+    tags: AirTag[] = [];
   const plan = a.plate,
     planAt = above(plan.at, plan.hh + 150);
-  pushPlanTags({ tags, n, addr, planAt, ladder });
+  pushPlanTags({ tags, n, planAt, ladder });
   const routerAt = above(a.router.at, a.router.hh + 120);
-  const routerLast = pushRouterTags({ tags, n, addr, routerAt, ladder });
-  pushPortTags({ tags, n, a, addr, ladder, chip });
+  pushRouterTags({ tags, n, routerAt, ladder });
+  pushPortTags({ tags, n, a, ladder, chip });
   if (a.drive && (ladder.segs.find((g) => g.id === 'disk')?.mbps ?? 0) > 0) {
     tags.push({ id: 'drive', at: above(a.drive, 160), ...tagWord({ ladder, id: 'disk' }) });
   }
@@ -226,7 +167,7 @@ function netDrawTags(opts: { s: Snapshot; a: NetAnchors; ladder: Ladder; chip: C
       at: routerAt,
       text: chip.text,
       tone: chip.level === 'bad' ? 'warn' : 'limit',
-      under: routerLast,
+      under: 'router',
     });
   }
   tags.push({
@@ -235,7 +176,7 @@ function netDrawTags(opts: { s: Snapshot; a: NetAnchors; ladder: Ladder; chip: C
     text: '',
     tone: 'dim',
     legend: 'net',
-    under: chip && (chip.level === 'warn' || chip.level === 'bad') ? 'link' : routerLast,
+    under: chip && (chip.level === 'warn' || chip.level === 'bad') ? 'link' : 'router',
   });
   return tags;
 }

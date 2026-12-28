@@ -74,6 +74,8 @@ The card's load watts follow its traffic (utilisation of the link), so a busy 40
 
 An **ethernet cable** is a new cable `lan` in `Snapshot.cables` next to `atx`, `cpu` and `video`. The player drags it from a port (the board jack, or a NIC card jack) to the router. It comes free with the first router purchase (a stock cable sits in the inventory as a cable item, not a part). `connectCable("lan", port)` where `port` is `"board"` or the NIC `deviceId`; the cable stays plugged until `disconnectCable("lan")`. If both an onboard port and a card exist, whichever the cable is plugged into is the **uplink** and its speed counts. **The cable can be plugged and unplugged while the machine is on** (an exception to the "cables only while off" rule: it is an external cable on a hot-pluggable port; decided: default accepted).
 
+**A card with no cable in it does nothing.** The machine has the speed of the jack that the cable is in. While a faster card is fitted and the cable stays in the board's jack, the machine shows the alert `card-unused` (`board/sim/alerts/jack.ts`). With no jack named (`connectCable("lan")`), the cable goes in the fastest one.
+
 ### The router (a prop next to the monitor)
 
 A separate external box placed beside the monitor, powered from the wall (no PSU budget, no heat, cannot burn). It is bought, not installed: `purchase("router1")` places it (replacing a lower one; the old one disappears). It is always on, so the link drops when the PC is off only because the PC is off.

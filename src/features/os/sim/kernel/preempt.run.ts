@@ -163,7 +163,8 @@ const kstPAsm = (ctx: PreemptCtx): string[] => {
 /** `preemptive`: a part of its code. */
 export const kstRunAsm = (ctx: PreemptCtx): string[] => {
   const { smp, thr, at } = ctx;
-  const wake = at.many === null ? wakeIdle(thr ? 's2' : 'one', 'kst_w') : ['  call kwidle'];
+  const wakePc = thr ? ['  mv t4, s2', '  call kwt4'] : wakeIdle('one', 'kst_w');
+  const wake = at.many === null ? wakePc : ['  call kwidle'];
   return [
     // its context(s)
     ...(thr ? [...kstT1Asm(ctx), ...kstCf2Asm(ctx), ...kstT1ThrAsm(ctx)] : kstPAsm(ctx)),

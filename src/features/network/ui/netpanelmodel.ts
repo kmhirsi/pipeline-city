@@ -81,7 +81,7 @@ export interface NetPanelModel {
   ladder: netlimiter.LimiterLadder;
   advice: string | null;
   clients: { busy: number; max: number };
-  /** The upload limiter line (`limited by: isp (upload)`), or null with no usable link. */
+  /** The upload limiter line (`Plan`), or null with no usable link. */
   uploadLimit: string | null;
   /** Finished results waiting for a client slot (the chip beside the stages). */
   uploadsWaiting: number;

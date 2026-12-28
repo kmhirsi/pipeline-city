@@ -66,6 +66,24 @@ function coresLine(s: Machine, spec: Spec): FitLine[] {
       ];
 }
 
+/** A card beside another one of its kind: most boards give all the jobs to the first, so the player takes the old one out, or buys a board where two share. */
+function cardsLine(s: Machine, spec: Spec, rest: Spec[]): FitLine[] {
+  const board = boardSim.BOARD_TIERS[s.boardTier],
+    cards = 1 + rest.filter((x) => x.kind === spec.kind).length,
+    used = board === undefined ? cards : Math.min(cards, boardSim.cardsAtWork(board));
+  return (spec.kind !== 'gpu' && spec.kind !== 'npu') || used === cards
+    ? []
+    : [
+        {
+          ok: false,
+          works: true,
+          label: 'Cards at work',
+          text: `${used} of ${cards} on this board`,
+          short: `Uses ${used} of ${cards} cards`,
+        },
+      ];
+}
+
 function supplyLine(s: Machine, parts: Spec[]): FitLine[] {
   const watts = parts.reduce((sum, x) => sum + (x.kind === 'psu' ? x.watts : 0), 0),
     own = boardSim.BOARD_TIERS[s.boardTier]?.ownW ?? 0,
@@ -99,6 +117,7 @@ export function fitLines(s: Machine, specId: string): FitLine[] {
   return [
     ...(place ? [] : [{ ok: false, label: 'Place', text: 'none for it in this machine' }]),
     ...coresLine(s, spec),
+    ...cardsLine(s, spec, rest),
     ...regulatorLine(s, spec, rest),
     ...supplyLine(s, [spec, ...rest]),
     ...leadsLine(s, spec, rest),
