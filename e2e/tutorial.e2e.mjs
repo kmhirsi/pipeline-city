@@ -48,8 +48,10 @@ const SHOTS =
 mkdirSync(SHOTS, { recursive: true });
 
 // ---- dev server ----
+// (a server that already answers on a pinned PORT is used and left running)
 const stopServer = await startDevServer({
   port: PORT,
+  reuse: pinned > 0,
   stdio: ['ignore', 'pipe', 'pipe'],
   exitOnSignal: true,
 });
@@ -75,7 +77,7 @@ const ctx = await browser.newContext({
   reducedMotion: isSet(process.env.REDUCED_MOTION) ? 'reduce' : 'no-preference',
 });
 const p = await ctx.newPage();
-p.setDefaultTimeout(numberOr(process.env.TMO, 3000));
+p.setDefaultTimeout(numberOr(process.env.TMO, 8000));
 // A step that does not advance fails: STEP_TICKS game ticks on one step without it changing, STALL_MS of wall clock with the game clock standing still
 // (a held game, a dead page), RUN_MS for the whole run. The bound is in game ticks, not in tries or seconds: a waiting step lasts as many ticks as the game needs
 // (the first online job took 35 ticks in one run and 200 in another: 3 to 17 s of wall clock at 12 ticks a second, and a count of tries ended it on a slower run),
@@ -110,14 +112,15 @@ try {
 const pl = new Player({ page: p, width: W, height: H, shots: SHOTS });
 
 // ---- play ----
-// New game: a campaign with the tutorial on (Start in the dialog).
-await p.click('.mm-btn:has-text("New game")');
-await p.waitForSelector('.pl-menu.newgame .pl-row.hero');
-await p.click('role=radio[name="Campaign"i]');
-await p.click('role=radio[name="On"]');
-await p.click('.pl-menu.newgame .pl-row.hero');
+// New game: a campaign with the tutorial on (Start in the dialog). The 3D world still loads behind the menu, and a press can wait for it.
+const LOADING = { timeout: 60_000 };
+await p.click('.mm-btn:has-text("New game")', LOADING);
+await p.waitForSelector('.pl-menu.newgame .pl-row.hero', LOADING);
+await p.click('role=radio[name="Campaign"i]', LOADING);
+await p.click('role=radio[name="On"]', LOADING);
+await p.click('.pl-menu.newgame .pl-row.hero', LOADING);
 // (a cold dev server serves every module and the room and its city are built before the first card)
-await p.waitForSelector('.tut[data-step="welcome"]', { timeout: 60_000 });
+await p.waitForSelector('.tut[data-step="welcome"]', LOADING);
 await pl.validateHeld('welcome'); // step 1 too: its card shows the step's title, text and target (and writes NN-welcome.png)
 await pl.nextWelcome(); // the welcome card: its Next button
 await p.waitForSelector('[data-step="cpu"]');

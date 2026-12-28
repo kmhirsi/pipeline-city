@@ -6,6 +6,7 @@ import type { Snapshot } from '@/worker/game/game';
 import type { Alert } from '../../sim/alerts/types';
 
 export interface PcStatus {
+  id: number;
   name: string;
   /** The state in plain words, and the sentence behind it (its tooltip). */
   word: string;
@@ -37,6 +38,7 @@ export function pcStatus(
 ): PcStatus {
   const { word, title, tone, ring } = fitting.value ? FITTING : plainStatus(s);
   return {
+    id,
     name,
     word,
     title,

@@ -46,19 +46,19 @@ export const HINTS: Record<string, Hint> = {
   osFull: { id: 'osFull', text: 'The OS queue is full. A plugged key waits until a job finishes.' },
   retiredKeys: {
     id: 'retiredKeys',
-    text: 'The link is up: jobs come over the network now. Keys left on the desk expire without penalty.',
+    text: 'You are online: jobs come over the network now. Keys left on the desk expire without penalty.',
   },
   spoolFull: {
     id: 'spoolFull',
-    text: 'The spool is full: new jobs wait and may expire. A bigger drive or OS holds more.',
+    text: 'The line of jobs on the drive is full: new jobs wait and may expire. A bigger drive or OS holds more.',
   },
   linkDown: {
     id: 'linkDown',
-    text: 'The link is down. Jobs on the drive are safe. After five minutes, keys come back at a third of the rate.',
+    text: 'The network is down. Jobs on the drive are safe. After five minutes, USB keys come back at a third of the rate.',
   },
   saturated: {
     id: 'saturated',
-    text: 'The link is saturated. More bandwidth will not help: a faster CPU, bigger OS or bigger router will.',
+    text: 'The network takes no more jobs at once. A faster plan will not help: a faster CPU, a bigger OS or a bigger router will.',
   },
   order: {
     id: 'order',

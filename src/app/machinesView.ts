@@ -59,10 +59,10 @@ export function openView(): void {
   }
 }
 
-/** Shows the next machine in the order they were bought, and after the last one the first. With one machine it does nothing. */
-export function nextMachine(): void {
+/** Shows the next machine in the order they were bought, and after the last one the first; `by` -1: the one before. With one machine it does nothing. */
+export function nextMachine(by: 1 | -1 = 1): void {
   const { inView: id, machines } = machinesView.peek();
-  const next = machines[(machines.findIndex((m) => m.id === id) + 1) % machines.length];
+  const next = machines.at((machines.findIndex((m) => m.id === id) + by) % machines.length);
   if (next !== undefined && next.id !== id) {
     focusMachine(next.id);
   }

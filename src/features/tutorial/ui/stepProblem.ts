@@ -33,7 +33,7 @@ const installProblem =
       return SWITCH_OFF;
     }
     if (invOf(s, kind).length === 0) {
-      return `No ${kind} in Parts. Buy one from a part on the board.`;
+      return `No ${kind} in Parts. Buy one in the Shop.`;
     }
     return itemReason(s, kind);
   };
@@ -46,7 +46,7 @@ const coolerProblem: Problem = (s) => {
     return s.postBlocker;
   }
   if (invOf(s, 'cooler').length === 0) {
-    return 'No cooler in Parts. Buy one from the cooler slot on the processor.';
+    return 'No cooler in Parts. Buy one in the Shop.';
   }
   return itemReason(s, 'cooler');
 };
@@ -58,7 +58,7 @@ const fanProblem: Problem = (s) => {
   const items = invOf(s, 'fan');
   const [first] = items;
   if (first === undefined) {
-    return 'No fan in Parts. Buy one from the fan spot on the heatsink.';
+    return 'No fan in Parts. Buy one in the Shop.';
   }
   const spots = coolerFanSpots(s);
   return items.some((i) => i.freeSlots.some((x) => spots.includes(x)))
@@ -107,7 +107,7 @@ const watchProblem: Problem = (s) => {
 
 const cycleProblem: Problem = (s) => {
   if (!s.plugged) {
-    return s.tray.length > 0 ? 'Plug the next key into the USB port first.' : NO_KEY;
+    return s.tray.length > 0 ? null : NO_KEY;
   }
   return s.powered
     ? 'Press the power button to switch off, then again to switch on: the machine reads the key at boot.'
@@ -163,9 +163,9 @@ const placeProblem = (kind: string, missing: string): Problem =>
 
 const bootOsProblem: Problem = (s) => {
   if (!s.powered) {
-    return 'The machine is off. Press the power button to boot from the drive.';
+    return s.noPowerReason ?? s.postBlocker;
   }
-  return s.phase === 'error' ? s.phaseReason : (s.noPowerReason ?? s.postBlocker);
+  return s.phase === 'error' ? s.phaseReason : null;
 };
 
 const osIngestProblem: Problem = (s) => {

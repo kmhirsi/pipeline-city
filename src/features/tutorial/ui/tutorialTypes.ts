@@ -102,8 +102,10 @@ export interface StepDef<Id extends string = StepId> {
   id: Id;
   chapter: Chapter | null;
   title: string;
-  /** What the step is about, in plain words, ending with what to do. Typed out by the dialogue box in pages. */
+  /** What the step is about, in plain words. Typed out by the dialogue box in pages; a step with no `todo` says in it what to do. */
   text: string;
+  /** What to do now, in one short line. It stays in view under the text, whatever page the player reads. */
+  todo?: string;
   /** An explain-only step: it ends when the player presses Got it (`TutorialState.acks`), or when the player is already past it. */
   ack?: boolean;
   /** Progress flag that completes the step, if it has one. */

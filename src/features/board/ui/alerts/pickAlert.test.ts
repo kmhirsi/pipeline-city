@@ -1,13 +1,61 @@
-import { expect, test } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
+import { networkLens, selected } from '@/app/hover';
+import { snapshot } from '@/app/store';
+import { logOpen } from '@/core/ui/panels/logState';
+import { billOpen, closeShop, openMachine, osOpen, shopFocus, shopOpen } from '@/core/ui/state';
+import { snap } from '@/core/ui/testdata';
 import { alertOf } from '../../sim/alerts/words';
-import { cardOf } from './pickAlert';
+import { hintWay } from './hintWay';
+import { alertWay, cardOf, pickAlert } from './pickAlert';
 
-const at = (part: string | null, place: string | null) =>
-  cardOf(alertOf({ id: 'x', level: 'warn', title: 'x', text: 'x', fix: '', part, at: place }));
+const words = { level: 'warn', title: 'x', text: 'x', fix: '' } as const;
+const at = (part: string | null, place: string | null) => cardOf(alertOf({ ...words, id: 'x', part, at: place }));
+const press = (id: string): boolean => pickAlert(alertOf({ ...words, id }));
 
-test('a click opens the card of the loose plug, else of the part, else of the empty socket', () => {
+afterEach(() => {
+  selected.value = null;
+  networkLens.value = false;
+  osOpen.value = false;
+  logOpen.value = false;
+  closeShop();
+  openMachine(null);
+});
+
+test('a press opens the card of the loose plug, else of the part, else of the empty socket', () => {
   expect(at('dev1', 'seat.atx')).toBe('cable.atx');
   expect(at('dev2', 'dev1')).toBe('dev2');
   expect(at(null, 'cpu0')).toBe('cpu0');
   expect(at(null, null)).toBeNull();
+  // (a fan that does not turn has the mark, and its cable is the fix)
+  expect(cardOf(alertOf({ ...words, id: 'fan-out', part: 'dev3', at: 'dev3', cable: 'cpufan' }))).toBe('cable.cpufan');
+});
+
+test('an alert about no thing of the world goes to the place that has the fix', () => {
+  snapshot.value = snap();
+  for (const id of ['key-ignored', 'stopped', 'health:the OS is stuck']) {
+    selected.value = null;
+    expect(press(id), `the alert ${id}`).toBe(true);
+    expect(selected.value, `the card of ${id}`).toBe('power');
+  }
+  press('link-down');
+  expect(networkLens.value).toBe(true);
+  press('power-cut');
+  expect(billOpen.value).toBe(true);
+  press('set-failed');
+  expect(osOpen.value).toBe(true);
+  press('spool-full');
+  expect(shopOpen.value).toBe(true);
+  expect(shopFocus.value).toMatch(/^(?:hdd|ssd)/u);
+  expect(alertWay(alertOf({ ...words, id: 'nobody-knows' }))).toBeNull();
+});
+
+test('the button of a hint goes where its alert goes, and a hint with no trouble left has none', () => {
+  snapshot.value = snap();
+  expect(hintWay('retiredKeys')).toBeNull();
+  expect(hintWay('trip')).toBeNull();
+  hintWay('queue')?.();
+  expect(logOpen.value).toBe(true);
+  snapshot.value = snap({ keyIgnored: true });
+  hintWay('keyIgnored')?.();
+  expect(selected.value).toBe('power');
 });

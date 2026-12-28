@@ -3,7 +3,7 @@ import { focusMachine } from '@/app/machinesView';
 import { lastError } from '@/app/store';
 import { friendlyError } from '../logic';
 import { Icon } from '../kit/Icons';
-import { dismissToast, openShopAt, roomPowerOpen } from '../state';
+import { dismissToast, hintRoute, openShopAt, roomPowerOpen } from '../state';
 import { playCue } from '@/app/audio/engine';
 import { logOpen } from './logState';
 import { visibleToasts } from './toastsShown';
@@ -85,7 +85,7 @@ function wayTo({ machine, room, jobs, shop }: ReturnType<typeof visibleToasts>[n
 }
 
 function Go({ toast }: { toast: Parameters<typeof wayTo>[0] }): JSX.Element | null {
-  const show = wayTo(toast);
+  const show = wayTo(toast) ?? hintRoute.value(toast.id);
   return show && <ShowIt toast={toast.id} show={show} shop={toast.shop !== undefined} />;
 }
 
