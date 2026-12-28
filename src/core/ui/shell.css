@@ -1727,6 +1727,36 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   }
 }
 
+/* A message never lies on an open panel. Over a centre window there is room for one line: the lane gets wide, holds one message, and leaves the pause to the
+   clock tab (it says PAUSED too). Beside a drawer it keeps to the free part of the screen. Over the laptop it takes the top bar's place, which is dimmed then. */
+#hud:has(.k-win-back) .hud-lane {
+  max-width: min(96vw, 84rem);
+}
+
+#hud:has(.k-win-back) .hud-lane :is(.toast, .notice) {
+  min-height: 2.2rem;
+  padding-block: 0.2rem;
+  font-size: 0.93rem;
+  line-height: 1.15;
+}
+
+#hud:has(.k-win-back) .hud-lane > :is(.pause-note, .slow-note),
+#hud:has(.k-win-back) .hud-lane > .notice ~ .toasts {
+  display: none;
+}
+
+@media (width > 48em) {
+  #hud:has(.k-drawer) .hud-lane {
+    left: calc((100% - var(--k-drawer-room)) / 2);
+    max-width: calc(100% - var(--k-drawer-room) - 2rem);
+  }
+
+  #hud:has(.lap-back) .hud-lane {
+    top: 0.5rem;
+    z-index: 61;
+  }
+}
+
 /* A part lifted off the board: the shelf is the place to drop it. The part in the hand shows through. */
 .inv.drop {
   --fill: rgb(8 10 15 / 45%);

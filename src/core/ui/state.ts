@@ -58,7 +58,7 @@ export {
   takeOsLesson,
   tutorial,
 } from './tutorialState';
-export { dismissToast, resetHints, tellTrouble, toasts } from './toastState';
+export { dismissToast, resetHints, tellTrouble, toasts, toastsWait } from './toastState';
 export {
   clearHolds,
   closeControls,

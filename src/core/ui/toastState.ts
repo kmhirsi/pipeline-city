@@ -3,6 +3,8 @@
 import { effect, signal } from '@preact/signals';
 import { machinesView, nameInView, several } from '../../app/machinesView';
 import { snapshot } from '../../app/store';
+import { controlsOpen, gameMenuOpen, laptopOpen, settingsOpen } from './panelState';
+import { newGameOpen } from './panels/newGameState';
 import * as logic from './logic';
 import { newTroubles, troubleKeys } from './logicMachine';
 import { tutorialStepActive } from './tutorialState';
@@ -24,13 +26,26 @@ export const toasts = signal<logic.Hint[]>([]);
 const queued = signal<logic.Hint[]>([]);
 const TOAST_MS = 8000;
 
+/** A screen covers the place of the toasts: they wait, and none ends unseen. */
+export const toastsWait = (): boolean =>
+  gameMenuOpen.value || settingsOpen.value || controlsOpen.value || newGameOpen.value || laptopOpen.value;
+
+/** Ends a toast once it was on screen long enough. */
+function endLater(id: string): void {
+  setTimeout(() => {
+    if (toastsWait()) {
+      endLater(id);
+    } else {
+      dismissToast(id);
+    }
+  }, TOAST_MS);
+}
+
 function pump(visible: logic.Hint[], queue: logic.Hint[]): void {
   const r = logic.fillToasts(visible, queue);
   for (const t of r.visible) {
     if (!visible.includes(t)) {
-      setTimeout(() => {
-        dismissToast(t.id);
-      }, TOAST_MS);
+      endLater(t.id);
     }
   }
   toasts.value = r.visible;
