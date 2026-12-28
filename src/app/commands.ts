@@ -6,7 +6,7 @@ import type { UplinkPart } from '../features/network/sim/uplink';
 import type { GearKind, RackId } from '../worker/game/site/racks';
 import type { CircuitId, Outlet } from '../features/site/sim/types';
 import type { AirConOrder } from '../features/site/sim/siteCommands';
-import type { ToSim } from '../worker/protocol';
+import type { FitPart, ToSim } from '../worker/protocol';
 import { forView } from './machinesView';
 import * as simLink from './simLink';
 
@@ -18,9 +18,11 @@ const command =
   (...args: A): simLink.Sent =>
     simLink.send(forView(message(...args)));
 
-export const purchase = command((id: string) => ({ type: 'purchase', id }));
-/** Sell a spare part from the inventory back for most of its price. */
-export const sell = command((invId: string) => ({ type: 'sell', invId }));
+export const purchase = command((id: string, n?: number) => ({ type: 'purchase', id, n }));
+/** Sell a spare part from the inventory back for most of its price, and `more` of the same kind with it. */
+export const sell = command((invId: string, more?: string[]) => ({ type: 'sell', invId, more }));
+/** Take the last purchase or sale back. */
+export const undoDeal = command(() => ({ type: 'undoDeal' }));
 /** Drop a part from the queue of installs waiting for the running job (all of them without an id). */
 export const cancelSwap = command((invId?: string) => ({ type: 'cancelSwap', invId }));
 export const setCpuClock = command((clock: number) => ({ type: 'setCpuClock', clock }));
@@ -28,6 +30,8 @@ export const setRamClock = command((deviceId: string, clock: number) => ({ type:
 export const powerCycle = command(() => ({ type: 'powerCycle' }));
 // Assembly and keys (docs/ASSEMBLY.md): each refused action sets `lastError` and always refreshes the snapshot.
 export const install = command((invId: string, slotId?: string) => ({ type: 'install', invId, slotId }));
+/** Fit several parts in one go. */
+export const fitParts = command((parts: FitPart[]) => ({ type: 'fitParts', parts }));
 /** `confirm` accepts losing the datasets on a drive of a server. */
 export const uninstall = command((deviceId: string, confirm?: boolean) => ({ type: 'uninstall', deviceId, confirm }));
 /** The storage controller of a server: its drive sets and hot spares (features/storage/STORAGE.md). */

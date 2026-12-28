@@ -3,25 +3,26 @@
 import type { Snapshot } from '../../worker/game/game';
 import { describeId } from './logicDescribe';
 
+/** The shop's order of kinds (`SHOP_ORDER`), so a part lies in the same place of both. */
 const INVENTORY_ORDER = [
+  'case',
+  'board',
   'cpu',
   'cooler',
   'fan',
   'radiator',
   'ram',
   'psu',
-  'case',
-  'board',
   'storage',
   'vrm-sink',
   'ram-sink',
+  'helper',
   'nic',
   'gpu',
   'npu',
   'tpm',
-  'helper',
-  'router',
   'os',
+  'router',
 ];
 
 /** The inventory shelf groups: known kinds in shelf order, then any other kind, so no spare part is ever left off the shelf. */

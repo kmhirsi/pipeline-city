@@ -85,7 +85,7 @@
   border-bottom-width: 0.123rem;
   border-radius: 0;
   background: rgb(150 175 230 / 5%);
-  font: 500 0.71rem/1 var(--f-mono);
+  font: 500 0.76rem/1 var(--f-mono);
   color: var(--k-ink-2);
 }
 
@@ -94,7 +94,7 @@
   height: 1.111rem;
   padding: 0 0.247rem;
   border-bottom-width: 1px;
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   color: var(--k-ink-3);
 }
 
@@ -109,7 +109,7 @@
   padding: 0 0.309rem;
   background: var(--k-cyan);
   color: var(--k-cyan-ink);
-  font: 500 0.71rem/1 var(--f-mono);
+  font: 500 0.76rem/1 var(--f-mono);
 }
 
 /* A state lamp: grey is off, green runs, amber waits or warns, red is a fault. */
@@ -280,6 +280,9 @@
 
 /* A text button inside a message. */
 .k-link {
+  /* (the press area is taller than the line of text, and moves nothing) */
+  min-height: 1.7rem;
+  margin-block: -0.27rem;
   padding: 0.15rem 0.25rem;
   border: 0;
   border-radius: 0;
@@ -367,7 +370,7 @@
 }
 
 .hs-lab {
-  font: 600 0.741rem/1 var(--f-cond);
+  font: 600 0.8rem/1 var(--f-cond);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--k-ink-3);
@@ -386,7 +389,7 @@
 }
 
 .hs-val small {
-  font: 500 0.741rem/1 var(--f-mono);
+  font: 500 0.8rem/1 var(--f-mono);
   color: var(--k-ink-3);
 }
 
@@ -898,6 +901,8 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 /* stylelint-disable-next-line no-descending-specificity -- the earlier selector is the kit's segment (.k-seg): the two never match one element */
 :is(.notice, .toast) > button {
   flex: none;
+  min-width: 1.8rem;
+  min-height: 1.8rem;
   padding: 0.25rem 0.4rem;
   border: 0;
   border-radius: 0;
@@ -1037,7 +1042,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 }
 
 .invbtn-lab {
-  font: 600 0.833rem/1 var(--f-cond);
+  font: 600 0.8rem/1 var(--f-cond);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -1373,10 +1378,10 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   align-items: center;
   gap: 0.617rem;
   margin: 1.05rem 0 0.55rem;
-  font: 600 0.741rem/1 var(--f-cond);
-  letter-spacing: 0.12em;
+  font: 600 0.8rem/1 var(--f-cond);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--k-ink-3);
+  color: var(--k-ink-2);
 }
 
 .k-drawer-body h3::after {
@@ -1448,6 +1453,16 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   background: var(--k-cyan-bg);
   box-shadow: inset 0 0 0 1px var(--k-cyan-line);
   color: var(--k-cyan);
+}
+
+/* (a fold and a list say that they can be pressed) */
+#hud :is(select, summary):not(:disabled) {
+  cursor: pointer;
+}
+
+/* (an open panel takes the focus, so that Tab starts in it: the ring is for its buttons) */
+:is(.k-drawer, .k-win):focus {
+  outline: none;
 }
 
 /* ---------- The centre window ---------- */
@@ -1779,6 +1794,36 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   }
 }
 
+/* A message never lies on an open panel. Over a centre window there is room for one line: the lane gets wide, holds one message, and leaves the pause to the
+   clock tab (it says PAUSED too). Beside a drawer it keeps to the free part of the screen. Over the laptop it takes the top bar's place, which is dimmed then. */
+#hud:has(.k-win-back) .hud-lane {
+  max-width: min(96vw, 84rem);
+}
+
+#hud:has(.k-win-back) .hud-lane :is(.toast, .notice) {
+  min-height: 2.2rem;
+  padding-block: 0.2rem;
+  font-size: 0.93rem;
+  line-height: 1.15;
+}
+
+#hud:has(.k-win-back) .hud-lane > :is(.pause-note, .slow-note),
+#hud:has(.k-win-back) .hud-lane > .notice ~ .toasts {
+  display: none;
+}
+
+@media (width > 48em) {
+  #hud:has(.k-drawer) .hud-lane {
+    left: calc((100% - var(--k-drawer-room)) / 2);
+    max-width: calc(100% - var(--k-drawer-room) - 2rem);
+  }
+
+  #hud:has(.lap-back) .hud-lane {
+    top: 0.5rem;
+    z-index: 61;
+  }
+}
+
 /* A part lifted off the board: the shelf is the place to drop it. The part in the hand shows through. */
 .inv.drop {
   --fill: rgb(8 10 15 / 45%);
@@ -1927,7 +1972,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   height: 1.111rem;
   padding: 0 0.309rem;
   border: 1px solid var(--k-line-3);
-  font: 500 0.617rem/1 var(--f-mono);
+  font: 500 0.76rem/1 var(--f-mono);
   color: var(--k-ink-2);
 }
 
@@ -2420,7 +2465,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   height: 1.235rem;
   padding: 0 0.37rem;
   border: 1px solid rgb(2 26 34 / 45%);
-  font: 500 0.617rem/1 var(--f-mono);
+  font: 500 0.76rem/1 var(--f-mono);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -2718,7 +2763,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 }
 
 .sw-now i {
-  font: 600 0.741rem/1 var(--f-cond);
+  font: 600 0.8rem/1 var(--f-cond);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--k-ink-3);
@@ -3030,14 +3075,14 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 }
 
 #hud .kc-key i {
-  font: 400 0.741rem/1 var(--f-sans);
+  font: 400 0.8rem/1 var(--f-sans);
   font-style: normal;
   color: var(--k-ink-3);
 }
 
 #hud .kc-win .k-kbd {
   padding: 0 0.432rem;
-  font-size: 0.741rem;
+  font-size: 0.8rem;
   white-space: nowrap;
 }
 
@@ -3599,9 +3644,18 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   }
 }
 
-@media (width <= 95em) {
+/* (no room for the word beside its icon: it goes under it, as on the dock) */
+@media (48em < width <= 95em) {
+  .hud-lens .lensbtn {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    height: 2.75rem;
+    padding: 0 0.3rem;
+  }
+
   .lensbtn-lab {
-    display: none;
+    font: 500 0.78rem/1 var(--f-cond);
   }
 }
 
@@ -3617,8 +3671,10 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
     display: none;
   }
 
+  /* (the number and the kind of the job stay in full) */
   .hs-machine .hs-val {
-    max-width: 9rem;
+    max-width: 9.6rem;
+    font-size: 1.2rem;
   }
 
   .lvl {
@@ -3702,6 +3758,17 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   /* (five steps would lie over the dock: with a rack only the step the camera is at has its word) */
   .view-steps.five .view-step:not(.on) .view-lab {
     display: none;
+  }
+}
+
+/* (five steps reach the dock: the words stay, the icons go) */
+@media (66em < width <= 88em) {
+  .view-steps.five .ico {
+    display: none;
+  }
+
+  .view-steps.five .view-step {
+    padding: 0 0.85rem 0 1rem;
   }
 }
 
@@ -3852,7 +3919,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   }
 
   .invbtn-lab {
-    font-size: 0.7rem;
+    font-size: 0.8rem;
     letter-spacing: 0.04em;
   }
 

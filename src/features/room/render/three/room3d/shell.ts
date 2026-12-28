@@ -46,9 +46,6 @@ function backWall(m: Mesh): Mesh {
   return shell(m);
 }
 
-/** How far the back wall's second face stands before the first: enough for the depth buffer across the room. */
-const BEFORE = 60;
-
 /** A piece of the skirting or the shadow gap (`m`: the trim's tone by default). */
 const skirt = (r: Rect, [z0, z1]: [number, number], m: Material): Mesh => shell(softBox(r, z0, z1, m, 20));
 
@@ -115,20 +112,6 @@ export function buildSkirting({ R, fl, trim }: Build): void {
   R.add(skirt({ x: WEST_X, y: CEIL_Y, w: EAST_X - WEST_X, h: 220 }, [0, 40], gap));
   R.add(skirt({ x: WEST_X, y: CEIL_Y, w: 40, h: 220 }, [0, FRONT_Z], gap));
   R.add(skirt({ x: EAST_X - 40, y: CEIL_Y, w: 40, h: 220 }, [0, FRONT_Z], gap));
-}
-
-/**
- * The back wall and its skirting once more, for when the full rack stands there: a hair before the first ones, which keep in their light map the shade of the
- * cabinet and the picture that were there. The light bake lights these with the rack in the room.
- */
-export function rackWall({ fl, H, wall, trim }: Build): Mesh[] {
-  const run: Run = { x0: WEST_X, x1: EAST_X, z0: FRONT_Z, z1: FRONT_Z, out: '-z' },
-    [z0, z1] = runDepth(run),
-    r = runRect(run, fl);
-  return [
-    backWall(wall({ x: WEST_X, y: CEIL_Y, w: EAST_X - WEST_X, h: H }, FRONT_Z - BEFORE, FRONT_Z)),
-    skirt({ ...r, y: r.y - BEFORE, h: r.h + BEFORE }, [z0 - BEFORE, z1], trim),
-  ];
 }
 
 /** The floor: long smoked oak planks; a flat charcoal rug under the bed's west side (`RUG`). */

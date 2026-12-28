@@ -21,7 +21,7 @@ type Machine = Pick<Snapshot, 'devices' | 'slots' | 'boardTier' | 'caseTier' | '
 type Spec = boardSim.DeviceSpec;
 
 /** The places of the machine that take the part: of its type and size, and wide enough. */
-function placesFor(s: Machine, spec: Spec): Machine['slots'] {
+export function placesFor(s: Machine, spec: Spec): Machine['slots'] {
   const rules = boardSlots({ tier: s.boardTier, caseTier: s.caseTier, nextId: 1, devices: [] });
   return s.slots.filter((x) => {
     const rule = rules.find((r) => r.id === x.id);

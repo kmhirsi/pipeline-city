@@ -1,7 +1,7 @@
 // The light of the back wall's two lamps on what the light bake has no map for: the server racks. The rack's lamp (`RACK_LAMP`) lights their fronts, the wall's lamp
 // (over `PICTURE`) the full rack's rear. Neither is ever a live light of the scene, as each live light costs every surface of the room; the still things have
 // their light in the bake, and the racks' materials work it out themselves, with no shadow.
-import { Color, MeshStandardMaterial } from 'three';
+import { Color, MeshStandardMaterial, Vector4 } from 'three';
 import type * as threeTypes from 'three';
 import { glows } from '@/core/render/three/merge';
 import { isMesh } from '@/core/render/three/nodes';
@@ -12,8 +12,16 @@ import { PICTURE, RACK_LAMP, RACK_PLACE } from './plan';
 export const RACK_LAMP_LIGHT = { value: new Color(0, 0, 0) };
 /** The wall lamp's, the same way, and where it hangs (world). The light it leaves behind the rack does not go far in between the servers (`IN`). */
 export const WALL_LAMP_LIGHT = { value: new Color(0, 0, 0) };
-const WALL_LAMP = { x: PICTURE.x + PICTURE.w / 2, y: 400 - PICTURE.y, z: FRONT_Z - 1600 },
-  IN = 4500;
+const WALL_LAMP = { x: PICTURE.x + PICTURE.w / 2, y: 400 - PICTURE.y, z: FRONT_Z - 1600 };
+/** How far in from a rack's rear the wall lamp's light goes. */
+export const IN = 4500;
+/** Where the wall lamp's light is on a thing: `dot(it, vec4(world, 1))` is 0 where it ends and 1 where it is whole. This one is for what hangs on the back wall; a rack sets its own (`setShade`). */
+export interface LampIn {
+  value: threeTypes.Vector4;
+}
+const ON_WALL: LampIn = { value: new Vector4(0, 0, 1 / IN, 1 - RACK_PLACE.z / IN) };
+/** Nowhere: its shade sends the light down, so what hangs over it (the cable ladder) has none. */
+export const OVER_LAMP: LampIn = { value: new Vector4(0, 0, 0, -1) };
 
 /** The full rack's two light bars beside its front posts: their light at a unit from them (`shade.ts` has it on the rack), and their glow. The room sets both. */
 export const RACK_BARS = {
@@ -38,7 +46,7 @@ const SPOT = `#include <lights_fragment_begin>
     lampLight.color = uRackLamp * smoothstep(${Math.cos(RACK_LAMP.cone).toFixed(4)}, 1.0, dot(-lampLight.direction, lampAim)) / (lampD * lampD);
     lampLight.visible = true;
     RE_Direct(lampLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-    float lampIn = smoothstep(${(RACK_PLACE.z - IN).toFixed(1)}, ${RACK_PLACE.z.toFixed(1)}, (cameraPosition + transpose(mat3(viewMatrix)) * geometryPosition).z);
+    float lampIn = smoothstep(0.0, 1.0, dot(uLampIn, vec4(cameraPosition + transpose(mat3(viewMatrix)) * geometryPosition, 1.0)));
     if (lampIn > 0.0) {
       // (the wall under the lamp gives its light back, so it comes to each height from nearer than the lamp)
       vec3 wallAt = ${vec3(WALL_LAMP.x, WALL_LAMP.y, WALL_LAMP.z)};
@@ -72,16 +80,20 @@ export function lampLitUnder(
   });
 }
 
-/** Patches a material to take the two lamps' light; keeps an `onBeforeCompile` it already has. */
-export function lampLit<T extends threeTypes.MeshStandardMaterial>(m: T): T {
+/** Patches a material to take the two lamps' light (`within`: where the wall's lamp reaches it); keeps an `onBeforeCompile` it already has. */
+export function lampLit<T extends threeTypes.MeshStandardMaterial>(m: T, within: LampIn = ON_WALL): T {
   const prev = m.onBeforeCompile.bind(m),
     key = `${m.customProgramCacheKey()}|rack-lamp`;
   m.onBeforeCompile = (sh, r) => {
     prev(sh, r);
     sh.uniforms['uRackLamp'] = RACK_LAMP_LIGHT;
     sh.uniforms['uWallLamp'] = WALL_LAMP_LIGHT;
+    sh.uniforms['uLampIn'] = within;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRackLamp;\nuniform vec3 uWallLamp;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform vec3 uRackLamp;\nuniform vec3 uWallLamp;\nuniform vec4 uLampIn;',
+      )
       .replace('#include <lights_fragment_begin>', SPOT);
   };
   m.customProgramCacheKey = () => key;

@@ -118,6 +118,8 @@ describe('buildAtlas', () => {
     ];
     const a = await buildAtlas(meshes, 40, 2);
     expect(a.width).toBeGreaterThan(0);
+    // (even sides, so that a map has a half)
+    expect([a.width % 2, a.height % 2]).toStrictEqual([0, 0]);
     for (const [k, m] of a.meshes.entries()) {
       const { pos } = nth(meshes, k);
       expect(m.uv).toHaveLength((pos.length / 3) * 2);

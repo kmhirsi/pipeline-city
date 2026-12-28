@@ -89,17 +89,7 @@ export function* furnish(b: Build, bd: Bed, ns: Bedside): Generator<undefined> {
   plant.name = 'floor plant';
   ew.name = 'east wall';
   room.floorLamp.root.name = 'floor lamp';
-  R.add(
-    bd.root,
-    ns.root,
-    bookshelf,
-    dr,
-    plant,
-    ew,
-    room.bedLight,
-    room.floorLamp.root,
-    room.floorLight,
-    room.strips.root,
-  );
+  room.racks.fig.add(plant);
+  R.add(bd.root, ns.root, bookshelf, dr, ew, room.bedLight, room.floorLamp.root, room.floorLight, room.strips.root);
   wallLights(b);
 }

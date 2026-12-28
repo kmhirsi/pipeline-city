@@ -44,8 +44,13 @@ function Hero({ a }: { a: AccountsSnap }): JSX.Element {
   );
 }
 
-function Rows({ rows, top, kind }: { rows: [string, number][]; top: number; kind: 'mute' | '' }): JSX.Element {
-  return (
+/** The rows that are not zero, the biggest first. */
+function Rows(props: { rows: [string, number][]; top: number; kind: 'mute' | ''; none: string }): JSX.Element {
+  const { top, kind, none } = props;
+  const rows = props.rows.filter(([, v]) => v > 0);
+  return rows.length === 0 ? (
+    <p class="lap-none">{none}</p>
+  ) : (
     <ul class="lap-bars">
       {rows
         .toSorted((x, y) => y[1] - x[1])
@@ -108,10 +113,7 @@ function Payback({ purchases }: { purchases: PurchaseSnap[] }): JSX.Element {
 
 export function Accounts({ b }: { b: BusinessSnap }): JSX.Element {
   const a = b.accounts;
-  const known = b.market?.types.filter((t) => t.reached).map((t) => t.id);
-  const income = SHOWN_TYPES.map((t) => ({ t, v: a.income[TYPE_IDS.indexOf(t)] ?? 0 }))
-    .filter(({ t, v }) => v !== 0 || t === 'everyday' || known?.includes(t) === true)
-    .map(({ t, v }): [string, number] => [CLIENT_TYPES[t].name, v]);
+  const income = SHOWN_TYPES.map((t): [string, number] => [CLIENT_TYPES[t].name, a.income[TYPE_IDS.indexOf(t)] ?? 0]);
   const costs: [string, number][] = [
     ['Marketing', a.costs.marketing],
     ['Internet', a.costs.internet],
@@ -131,11 +133,11 @@ export function Accounts({ b }: { b: BusinessSnap }): JSX.Element {
       <div class="lap-a2">
         <section>
           <h3>Income a minute: {fmt.dollars(income.reduce((n, [, v]) => n + v, 0))}</h3>
-          <Rows rows={income} top={top} kind="" />
+          <Rows rows={income} top={top} kind="" none="No job was paid in the last minutes." />
         </section>
         <section>
           <h3>Costs a minute: {fmt.dollars(costOf(a))}</h3>
-          <Rows rows={costs} top={top} kind="mute" />
+          <Rows rows={costs} top={top} kind="mute" none="Nothing to pay now." />
         </section>
         <Payback purchases={a.purchases} />
       </div>

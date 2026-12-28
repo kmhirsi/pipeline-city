@@ -27,6 +27,7 @@ import { castersOf, lightGroups, mixLight } from './lights';
 import type * as lightsTypes from './lights';
 import { RoomParts } from './parts';
 import { setRouterShell } from './fade';
+import { shadesOf } from '../shade/shapes';
 import { disposeRoom, redrawShadows, setCityDetail, setLights, setShadows } from './shadows';
 import type {
   Ao,
@@ -275,6 +276,7 @@ export class Room3D extends RoomParts {
    * racks themselves are the board's (`world/racks.ts`). Returns whether anything changed.
    */
   setRacks(shown: backwallTypes.RacksShown): boolean {
+    this.sheets.set(shadesOf(shown, this.geo.desk.x1));
     return showRacks(this.racks, shown);
   }
 

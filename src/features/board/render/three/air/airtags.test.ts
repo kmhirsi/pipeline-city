@@ -258,7 +258,7 @@ describe('AirTags3D', () => {
       'airtag-chip airtag-chip-hub',
       'airtag-chip airtag-chip-use',
     ]);
-    expect(pill.textContent).toBe('sourcehands onuses');
+    expect(pill.textContent).toBe('givespasses onuses');
     // (it sits under the tag it names, and is not written again while it holds)
     const [wall, legend] = t.boxes();
     expect(must(legend).left).toBe(must(wall).left);

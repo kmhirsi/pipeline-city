@@ -14,6 +14,7 @@ export type {
   WebGLRenderer,
 } from 'three';
 export type { Bake, LightmapMix } from '@/core/render/three/lightmapmix';
+export type { LightGrid } from '@/core/render/three/lightgrid';
 export type { RoomEnv } from '../roomenv';
 export type { RoomFrame, RoomParts, RoomStep } from './parts';
 export type { Flight } from './flight';

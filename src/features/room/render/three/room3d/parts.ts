@@ -11,6 +11,7 @@ import { rackStates } from '../backwall/backwall';
 import { PICTURE, RACK_LAMP, along } from '../backwall/plan';
 import { chooseLights } from '../roomlights';
 import { DESK_D } from '../roomplan';
+import { ShadeSheets } from '../shade/sheets';
 import { KEY_DECAY, PRINT } from './consts';
 import type {
   Bake,
@@ -27,6 +28,7 @@ import type {
   Lamp,
   Lantern,
   Laptop,
+  LightGrid,
   LightmapMix,
   LinkLevels,
   Material,
@@ -82,6 +84,9 @@ export class RoomParts {
   hour = 12;
   /** The baked bounce once its files are in, and the light it was last summed for. */
   lightmap: LightmapMix | null = null;
+  /** The bake's light grid, for what stands anywhere in the room (`gridLit`), and the shade of what stands there. */
+  grid: LightGrid | null = null;
+  readonly sheets = new ShadeSheets();
   bake: Bake | null = null;
   mixKey = '';
   gone = false;

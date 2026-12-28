@@ -1,7 +1,8 @@
 // The room's light bake (`public/bake/room/`): its load, its lightmap on the meshes, and the merges that wait for it.
 
-import { setsOf } from '../backwall/backwall';
+import { guestSets, setsOf } from '../backwall/backwall';
 import { effective } from '@/app/graphics';
+import { LightGrid } from '@/core/render/three/lightgrid';
 import { LightmapMix, applyLightmap, loadBake, loadDirect } from '@/core/render/three/lightmapmix';
 import { shareMaterials } from '@/core/render/three/sharing';
 import { mergePalette } from '@/core/render/three/merge';
@@ -74,15 +75,25 @@ export function mergeAfterBake(root: Object3D, envs: RoomEnv, skip: readonly Obj
   });
 }
 
+/** The bake's light grid, for the materials that read it (`gridLit`); an older bake has none, and they keep the probe's light. */
+function takeGrid(room: RoomParts, { manifest, grid }: Bake): void {
+  if (manifest.grid && grid) {
+    room.grid?.dispose();
+    room.grid = new LightGrid(manifest.grid, grid, manifest.groups);
+    room.grid.use();
+  }
+}
+
 /** The bake's lightmap on the meshes it knows. The others keep the probe; the dev build names them (the bake is older than the room). */
 export function takeBake(room: RoomParts, b: Bake): void {
   const mix = new LightmapMix(b),
-    hidden = setsOf(room.racks).filter((s) => !s.visible);
+    guests = guestSets(room.racks),
+    was = setsOf(room.racks).map((s) => [s, s.visible] as const);
   // (the bake is of the first board in the first case: there each mesh has its hash. With another tier the desk and what stands on it
   // move, and those meshes are found by their count of corners, `loose`; a mesh with no pair keeps the probe's light)
-  // (the racks' sets that do not show now are in the bake too: it takes only what shows)
-  for (const s of hidden) {
-    s.visible = true;
+  // (it takes only what shows: the decor that does not show now is in the bake too, and a guest is not)
+  for (const [s] of was) {
+    s.visible = !guests.includes(s);
   }
   applyLightmap(room.root, b, {
     map: mix.texture,
@@ -91,10 +102,11 @@ export function takeBake(room: RoomParts, b: Bake): void {
       room.envs.twin(src, c);
     },
   });
-  for (const s of hidden) {
-    s.visible = false;
+  for (const [s, on] of was) {
+    s.visible = on;
   }
   room.lightmap = mix;
+  takeGrid(room, b);
   room.bake = b;
   room.mixKey = '';
   shareRoom(room);

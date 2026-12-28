@@ -96,7 +96,7 @@ function RowRules({ r }: { r: levelUi.MilestoneRow }) {
         class="chip"
         title={`Clients wait about ${r.waitS} s${strict ? ': less patient than the level before' : ''}.`}
       >
-        <Icon name="clock" size={11} /> {r.waitS} s
+        <Icon name="clock" size={13} /> Clients wait {r.waitS} s
         {strict && (
           <span class="ms-arrow down" aria-label="stricter">
             &#9660;
@@ -104,7 +104,7 @@ function RowRules({ r }: { r: levelUi.MilestoneRow }) {
         )}
       </span>
       <span class="chip" title={`Payouts x${fmtNum(r.payMul, 2)}${pay ? ': bigger than the level before' : ''}.`}>
-        <Icon name="dollar" size={11} /> x{fmtNum(r.payMul, 2)}
+        <Icon name="dollar" size={13} /> Pay x{fmtNum(r.payMul, 2)}
         {pay && (
           <span class="ms-arrow up" aria-label="bigger">
             &#9650;
@@ -113,7 +113,7 @@ function RowRules({ r }: { r: levelUi.MilestoneRow }) {
       </span>
       {r.newJobs.map((j) => (
         <span class="chip" key={j.id} title={`New clients: ${j.hint}`}>
-          <Icon name={j.icon} size={11} /> {j.label}
+          <Icon name={j.icon} size={13} /> {j.label}
         </span>
       ))}
     </div>

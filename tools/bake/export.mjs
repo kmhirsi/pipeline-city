@@ -84,8 +84,6 @@ async function exportIn(p) {
     const mod = typeof loaded === 'object' && loaded !== null ? loaded : {};
     const { exportRoom } = mod;
     mustExport(exportRoom);
-    // (both server racks stand in the room: they are in the way of the light in the bake's second pass, `scene.ts`)
-    await globalThis.__board?.rack({ stand: 'both' });
     const parts = globalThis.__board?.parts(),
       room = parts?.room,
       machine = parts?.machine;
@@ -102,7 +100,6 @@ async function exportIn(p) {
         sets: room.racks,
       },
       [machine.root],
-      globalThis.__board?.scene.children.filter((o) => o.name === 'rack') ?? [],
     );
   });
 }

@@ -57,7 +57,15 @@ function useEscapeCloses(open: boolean) {
   }, [open]);
 }
 
-function OsHeader({ title, tab, setTab }: { title: string; tab: ostabs.OsTab; setTab: (t: ostabs.OsTab) => void }) {
+interface HeaderProps {
+  title: string;
+  tab: ostabs.OsTab;
+  setTab: (t: ostabs.OsTab) => void;
+  /** With no system there is nothing on the pages. */
+  pages: boolean;
+}
+
+function OsHeader({ title, tab, setTab, pages }: HeaderProps) {
   return (
     <>
       <PanelHead
@@ -67,7 +75,7 @@ function OsHeader({ title, tab, setTab }: { title: string; tab: ostabs.OsTab; se
         closeLabel="Close OS window"
         onClose={closeOs}
       />
-      <PanelTabs label="Operating system" tabs={OS_TABS} value={tab} onPick={setTab} />
+      {pages && <PanelTabs label="Operating system" tabs={OS_TABS} value={tab} onPick={setTab} />}
     </>
   );
 }
@@ -93,6 +101,7 @@ export function OsModal(): JSX.Element | null {
       }}
     >
       <div
+        tabIndex={-1}
         class="card almanac ospanel k-win k-plate lit"
         data-cue="ui_panel_open"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box styles and stays shut without showModal
@@ -100,14 +109,9 @@ export function OsModal(): JSX.Element | null {
         aria-modal="true"
         aria-label="Operating system"
       >
-        <OsHeader title={s.os ? s.os.name : 'Operating system'} tab={tab} setTab={setTab} />
+        <OsHeader title={s.os ? s.os.name : 'Operating system'} tab={tab} setTab={setTab} pages={s.os !== null} />
         <div class="os-body k-win-body">
-          {!s.os && (
-            <section>
-              <div class="mute sub">No OS is installed. Buy one in the shop and install it on a drive.</div>
-            </section>
-          )}
-          {s.os && <OsBody tab={tab} s={s} act={actions} history={history} />}
+          <OsBody tab={tab} s={s} act={actions} history={history} />
         </div>
       </div>
     </div>

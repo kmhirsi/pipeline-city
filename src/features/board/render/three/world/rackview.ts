@@ -87,7 +87,14 @@ function holding({ stage: { W, H } }: Scope, box: Box3, { yaw, pitch, fov, margi
   );
 }
 
-/** The same with its eye in the room: where a wall would stop it, a wider lens brings it in. `open`: the back wall gives way. */
+/** How far of the way from what it looks at to the eye is still in the room on one axis, 0 to 1. */
+function inside(at: number, eye: number, [low, high]: readonly [number, number]): number {
+  const end = Math.min(high, Math.max(low, eye));
+  return end === eye || Math.abs(eye - at) < 1 ? 1 : Math.max(0.05, (end - at) / (eye - at));
+}
+
+/** The same with its eye in the room: where a wall would stop it, a wider lens brings it in. On a narrow screen (a phone held upright) that is not enough: the eye stops at
+ * the wall, and the sides of the box are out of the picture. `open`: the back wall gives way. */
 export function fitted(s: Scope, box: Box3, { look, open }: { look: Look; open: boolean }): OrbitView {
   const room = eyeRoom(),
     z1 = open ? FRONT_Z + BEHIND : room.z1;
@@ -95,11 +102,13 @@ export function fitted(s: Scope, box: Box3, { look, open }: { look: Look; open: 
   for (let fov = look.fov + 2; fov <= WIDEST; fov += 2) {
     const e = eyeOf(v);
     if (e.x >= room.x0 && e.x <= room.x1 && e.z >= (look.from ?? room.z0) && e.z <= z1) {
-      break;
+      return v;
     }
     v = holding(s, box, { ...look, fov });
   }
-  return v;
+  const e = eyeOf(v),
+    near = Math.min(inside(v.x, e.x, [room.x0, room.x1]), inside(v.z, e.z, [room.z0, z1]));
+  return { ...v, height: v.height * near };
 }
 
 /** The view of what is asked. `rear`: from behind; the half rack is where its roll takes it. */

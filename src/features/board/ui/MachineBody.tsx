@@ -3,11 +3,11 @@ import { useEffect } from 'preact/hooks';
 import { selected } from '@/app/hover';
 import { dragging } from '@/app/interaction';
 import type { PanelTab } from '@/core/ui/kit/Panel';
-import { Stats } from '@/core/ui/panels/Stats';
 import { openMachine } from '@/core/ui/state';
 import { TracePanel } from '@/features/cpu/ui/TracePanel';
 import { NetPanel } from '@/features/network/ui/NetPanel';
-import { PowerPage } from './PowerPage';
+import { Overview } from './overview/Overview';
+import { PowerPage } from './power/PowerPage';
 
 type MachineTab = NonNullable<Parameters<typeof openMachine>[0]>;
 type Snap = Parameters<typeof PowerPage>[0]['s'];
@@ -16,7 +16,7 @@ const OVERVIEW: PanelTab<MachineTab> = {
   id: 'overview',
   label: 'Overview',
   icon: 'gauge',
-  title: 'Speed, stalls, clients and parts',
+  title: 'What the machine does, and what slows it down',
 };
 const POWER: PanelTab<MachineTab> = {
   id: 'power',
@@ -37,9 +37,13 @@ const TRACE: PanelTab<MachineTab> = {
   title: 'What the processor does, cycle by cycle',
 };
 
+/** The level that opens the Trace: before it, its lines name things that the game has not shown yet. */
+const TRACE_LEVEL = 8;
+export const traceReady = (s: Pick<Snap, 'level' | 'sandbox'>): boolean => s.sandbox || s.level.level >= TRACE_LEVEL;
+
 /** The drawer's tabs: the Network one only while there is a network card. */
-export function machineTabs(hasNet: boolean): PanelTab<MachineTab>[] {
-  return hasNet ? [OVERVIEW, POWER, NETWORK, TRACE] : [OVERVIEW, POWER, TRACE];
+export function machineTabs(hasNet: boolean, hasTrace: boolean): PanelTab<MachineTab>[] {
+  return [OVERVIEW, POWER, ...(hasNet ? [NETWORK] : []), ...(hasTrace ? [TRACE] : [])];
 }
 
 /** A screen that takes Escape before the drawer does: a dialog, the menu, Settings. */
@@ -74,5 +78,5 @@ export function body(tab: MachineTab, s: Snap): ReturnType<typeof NetPanel> {
   if (tab === 'network') {
     return <NetPanel />;
   }
-  return tab === 'trace' ? <TracePanel /> : <Stats />;
+  return tab === 'trace' ? <TracePanel /> : <Overview />;
 }

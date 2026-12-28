@@ -74,8 +74,8 @@ export interface BakeMesh {
   name: string;
   hash: string;
   receiver: boolean;
-  /** It is there only with the server racks, or only without them (`bake.py` bakes the room in both states); none: always. */
-  state?: 'racks' | 'none';
+  /** Decor that makes way for a machine: the pass it bakes in, in the empty room (`bake.py`). None: it never leaves the room. */
+  state?: 'decor' | 'legs';
   pos: string;
   nrm: string;
   index: string | null;
@@ -107,6 +107,9 @@ export interface BakeScene {
   sunHours: number[];
   /** The room's inside (Blender's frame): min and max corners. */
   room: [number, number, number, number, number, number];
+  /** The light grid: its plan (world), and its points (Blender's frame) in the file's order. */
+  grid: { size: [number, number, number]; from: [number, number, number]; step: [number, number, number] };
+  points: [number, number, number][];
 }
 
 /** One light at the power it has now: a point's or a spot's intensity in Blender's metres (the game's falls off by units squared), an area's radiance. */
