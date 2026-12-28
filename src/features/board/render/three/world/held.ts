@@ -104,7 +104,7 @@ export interface Held {
    * linked the frame draws nothing, and the canvas keeps its last picture.
    */
   linking: Program[] | null;
-  /** With `linking`: the programs of parts that may come later, started a slice at a time (`part-kit.ts`); null: all have started. */
+  /** With `linking`: what starts them, a slice at a time, and then those of parts that may come later (`part-kit.ts`); null: all have started. */
   kit: Generator<void> | null;
   /** The linked programs that have not had their first use (`prime`): null until all have linked. */
   priming: Program[] | null;

@@ -100,6 +100,11 @@ export class CityGlow {
   /** The wide chain (`LEVELS_WIDE`, weighed by `UP_K`): High's. Off, the chain is Low's, each step added as it is. */
   wide = false;
 
+  /** What the steps are drawn with, for `startPassPrograms`. */
+  get materials(): ShaderMaterial[] {
+    return [this.bright.mat, this.down.mat, this.up.mat];
+  }
+
   /** The glow, the size of half the picture. */
   get texture(): threeTypes.Texture | null {
     return this.levels[0]?.texture ?? null;
@@ -177,9 +182,9 @@ export class CityGlow {
     for (const t of this.levels) {
       t.dispose();
     }
-    this.bright.mat.dispose();
-    this.down.mat.dispose();
-    this.up.mat.dispose();
+    for (const m of this.materials) {
+      m.dispose();
+    }
     this.quad.dispose();
   }
 }

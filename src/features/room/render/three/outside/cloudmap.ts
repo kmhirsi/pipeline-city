@@ -7,7 +7,7 @@
 import { HalfFloatType, LinearFilter, NoBlending, ShaderMaterial, Vector3, WebGLRenderTarget } from 'three';
 import type * as threeTypes from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { cloudNoise } from './cloudnoise';
+import { cloudNoise, noiseMaterial } from './cloudnoise';
 import { CLOUD_LAYOUT } from './skyclouds';
 
 /** The map's size and the march's steps, at High and at Low; the noise's size. */
@@ -152,6 +152,7 @@ export class CloudMap {
     cover: { value: 0.75 },
   };
   private readonly mat: ShaderMaterial;
+  private readonly noiseMat = noiseMaterial();
   private readonly quad: FullScreenQuad;
   private noise: threeTypes.WebGL3DRenderTarget | null = null;
   /** The finished map (its index), the next strip of the other one, the clocks each was drawn for. */
@@ -180,6 +181,11 @@ export class CloudMap {
       toneMapped: false,
     });
     this.quad = new FullScreenQuad(this.mat);
+  }
+
+  /** What the clouds are drawn with, for `startPassPrograms`: both draw in the first picture. */
+  get materials(): ShaderMaterial[] {
+    return [this.mat, this.noiseMat];
   }
 
   /** (a lost context takes the maps and the noise with it: they are drawn again whole) */
@@ -239,7 +245,7 @@ export class CloudMap {
     }
     const was = r.getRenderTarget();
     if (!this.noise) {
-      this.noise = cloudNoise(r, this.size.noise);
+      this.noise = cloudNoise(r, this.size.noise, this.noiseMat);
       this.u.tNoise.value = this.noise.texture;
     }
     const [sx, sy, sz] = look.sun,
@@ -274,7 +280,9 @@ export class CloudMap {
     for (const m of this.maps) {
       m.dispose();
     }
-    this.mat.dispose();
+    for (const m of this.materials) {
+      m.dispose();
+    }
     this.quad.dispose();
   }
 }

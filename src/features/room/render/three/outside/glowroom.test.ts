@@ -95,6 +95,24 @@ describe('a room drawn in lots', () => {
     });
     expect(n).toBe(2);
   });
+
+  it('keeps the count of lights when a machine takes the place of another between two lots', () => {
+    const { scene } = room(),
+      old = new PointLight(),
+      next = new PointLight(0xff_ff_ff, 3);
+    scene.add(new Group().add(old));
+    const list = roomOf(scene, blacks, 2),
+      drawn: threeTypes.Object3D[] = [];
+    old.parent?.removeFromParent();
+    scene.add(new Group().add(next));
+    drawLot(list, 1, () => {
+      drawn.push(...scene.children.filter((o) => o instanceof PointLight));
+      expect(next.intensity).toBe(0);
+    });
+    expect(drawn).toHaveLength(2);
+    expect(drawn).toContain(next);
+    expect(next.intensity).toBe(3);
+  });
 });
 
 describe('glowOnly on a cheap mesh', () => {
