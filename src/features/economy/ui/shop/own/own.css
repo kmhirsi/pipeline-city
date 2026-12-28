@@ -33,7 +33,7 @@
 }
 
 .bb-many .k-seg > button {
-  font-size: 0.86rem;
+  font: 500 0.86rem/1 var(--f-sans);
 }
 
 .bb-line {
@@ -58,4 +58,53 @@
 
 .bb-why > svg {
   flex: none;
+}
+
+/* The foot of a tile: what he has of it on the first line, the presses under it. Too dear is the price in ink and what is missing; a level lock is grey with its lock. */
+.rung .rfoot {
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  margin-top: 0.15rem;
+}
+
+.rung .rfoot .need {
+  gap: 0.3rem;
+  font: 600 0.76rem/1.2 var(--f-sans);
+}
+
+.rung .rfoot button.buy {
+  justify-content: center;
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0 0.4rem;
+  text-align: center;
+  font: 650 0.8rem/1 var(--f-sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* (the press that fits it is the next step: another copy is a quiet offer beside it) */
+.shop .rung button.primary + button.buy.more:not(:hover) {
+  background: var(--veil);
+  color: var(--ink);
+}
+
+.rung .rfoot .need.dear {
+  flex-direction: column;
+  gap: 0.2rem;
+  font-weight: 500;
+  color: var(--warn);
+}
+
+.need.dear b {
+  font: 650 0.86rem/1 var(--f-sans);
+  color: var(--k-ink);
+}
+
+.rung .rfoot button.lockbadge {
+  min-height: 1.75rem;
+  padding: 0 0.7rem;
+  font: 600 0.76rem/1 var(--f-sans);
 }

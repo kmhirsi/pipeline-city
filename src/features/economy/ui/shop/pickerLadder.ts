@@ -98,14 +98,15 @@ function rungFor(c: LadderCtx, id: string): LadderStep {
   const { s } = c;
   const p = s.purchases.find((x) => x.id === id);
   const rung = headOf(c.kind, id, p);
-  const inst = c.installed.find((x) => x.spec === id);
+  const all = c.installed.filter((x) => x.spec === id);
+  const [inst] = all;
   const copies = c.crate.filter((x) => x.spec === id);
   // The player level comes first: before money, hardware and "later".
   const lock = lockOf(s, id, p);
   const spares = copies.length > 0 ? copies.length : undefined;
   const more = p && p.later !== true ? moreOffer(s, p, lock) : undefined;
   if (inst) {
-    return { ...rung, state: 'installed', devId: inst.devId || undefined, spares, more };
+    return { ...rung, state: 'installed', devId: inst.devId || undefined, fitted: all.length, spares, more };
   }
   const [inv] = copies;
   if (inv) {

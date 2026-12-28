@@ -3,80 +3,11 @@ import { highlight } from '@/app/interaction';
 import { purchase } from '@/app/store';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
-import { closeShop, openMilestones } from '@/core/ui/state';
-import * as levelUi from '../progress/levelui';
+import { closeShop } from '@/core/ui/state';
 import type * as picker from './picker';
+import { LockBadge, OwnedFoot, TooDear } from './own/OwnedFoot';
 import { PartArt } from './PartArt';
 import { shortName } from './pickerText';
-
-/** The lock and "Level N" of an item the player level still gates. Pressing it opens the milestone screen at that level. */
-export function LockBadge({ lock, reason }: { lock: levelUi.LevelLock; reason?: string | undefined }): JSX.Element {
-  return (
-    <button
-      type="button"
-      class="lockbadge"
-      title={reason}
-      aria-label={`Locked: unlocks at Level ${lock.level}, ${lock.name}. Show the levels`}
-      onClick={(e) => {
-        e.stopPropagation();
-        openMilestones(lock.level);
-      }}
-    >
-      <Icon name="lock" size={11} /> {levelUi.lockBadge(lock)}
-    </button>
-  );
-}
-
-/** The small "+ price" on a fitted or spare tile (or board card): buy another copy, which goes into the inventory. */
-function MoreButton({ specId, more }: { specId: string; more: levelUi.MoreOffer | undefined }): JSX.Element | null {
-  if (!more || (more.state !== 'ready' && more.state !== 'poor')) {
-    return null;
-  }
-  const free = more.free === true;
-  const cost = free ? 'free' : fmtMoney(more.price);
-  if (more.state === 'poor') {
-    return (
-      <span class="need warn more" title={`Buy another: ${more.reason ?? ''}`}>
-        + {cost}
-      </span>
-    );
-  }
-  return (
-    <button
-      type="button"
-      class="primary buy more"
-      aria-label={free ? 'Take another' : `Buy another for ${cost}`}
-      title={free ? 'Take another. It goes into Parts.' : `Buy another for ${cost}. It goes into Parts.`}
-      onClick={(e) => {
-        e.stopPropagation();
-        purchase(specId);
-      }}
-    >
-      {free ? '+ 1' : `+ ${cost}`}
-    </button>
-  );
-}
-
-/** The foot of a part you own (fitted, or a spare in the inventory), with the offer of another copy. */
-function OwnedFoot({ step }: { step: picker.LadderStep }): JSX.Element {
-  const spares = step.spares ?? 0;
-  const fitted = step.state === 'installed';
-  return (
-    <>
-      {fitted ? (
-        <span class="need ok" title={spares > 0 ? `${spares} more in Parts` : undefined}>
-          <Icon name="check" size={11} /> {step.goesTo === 'wall' ? 'In place' : 'Fitted'}
-          {spares > 0 ? ` +${spares}` : ''}
-        </span>
-      ) : (
-        <span class="need ok">
-          <Icon name="box" size={11} /> Spare{spares > 1 ? ` x${spares}` : ''}
-        </span>
-      )}
-      <MoreButton specId={step.specId} more={step.more} />
-    </>
-  );
-}
 
 /** Where a thing that has a place of its own goes when it is bought, and the tag that it has in place of a tier. */
 const PLACES = {
@@ -110,14 +41,6 @@ function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
 /** What the rung offers: what you own, the buy button, or why there is none. */
 export function RungFoot({ step }: { step: picker.LadderStep }): JSX.Element | null {
   const { state, reason } = step;
-  // A spare the sim will not fit right now (e.g. the OS needs more memory fitted first): the reason is in the rung.
-  if (state === 'crate' && reason?.startsWith('In Parts') !== true) {
-    return (
-      <span class="need warn" title={reason}>
-        <Icon name="lock" size={11} /> Not yet
-      </span>
-    );
-  }
   if (state === 'installed' || state === 'crate') {
     return <OwnedFoot step={step} />;
   }
@@ -125,11 +48,7 @@ export function RungFoot({ step }: { step: picker.LadderStep }): JSX.Element | n
     return <BuyButton step={step} />;
   }
   if (state === 'poor') {
-    return (
-      <span class="need warn" title={reason}>
-        <Icon name="dollar" size={11} /> {step.free === true ? 'free' : fmtMoney(step.price ?? 0)}
-      </span>
-    );
+    return <TooDear price={step.free === true ? 'free' : fmtMoney(step.price ?? 0)} reason={reason} />;
   }
   if (state === 'level') {
     return step.lock ? <LockBadge lock={step.lock} reason={reason} /> : null;

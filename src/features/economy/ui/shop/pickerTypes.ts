@@ -124,6 +124,8 @@ export interface LadderStep {
   applied?: boolean | undefined;
   /** It does not go on the shelf. `desk`: a whole PC, and the player goes to it (the shop closes). `rack`: a rack or a server, only its kit goes on the shelf. `wall`: a thing for the room. */
   goesTo?: 'desk' | 'rack' | 'wall' | undefined;
+  /** How many of it the machine in view has, on a fitted tile. */
+  fitted?: number | undefined;
   /** Copies of it in the inventory (a spare), on a fitted or spare tile. */
   spares?: number | undefined;
   /** Buying another copy: set on a fitted or spare tile, where the tile itself has no buy button. */

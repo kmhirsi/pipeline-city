@@ -1,15 +1,13 @@
 // The shop's box for the part in view: how many the player has, how many he takes, what it costs and leaves, and then the press that fits them.
-// oxlint-disable-next-line import/no-unassigned-import -- the styles of the box, the tiles' counts and the news
-import './own.css';
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
-import { fitParts, purchase } from '@/app/store';
-import { Icon } from '@/core/ui/kit/Icons';
+import { purchase } from '@/app/store';
 import { fmtMoney } from '@/core/ui/logic';
 import type { Snapshot } from '@/worker/game/game';
 import { lockOf } from '../../progress/levelui';
-import { LockBadge } from '../PickerRung';
 import { buyCount, setCount } from './buyCount';
+import { Closed } from './Closed';
+import { FitLine } from './FitLine';
 import * as own from './own';
 
 const QUICK = [1, 2, 4];
@@ -114,50 +112,6 @@ function BuyLine({
         </span>
       )}
     </div>
-  );
-}
-
-/** The next step of a part that lies in Parts: one press fits it, or the reason why it cannot go in. */
-function FitLine({ s, spare }: { s: Snapshot; spare: own.Own['spare'] }): JSX.Element | null {
-  const plan = own.fitPlan(s, spare),
-    [first] = spare;
-  if (first === undefined) {
-    return null;
-  }
-  if (plan === null) {
-    const queued = s.pendingSwaps.some((p) => spare.some((x) => x.id === p.invId));
-    return (
-      <p class="bb-why">
-        <Icon name={queued ? 'clock' : 'lock'} size={12} />
-        {queued ? 'It goes in when the job is done' : (first.reason ?? 'No free place for it in this machine')}
-      </p>
-    );
-  }
-  return (
-    <button
-      type="button"
-      class={`k-btn bb-fit ${plan.isDown ? '' : 'primary'}`}
-      data-cue="ui_confirm"
-      onClick={() => {
-        fitParts(plan.parts);
-      }}
-    >
-      <Icon name="check" size={13} /> {own.fitWord(plan)}
-    </button>
-  );
-}
-
-/** What the shop says for a part that it does not sell now. */
-function Closed({ s, offer }: { s: Snapshot; offer: Snapshot['purchases'][number] | undefined }): JSX.Element {
-  const lock = offer && lockOf(s, offer.id, offer);
-  return lock ? (
-    <p class="bb-why">
-      <LockBadge lock={lock} /> {lock.name}
-    </p>
-  ) : (
-    <p class="bb-why">
-      <Icon name="lock" size={12} /> {offer?.blocked ?? 'Not for sale yet'}
-    </p>
   );
 }
 
