@@ -7,18 +7,18 @@ import type { Snapshot } from '@/worker/game/game';
 import { gameAlerts } from '../alerts/gameAlerts';
 import { GameBadges } from '../alerts/GameBadges';
 import { GameHeat } from '../heat/GameHeat';
-import { useGameFeed } from '../perf/gameFeed';
 import { GamePerf } from '../perf/GamePerf';
 import { PcBoxes } from './PcBoxes';
 import { keysShow, rackInView, statusView } from './statusView';
+import { useTagNote } from './tagNote';
 
 /** The world id of the PC's case in focus. */
 const CASE = 'case';
 
-/** The boxes over the world: the Status overlay's with its marks, a line from the Performance overlay in the room, and that overlay's own. */
+/** The boxes over the world: the Status overlay's with its marks and its line on a change of parts, and the Performance overlay's own. */
 export function StatusHud({ s }: { s: Snapshot }): JSX.Element {
   const view = statusView.value,
-    { feed, slowed } = useGameFeed(),
+    { feed, note } = useTagNote(),
     alerts = gameAlerts(s);
   return (
     <>
@@ -33,7 +33,7 @@ export function StatusHud({ s }: { s: Snapshot }): JSX.Element {
             alerts={alerts.list}
             anchor={rackInView.value ?? CASE}
             near={view === 'case'}
-            note={view === 'room' && slowed !== null ? <span class="pf-slowed">{slowed}</span> : null}
+            note={note}
           />
           {keysShow() && <KeyHeap s={s} beside={CASE} />}
         </div>

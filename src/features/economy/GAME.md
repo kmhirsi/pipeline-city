@@ -149,6 +149,17 @@ Items are device spec ids: CPU `cpu1`, `cpu2`; RAM `ram1`, `ram2`; cooler `coole
 
 A spare in the inventory can be sold (`sell(invId)`, message `sell`): the player gets `SELL_RATE` (80%) of its list price, rounded down, so 20% is lost (`sellValue` in `economy.ts`; `InventorySnap.sellPrice`). The starter crate's free parts count as the $10 spare floor (they sell for $8), the same price the shop asks for them. Only inventory items: an installed part must be uninstalled first. The part a queued swap is waiting to fit is refused. The sandbox has no money, so selling is refused there. In the UI: select a tile, press its Sell button.
 
+### A copy of a machine
+
+The message `copyMachine` buys and builds one more machine like the one that it names (`sim/copyMachine.ts`). `planCopy` (`sim/copyPlan.ts`, pure) says what it takes, and the sim and the page both read it, so the price on the screen is the price that is paid.
+
+- **What it buys**: the bare machine from the shop (the second PC, or the server with the same chassis; never a rack), then each part that does not come with it and does not lie in Parts. It uses the commands of the player: `purchase`, `install`, `connectCable`, `installOs`. There is no fee and no discount.
+- **What it copies**: the case, the board, each part in the same slot, the drive sets and spare bays, the OS on the same drive with its spool settings, the clocks and the cables. It copies no data, no wear and no port of the router.
+- **When not**: no place or no such machine for sale, then a level lock, then too little money, in this order. Nothing is bought in part.
+- **After it**: the copy is off and in view. What its kit has too much stays in Parts. A name of the player's own counts on ("Web box 2").
+
+The window is `ui/copy/CopyWindow.tsx`. The foot of the Machine drawer opens it once the machine in view starts and the shop sells one more of its kind at this level (`canCopy`).
+
 ## The power bill
 
 Code: `src/features/economy/sim/bill.ts` (`billTick`, called first in `advanceBaseTick`); UI: `src/features/economy/ui/progress/PowerBill.tsx`, `billChip` in `src/core/ui/logic.ts`. Owner decisions (T127): a **flat rate**, **periodic and auto-paid**, an unpaid bill **cuts the wall**, the HUD shows **a line plus a detail popover**.
