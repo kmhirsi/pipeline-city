@@ -148,7 +148,7 @@ export const CPU_SPECS: DeviceSpec[] = [
     threads: 2,
     price: 35_000,
     idleW: 9,
-    loadW: 115,
+    loadW: 100,
     heatFactor: 1,
     after: 'cpu4',
     branch: 'multicore',

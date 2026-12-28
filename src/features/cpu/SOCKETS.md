@@ -14,7 +14,7 @@ Status: built, for the server of [`docs/SERVER_RACK.md`](../../../docs/SERVER_RA
 - A server also has a steady rate that grows with its cores ([`SERVER_RACK.md`](../../../docs/SERVER_RACK.md) "A server's steady rate").
 - The cores are the in-order cores of `cpu5s`: small, and two threads take turns on a miss.
 - Each has four memory channels and takes error-corrected sticks only.
-- For comparison: `cpu5s` takes 95 W and `cpu5h` 115 W.
+- For comparison: `cpu5s` takes 95 W and `cpu5h` 100 W.
 
 ## Two processors (`src/features/board/sim/sockets.ts`)
 
