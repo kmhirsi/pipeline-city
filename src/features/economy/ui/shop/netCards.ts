@@ -3,11 +3,11 @@
 
 import type { Snapshot } from '@/worker/game/game';
 import { describeId, KIND_LABEL } from '@/core/ui/logic';
-import { hotPluggable } from '@/features/board/sim/cableList';
 import { fmtMbit, isJackId } from '@/features/network/ui/netdesc';
 import { jackPort, netStateLines } from '@/features/network/ui/netui';
 import { portTableReady } from '@/features/network/ui/portTableState';
-import { described, emptyCard, filled } from './pickerBase';
+import { cableActions, cableLine, pullLoses } from './cableActions';
+import { described, emptyCard } from './pickerBase';
 import { ladderFor, moreActions, nextUpgrade } from './pickerLadder';
 import type { PickerAction, PickerLine, PickerModel } from './pickerTypes';
 
@@ -87,9 +87,10 @@ function lanCard(id: string, s: Snapshot): PickerModel {
             text: `Plugged into ${where ?? 'a jack'}. Drag the plug to another jack to move it; the machine can stay on.`,
           }
         : { level: 'warn', text: c?.blocked ?? 'Not plugged in. Drag the plug onto a network jack.' },
+      ...(c?.connected === true ? pullLoses(s) : []),
       ...netStateLines(s),
     ],
-    actions: plugAction(s, c),
+    actions: cableActions(s, c),
   };
 }
 
@@ -116,41 +117,13 @@ function jackCard(id: string, s: Snapshot): PickerModel {
   return { ...emptyCard(id, 'info', d), lines };
 }
 
-/** A loose cable goes in with one press, as a drag of its plug does it. */
-function plugAction(s: Snapshot, c: Snapshot['cables'][number] | undefined): PickerAction[] {
-  if (c === undefined || c.connected || filled(c.blocked)) {
-    return [];
-  }
-  const why = s.powered && !hotPluggable(c.id) ? 'Power the machine off first' : undefined;
-  return [{ id: 'plugCable', cable: c.id, label: 'Plug it in', primary: true, why }];
-}
-
-/** How a plug comes out. */
-function pullWords(id: string, powered: boolean): string {
-  if (id.startsWith('cord:')) {
-    return 'Drag its plug to pull it out: the other supply must carry the server.';
-  }
-  return powered && !hotPluggable(id) ? 'Power off to unplug it.' : 'Drag its plug to pull it out.';
-}
-
 /** Any other cable: connected, or why not. */
 function cableCard(id: string, s: Snapshot): PickerModel {
-  const cid = id.slice(6);
-  const c = s.cables.find((x) => x.id === cid);
-  const d = described(id, s);
+  const c = s.cables.find((x) => x.id === id.slice(6));
   return {
-    ...emptyCard(id, 'info', d),
-    lines: c
-      ? [
-          {
-            level: c.connected ? 'ok' : 'warn',
-            text: c.connected
-              ? `Connected. ${pullWords(cid, s.powered)}`
-              : (c.blocked ?? 'Not plugged in. Drag its end to the socket.'),
-          },
-        ]
-      : [],
-    actions: plugAction(s, c),
+    ...emptyCard(id, 'info', described(id, s)),
+    lines: c ? [cableLine(s, c)] : [],
+    actions: cableActions(s, c),
   };
 }
 
@@ -162,5 +135,5 @@ export function wireCard(id: string, s: Snapshot): PickerModel | undefined {
   if (isJackId(id)) {
     return jackCard(id, s);
   }
-  return id.startsWith('cable.') && id !== 'cable.pcie' ? cableCard(id, s) : undefined;
+  return id.startsWith('cable.') ? cableCard(id, s) : undefined;
 }

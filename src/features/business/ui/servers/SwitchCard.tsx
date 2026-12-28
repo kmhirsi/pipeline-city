@@ -65,6 +65,19 @@ function waiting({ full, held, queueMB, above }: rackNet.SnapSwitch): { tone: st
     : { tone: 'warn', text: 'Full most of the time: clients wait for it.' };
 }
 
+/** The uplink has no plug to pull: the switch keeps it as long as it is in the rack. */
+const FixedUplink = (): JSX.Element => (
+  <ul class="sv-up">
+    <li>
+      <b>Uplink cable</b>
+      <small>It stays in: the machines of the switch have no other way to the clients.</small>
+      <button type="button" class="k-btn" data-cue="ui_click" disabled>
+        Unplug
+      </button>
+    </li>
+  </ul>
+);
+
 export function SwitchCard({ g, sw, s }: { g: model.GearView; sw: rackNet.SnapSwitch; s: Snapshot }): JSX.Element {
   const note = waiting(sw),
     up = sw.ports.filter((p) => p.up).length,
@@ -89,6 +102,7 @@ export function SwitchCard({ g, sw, s }: { g: model.GearView; sw: rackNet.SnapSw
           </li>
         </ul>
         <p class={`lap-sub ${note.tone}`}>{note.text}</p>
+        {sw.links > 0 && <FixedUplink />}
       </section>
       <section>
         <h3>A faster uplink</h3>

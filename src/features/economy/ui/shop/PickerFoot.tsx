@@ -29,7 +29,8 @@ export function Actions({ m }: { m: picker.PickerModel }): JSX.Element | null {
   return (
     <div class="pactions">
       {m.actions.map((a) => (
-        <Action key={`${a.id}${a.keyId ?? ''}`} a={a} />
+        // (a cable has one button that stays while the plug goes in or out, so the keyboard's focus stays on it)
+        <Action key={a.cable === undefined ? `${a.id}${a.keyId ?? ''}` : 'cable'} a={a} />
       ))}
       {m.job && <DeclineButton job={m.job} via="key" />}
     </div>

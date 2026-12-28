@@ -53,11 +53,15 @@ const meant = (v: plugnearTypes.PlugView, x: number, top: string | null = null):
   new PlugFinder().cableAt(v, { x, y: 100 }, top);
 
 describe('the cable a point means', () => {
-  it('takes a loose plug within 22 px and a seated one within 12 px', () => {
+  it('takes a plug within 24 px over the bare board, and a seated one within 12 px over a part', () => {
     const loose = view({ cables: [{ id: 'cpu', connected: false, x: 0 }] }),
       seated = view({ cables: [{ id: 'cpu', connected: true, x: 0 }] });
-    expect([meant(loose, 120), meant(loose, 124)]).toStrictEqual(['cpu', null]);
-    expect([meant(seated, 111), meant(seated, 114)]).toStrictEqual(['cpu', null]);
+    for (const v of [loose, seated]) {
+      expect([meant(v, 123), meant(v, 126)]).toStrictEqual(['cpu', null]);
+      expect([meant(v, 123, 'board'), meant(v, 126, 'board')]).toStrictEqual(['cpu', null]);
+    }
+    expect([meant(loose, 123, 'dimm0'), meant(loose, 126, 'dimm0')]).toStrictEqual(['cpu', null]);
+    expect([meant(seated, 111, 'dimm0'), meant(seated, 114, 'dimm0')]).toStrictEqual(['cpu', null]);
   });
 
   it('takes the nearest plug, also when the ray meets the cable beside it', () => {
@@ -68,6 +72,7 @@ describe('the cable a point means', () => {
       ],
     });
     expect(meant(v, 109, 'cable.cpufan')).toBe('sysfan');
+    expect([meant(v, 90), meant(v, 120)]).toStrictEqual(['cpufan', 'sysfan']);
     expect(meant(v, 160, 'cable.cpufan')).toBe('cpufan');
   });
 
