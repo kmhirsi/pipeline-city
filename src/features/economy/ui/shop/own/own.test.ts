@@ -1,7 +1,7 @@
 import { assert, describe, expect, it } from 'vitest';
 import { Game } from '@/worker/game/game';
 import { serverRig } from '@/worker/game/server.testkit';
-import { fitPlan, fitWord, ownOf, ownWords, waitsForOff } from './own';
+import { fitPlan, fitWord, fitWordShort, ownOf, ownWords, waitsForOff } from './own';
 
 const game = (): Game =>
   new Game({ seed: 3, sandbox: true, preassembled: true, maxed: false, economy: { levelGating: false } });
@@ -34,6 +34,12 @@ describe('a part that waits until the server is off', () => {
 });
 
 describe('what one press on Fit does', () => {
+  it('is short on a tile: the name of the part that comes out would be cut off', () => {
+    const parts = [{ invId: 'a' }];
+    expect(fitWordShort({ parts, out: 'Server PSU 500 W', isDown: false })).toBe('Swap it in');
+    expect(fitWordShort({ parts, out: null, isDown: false })).toBe('Fit it');
+  });
+
   it('takes the place of the lowest part when no place is free, and says so', () => {
     const g = game();
     g.purchase('ram2');
