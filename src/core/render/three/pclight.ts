@@ -86,13 +86,16 @@ function after(name: 'lights_fragment_begin' | 'lights_fragment_maps', line: str
   }
   ShaderChunk[name] = was.replace(line, `${line}\n${more}`);
 }
+// (a far PC has its light with its copy, and says so by `PC_LIT` and `PC_HERE`: `far/look.ts`)
 // (what reads the room's grid or a light map by itself is no part of a PC)
 const OWN = 'defined( STANDARD ) && ! defined( USE_LIGHTMAP ) && ! defined( GRID_LIT )';
 after(
   'lights_fragment_begin',
   'vec3 geometryPosition = - vViewPosition;',
   `#if ${OWN}
-  #ifndef PC_LIT
+  #ifdef PC_LIT
+  int pcHere = PC_HERE;
+  #else
   int pcHere = pcAt( geometryPosition );
   #endif
 #endif`,

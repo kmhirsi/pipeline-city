@@ -76,6 +76,8 @@ function bodyGeometry(s: shapeTypes.ShapeOut, rotors: readonly shapeTypes.ShapeR
 
 const rowAttribute = (size: number): InstancedBufferAttribute =>
   new InstancedBufferAttribute(new Float32Array(size * MOST), size).setUsage(DynamicDrawUsage);
+const lightAttribute = (): InstancedBufferAttribute =>
+  new InstancedBufferAttribute(new Uint32Array(4 * MOST), 4).setUsage(DynamicDrawUsage);
 
 const DARK = new Color(0),
   NOWHERE = new Matrix4().makeScale(0, 0, 0);
@@ -116,6 +118,8 @@ export class FarModel {
   private readonly state = rowAttribute(4);
   private readonly strip = rowAttribute(4);
   private readonly fans = rowAttribute(1);
+  /** The room's light on each PC at a wall (`pclight.ts`): along x, y and z. */
+  private readonly light = { aLightX: lightAttribute(), aLightY: lightAttribute(), aLightZ: lightAttribute() };
   /** Of each place: the PC that has it stands at this matrix; null: it is free. */
   private readonly slots: (Matrix4 | null)[] = [];
   private marking: { geometry: BufferGeometry; material: MeshBasicMaterial } | null = null;
@@ -128,7 +132,10 @@ export class FarModel {
     g.setAttribute('aState', this.state);
     g.setAttribute('aStrip', this.strip);
     g.setAttribute('aFans', this.fans);
-    this.body = new InstancedMesh(g, bodyLook(atlas.textures), MOST);
+    for (const [name, list] of Object.entries(this.light)) {
+      g.setAttribute(name, list);
+    }
+    this.body = new InstancedMesh(g, bodyLook(atlas.textures, [parts.lo[1], parts.hi[1]]), MOST);
     this.body.customDepthMaterial = bodyDepth(atlas.textures);
     this.body.castShadow = true;
     this.body.receiveShadow = true;
@@ -248,6 +255,16 @@ export class FarModel {
     this.glow.setColorAt(slot, r.glow);
     if (this.glow.instanceColor) {
       this.glow.instanceColor.needsUpdate = true;
+    }
+  }
+
+  /** The light that comes to the PC in a place from its six sides (packed, `pclight.ts`); null: it has the probe's, as on the desk and the bench. */
+  setLight(slot: number, sides: ArrayLike<number> | null): void {
+    for (const [axis, list] of Object.values(this.light).entries()) {
+      for (const k of [0, 1, 2, 3]) {
+        list.setComponent(slot, k, sides?.[4 * axis + k] ?? 0);
+      }
+      list.needsUpdate = true;
     }
   }
 
