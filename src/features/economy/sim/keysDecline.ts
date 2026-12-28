@@ -103,7 +103,7 @@ export function pluggedIngested(this: Game): boolean {
   );
 }
 
-/** A finished key ejects itself `autoEjectTicks` after its result is in, and pays. No OS: after the machine halts on JOB DONE, and the machine powers off. With an OS: after the flash, and the machine stays on. */
+/** A finished key ejects itself some ticks after its result is in, and pays. No OS: after the machine halts on JOB DONE (`autoEjectTicks`), and the machine powers off. With an OS: after the flash (`osEjectTicks`), and the machine stays on. */
 export function autoEject(this: Game): void {
   const k = this.plugged;
   // No OS: after JOB DONE (halted). With an OS: once the result has landed on the key (the flash is over).
@@ -113,7 +113,7 @@ export function autoEject(this: Game): void {
     this.autoEjectWait = 0;
     return;
   }
-  if (++this.autoEjectWait >= this.cfg.autoEjectTicks) {
+  if (++this.autoEjectWait >= (this.os ? this.cfg.osEjectTicks : this.cfg.autoEjectTicks)) {
     this.autoEjectWait = 0;
     this.ejectKey();
     if (!this.os) {

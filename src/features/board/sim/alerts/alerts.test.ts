@@ -282,6 +282,24 @@ describe('a machine that runs', () => {
     expect(a?.fix).toMatch(/cooler/u);
   });
 
+  it('a drive is full of files, never of the jobs that wait on it', () => {
+    const [drive] = must(full().snapshot().storage),
+      KIB = 1024,
+      held = (spoolKiB: number) =>
+        run({
+          storage: [
+            {
+              ...must(drive),
+              capacityBytes: 128 * KIB,
+              usedBytes: 124 * KIB,
+              fs: { ...must(drive).fs, byKind: { os: 0, spool: spoolKiB * 4, program: 0, dataset: 0, meta: 0 } },
+            },
+          ],
+        }).map((a) => a.id);
+    expect(held(28)).not.toContain('drive-full');
+    expect(held(0)).toContain('drive-full');
+  });
+
   it('puts the bad ones first', () => {
     const list = run({
       devices: [dev({ id: 'a', kind: 'cpu', throttle: 0.9 }), dev({ id: 'b', kind: 'ram', burnt: true })],
