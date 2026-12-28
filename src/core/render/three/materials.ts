@@ -195,6 +195,11 @@ export class PartSkin {
     this.goalGlow.setHex(this.goal.glow);
   }
 
+  /** Does the part go dark when the machine is off? */
+  get dims(): boolean {
+    return this.follows;
+  }
+
   /**
    * The thermal view: the part shows its temperature at place `heat` (0 to 1) on the thermal scale (`thermal.ts`) as a glow of the scale's colour on a darkened
    * body, and eases there. Null brings its own look back.

@@ -180,7 +180,7 @@ Measured with copies of today's models in the real room (High, 1600 × 900, one 
 
 **The racks are cheap already. The PC is not**: from afar one still PC is about 430 meshes and 300,000 triangles. So:
 
-- **A far PC** (`machine/farPc.ts`): one body with colours in its vertices, one glass, one glow. 3 draws and 8,000 triangles at the most. The parts that the player knows it by stay: the case, the board, the cooler, the cards, the fans' rings, the RGB. It is made once for each set of parts and shared by PCs that are the same.
+- **A far PC** (built: [`render/farpc.md`](render/farpc.md)): one body with pictures of its own parts on it, one glass, one glow. 3 draws and 8,000 triangles at the most. The parts that the player knows it by stay: the case, the board, the cooler, the cards, the fans' rings, the RGB. It is made once for each set of parts and shared by PCs that are the same.
 - **Only one PC is a full machine**: the one in focus. The one that the camera flies to is built in slices on the way, as the second PC is today (`pcbuild.ts`). `held.other` stays as the one before it, so to go back is quick.
 - **A rack near or far** as today, one near at a time. The same servers of all racks draw as copies.
 - **What changes in a far machine** is a small table (on, load, warning), read by the shader: no new mesh, no picture asked for by a still machine.
@@ -208,7 +208,7 @@ Each step merges by itself, and the game plays as before after each one.
 | 1    | **The table and the save.** `places.ts`, `canStand`, `machine.place`, racks by id, power by the table. The game still fills only today's places. Old saves load. A row in `bench:fleet` for the fullest room. |         |
 | 2    | **The room without baked guests.** Built. The probe grid, the shade sheets, the panel's new place, the last full bake. No new place yet.                                                                      |         |
 | 3    | **A PC at any spot, with a turn.** Built. `spots.ts`, turned machine space, the cords and the views of each place, the shelf's model.                                                                         | 1       |
-| 4    | **The far PC.** Its model, its state table, the budget's test. It takes over from the still second PC first.                                                                                                  |         |
+| 4    | **The far PC.** Built. Its model, its state table, the budget's test. It takes over from every still PC, wherever it stands.                                                                                  |         |
 | 5    | **More racks of a kind.** Built. `held.racks` as a list, the ladder and the ducts for each bay, the rear view, the roll at each foot.                                                                         | 1       |
 | 6    | **The network for many.** PCs on a switch, switches in a row, the small switch.                                                                                                                               | 1       |
 | 7    | **From Parts into the room.** The shop sells PCs and racks without a limit, the lit places, the move of a machine, the pages and the guides for many.                                                         | 1, 3, 5 |

@@ -40,6 +40,17 @@ function hang(sheet: Glow, m: Machine3D): void {
   m.root.add(sheet);
 }
 
+/** The sheet in the space of a machine, the layout at its tiers: for a far PC, which has its own (`far/model.ts`). */
+export function glowPlane(): Pick<Glow, 'geometry' | 'material'> {
+  const { geometry, material } = newGlow(),
+    c = CASE_IN;
+  geometry.scale(c.w, c.h, 1);
+  geometry.translate(c.x + c.w / 2, -(c.y + c.h / 2), CASE_Z + BEFORE);
+  return { geometry, material };
+}
+/** How bright the sheet is in the case of `m` while its lights are `on` (0 to 1). */
+export const glowGain = (m: Pick<Machine3D, 'caseRgb'>, on: number): number => (m.caseRgb ? GLOW * on : 0);
+
 /** The sheet of `m`, whose case is as the layout at `at` has it: its own, one of a case that is gone, or a new one. */
 function sheetOf(held: Held, m: Machine3D, at: Held['at']): Glow {
   const { glows } = held,
@@ -69,7 +80,7 @@ export function glowStep(held: Held): void {
   for (const m of dark) {
     const glow = sheetOf(held, m, m === machine ? held.at : (others.find((pc) => pc.m === m)?.at ?? null));
     glow.material.color.copy(m.accent);
-    glow.material.opacity = m.caseRgb ? GLOW * (m.button?.on ?? 0) * (lamps?.lampGain ?? 0) : 0;
+    glow.material.opacity = glowGain(m, m.button?.on ?? 0) * (lamps?.lampGain ?? 0);
     glow.visible = glow.material.opacity > 0;
   }
 }
