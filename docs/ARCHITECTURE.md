@@ -133,7 +133,7 @@ GPU model: 8 to 32 lanes with a banked memory of its own, as three engines (a lo
 - A tick (`businessTick.ts`) does the business part once, then each machine, then the network of all machines on their shared line (`NETWORK.md` "Several machines"). The order decides who draws which random number: do not change it.
 - All machines run tier 1 today, four at most. A command names its machine (`machine`, default the first).
 - The page tells the worker which machine is in view (`focus`). That one sends the full `Snapshot`; every machine sends a `MachineSummary`. `readMachine` gives one other machine in full, once: the page draws it from that and the focus stays.
-- The shop sells the second PC (`machineOffers.ts`, `Game.addPc`). Servers run in the sim, but nothing sells one yet.
+- The shop sells PCs, racks and servers (`machineOffers.ts`, `Game.addPc`, `site/rackGame.ts`), as many as the room has places for ([`ROOM_PLACES.md`](ROOM_PLACES.md)).
 - On the page, `src/app/machinesView.ts` holds the machine in view and the summaries. Every command goes to the machine in view (`forView`).
 - No SharedArrayBuffer for now (needs cross-origin isolation headers, awkward on static hosting).
 
