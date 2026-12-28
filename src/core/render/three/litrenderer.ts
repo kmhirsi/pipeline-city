@@ -5,6 +5,7 @@ import { WebGLRenderer } from 'three';
 import type * as threeTypes from 'three';
 import { FastDraw } from './fastdraw';
 import { blockBuffers } from './lightblocks';
+import { slimShadows } from './shadowslim';
 import { onPrograms } from './threeparts';
 
 /** A renderer whose cuts also hold after its context is lost and comes back. */
@@ -19,6 +20,7 @@ export function litRenderer(parameters: threeTypes.WebGLRendererParameters): Web
     });
   };
   start();
+  slimShadows(renderer);
   // (three's own listener came first: its lists are new ones by now)
   renderer.domElement.addEventListener('webglcontextrestored', () => {
     draws.reset();
