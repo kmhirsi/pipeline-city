@@ -20,9 +20,13 @@ import { standsOf } from './rackstand';
 import { nextSide } from './sideview';
 import type { At, Scope } from './types';
 
-/** A press is a drag once it moves this far (px). The pointer rests this long (ms) at an edge, or on the name of a wall, before the eye turns; this share of the screen is its edge. */
+/**
+ * A press is a drag once it moves this far (px). The pointer rests this long (ms) at an edge, or on the name of a wall, before the eye turns; at an edge the next wall
+ * comes this much later, so that the eye stands still at each and its places can be read. This share of the screen is its edge.
+ */
 const SLOP = 6,
   REST_MS = 380,
+  NEXT_MS = 1800,
   EDGE = 0.035;
 
 /** Says why something did not go. */
@@ -60,14 +64,19 @@ class Turner {
     this.stop();
     if (zone) {
       this.key = zone.key;
-      this.timer = globalThis.setInterval(() => {
-        hand.placeSide.value = zone.side();
-      }, REST_MS);
+      this.turnIn(REST_MS, zone.side);
     }
   }
 
+  private turnIn(ms: number, side: () => choices.Side): void {
+    this.timer = globalThis.setTimeout(() => {
+      hand.placeSide.value = side();
+      this.turnIn(NEXT_MS, side);
+    }, ms);
+  }
+
   stop(): void {
-    clearInterval(this.timer);
+    clearTimeout(this.timer);
     this.key = '';
   }
 }
