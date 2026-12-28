@@ -1,6 +1,7 @@
 /* oxlint-disable import/max-dependencies -- the drag of a whole machine joins the hand, the walls, the ids of the room and the gesture */
 // A whole PC or a rack on the pointer (docs/render/interact.md "In the hand"): out of Parts into the room, or by its case from one place to another. Over the room the
 // place under the pointer counts, over the bar of the places its cell; the edge of the screen, or the name of a wall, turns the eye to that wall.
+import { Box3, Raycaster, Vector2, Vector3 } from 'three';
 import { inView, machinesView } from '@/app/machinesView';
 import { pcOf } from '@/app/pcId';
 import type * as choices from '@/app/placeChoices';
@@ -11,10 +12,11 @@ import type { Grab } from '@/core/render/three/pad';
 import { isPlace } from '@/worker/game/site/places';
 import { follow } from '../drag/gesture';
 import { fillsScreen, giveUp } from '../presslift';
-import { anchorsOf } from './anchors';
+import { anchorsOf, ndc } from './anchors';
 import type { PlaceHand } from './placehand';
-import { idAt } from './pointer';
+import { idAt, surfaceAt } from './pointer';
 import { rackAsked } from './rackids';
+import { standsOf } from './rackstand';
 import { nextSide } from './sideview';
 import type { At, Scope } from './types';
 
@@ -141,6 +143,28 @@ export function dragThing(
   );
 }
 
+const RAY = new Raycaster(),
+  AT = new Vector2(),
+  HIT = new Vector3(),
+  BOX = new Box3();
+
+/** The rack whose room the pointer's ray enters before any other surface: its switch, its panel and its open front answer no ray, and a hand there means the rack. */
+function rackRound(s: Scope, e: At): choices.Thing | null {
+  const { nx, ny } = ndc(s, e);
+  RAY.setFromCamera(AT.set(nx, ny), s.stage.camera);
+  const { ray } = RAY;
+  let far = surfaceAt(s, e).p?.distanceTo(ray.origin) ?? Infinity,
+    found: choices.Thing | null = null;
+  for (const { id, rack } of standsOf(s.held.racks)) {
+    const near = ray.intersectBox(rack.shut(BOX), HIT)?.distanceTo(ray.origin) ?? Infinity;
+    if (near < far) {
+      far = near;
+      found = { rack: id };
+    }
+  }
+  return found;
+}
+
 /** The whole machine or the rack at a client point; null: none there. */
 function thingAt(s: Scope, e: At): choices.Thing | null {
   const id = idAt(s, e, { raw: true }) ?? '',
@@ -152,7 +176,7 @@ function thingAt(s: Scope, e: At): choices.Thing | null {
   if (rack) {
     return { rack: rack.stand.id };
   }
-  return id === 'case' || id.startsWith('case.') ? { machine: inView.peek() } : null;
+  return id === 'case' || id.startsWith('case.') ? { machine: inView.peek() } : rackRound(s, e);
 }
 
 /** A hold on a case or on a rack takes it off its place. One that fills the screen is looked at; a first PC alone in its room has no reason to move. */
