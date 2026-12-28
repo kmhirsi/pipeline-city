@@ -3547,9 +3547,18 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   }
 }
 
-@media (width <= 95em) {
+/* (no room for the word beside its icon: it goes under it, as on the dock) */
+@media (48em < width <= 95em) {
+  .hud-lens .lensbtn {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    height: 2.75rem;
+    padding: 0 0.3rem;
+  }
+
   .lensbtn-lab {
-    display: none;
+    font: 500 0.78rem/1 var(--f-cond);
   }
 }
 
