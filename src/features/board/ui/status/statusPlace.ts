@@ -33,14 +33,16 @@ export function tagPlace(pc: place.Rect, size: Size, room: Room): Point | null {
 }
 
 /** The plate of machine number `index` out of view: in rows right of the tag, or left of it, or in a column over it (under it at the top of the area). */
-export function otherPlace(tag: place.Rect, size: Size, room: Room & { index: number }): Point {
-  const { free, gap, index } = room,
+export function otherPlace(tag: place.Rect, size: Size, room: Room & Pick<Clear, 'card'> & { index: number }): Point {
+  const { free, gap, index, card = null } = room,
     y = tag.y + tag.h - size.h,
+    // (at the left the row ends at the guide's card)
+    edge = card && y < card.y + card.h ? Math.max(free.x, card.x + card.w) : free.x,
     step = size.w + gap,
     line = size.h + gap / 2,
     // (how many plates a row has at each side)
     right = Math.floor((free.x + free.w - tag.x - tag.w) / step),
-    left = Math.floor((tag.x - free.x) / step),
+    left = Math.floor((tag.x - edge) / step),
     up = tag.y - (index + 1) * line,
     middle = tag.x + tag.w / 2 - size.w / 2;
   if (right > 0) {

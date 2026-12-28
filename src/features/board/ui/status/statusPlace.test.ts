@@ -25,6 +25,9 @@ describe('where the Status overlay stands', () => {
     expect(otherPlace(wide, size, { ...room, index: 1 })).toStrictEqual({ x: 1284, y: 242 });
     expect(otherPlace(wide, size, { ...room, index: 2 })).toStrictEqual({ x: 1052, y: 298 });
     expect(otherPlace(tag, size, { ...room, index: 0 })).toStrictEqual({ x: 809, y: 242 });
+    // (not over the guide’s card: over the tag then)
+    const card = { x: 0, y: 90, w: 830, h: 206 };
+    expect(otherPlace(tag, size, { ...room, index: 0, card })).toStrictEqual({ x: 1151, y: 168 });
     const onPhone = { x: 8, y: 300, w: 374, h: 68 };
     expect(otherPlace(onPhone, size, { ...phone, index: 0 })).toStrictEqual({ x: 85, y: 244 });
     expect(otherPlace({ ...onPhone, y: 130 }, size, { ...phone, index: 0 })).toStrictEqual({ x: 85, y: 204 });

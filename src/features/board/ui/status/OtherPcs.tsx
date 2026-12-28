@@ -19,7 +19,7 @@ function OtherPc({ m, index }: { m: MachineSummary; index: number }) {
       if (at) {
         return tagPlace(at, size, room);
       }
-      return tag && otherPlace(tag, size, { ...room, index });
+      return tag && otherPlace(tag, size, { ...room, index, card: follow.guideBox() });
     },
     [m.id, index],
   );
