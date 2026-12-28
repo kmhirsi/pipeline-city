@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as fmt from './format';
 
 describe('the numbers on the laptop', () => {
-  it('money is whole dollars, short from a hundred thousand up', () => {
+  it('money is whole dollars from ten up, with cents below, short from a hundred thousand up', () => {
     expect([0, 12.4, 1234, 99_999, 176_400, 1_646_711, 25_000_000].map((n) => fmt.dollars(n))).toStrictEqual([
       '$0',
       '$12',
@@ -13,7 +13,13 @@ describe('the numbers on the laptop', () => {
       '$25.0M',
     ]);
     expect(fmt.dollars(-165)).toBe('−$165');
-    expect(fmt.dollars(-0.2)).toBe('$0');
+    expect([-0.2, 0.004, 5.6, 9.99, 10.4].map((n) => fmt.dollars(n))).toStrictEqual([
+      '−$0.20',
+      '$0',
+      '$5.60',
+      '$9.99',
+      '$10',
+    ]);
   });
 
   it('a gain has its sign, and the large figures are short sooner', () => {

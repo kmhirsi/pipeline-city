@@ -20,16 +20,16 @@ export function billChip(s: Snapshot): { text: string; level: ChipLevel } | null
     return null;
   }
   if (b.cut) {
-    return { text: `CUT $${b.unpaid}`, level: 'bad' };
+    return { text: `CUT ${fmtMoney(b.unpaid)}`, level: 'bad' };
   }
   if (b.unpaid > 0) {
     return {
-      text: `$${b.unpaid} due${b.cutTick === null ? '' : `, cut in ${fmtTicks(b.cutTick - s.baseTick)}`}`,
+      text: `${fmtMoney(b.unpaid)} due${b.cutTick === null ? '' : `, cut in ${fmtTicks(b.cutTick - s.baseTick)}`}`,
       level: 'warn',
     };
   }
   const next = b.nextTick === null ? '' : ` ${fmtTicks(b.nextTick - s.baseTick)}`;
-  return { text: `$${b.accruedCost}${next}`, level: 'idle' };
+  return { text: `${fmtMoney(b.accruedCost)}${next}`, level: 'idle' };
 }
 
 /** Short machine status for the HUD chip. */

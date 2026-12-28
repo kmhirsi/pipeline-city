@@ -58,7 +58,7 @@ function Rows(props: { rows: [string, number][]; top: number; kind: 'mute' | '';
           <li key={name}>
             <span>{name}</span>
             <Bar part={v / top} kind={kind} />
-            <b>{v > 0 && v < 0.5 ? '<$1' : fmt.dollars(v)}</b>
+            <b>{v > 0 && v < 0.005 ? '<$0.01' : fmt.dollars(v)}</b>
           </li>
         ))}
     </ul>

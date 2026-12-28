@@ -1,11 +1,17 @@
 // The laptop's numbers as text. Money and requests are always a minute, times are always minutes.
 
+import { cents } from '@/core/sim/usd';
+
 const MINUS = '−';
 
-/** Dollars: whole, and short from a hundred thousand up ($1.2M). */
+/** Dollars: with cents under ten, else whole, and short from a hundred thousand up ($1.2M). */
 export function dollars(n: number): string {
-  const size = Math.round(Math.abs(n));
-  const sign = n < 0 && size > 0 ? MINUS : '';
+  const exact = cents(Math.abs(n));
+  const size = Math.round(exact);
+  const sign = n < 0 && exact > 0 ? MINUS : '';
+  if (exact < 10 && !Number.isInteger(exact)) {
+    return `${sign}$${exact.toFixed(2)}`;
+  }
   if (size >= 999_500) {
     return `${sign}$${(size / 1_000_000).toFixed(size < 10_000_000 ? 2 : 1)}M`;
   }
@@ -13,14 +19,14 @@ export function dollars(n: number): string {
 }
 
 /** The same with its sign: a gain or a loss. */
-export const gain = (n: number): string => (Math.round(n) > 0 ? `+${dollars(n)}` : dollars(n));
+export const gain = (n: number): string => (cents(n) > 0 ? `+${dollars(n)}` : dollars(n));
 
 /** For the large figures, which have less room: "$49k" from ten thousand up. */
 export function short(n: number): string {
   const size = Math.abs(n);
   return size >= 10_000 && size < 999_500 ? `${n < 0 ? MINUS : ''}$${Math.round(size / 1000)}k` : dollars(n);
 }
-export const shortGain = (n: number): string => (Math.round(n) > 0 ? `+${short(n)}` : short(n));
+export const shortGain = (n: number): string => (cents(n) > 0 ? `+${short(n)}` : short(n));
 
 /** Requests a minute: two digits under one, else one. */
 export function rate(n: number): string {
