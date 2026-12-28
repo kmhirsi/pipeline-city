@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import { snapshot } from '@/app/store';
 import { gameMenuOpen, holdActive, tutorial } from '@/core/ui/state';
 import { Icon } from '@/core/ui/kit/Icons';
+import { CordsNote } from '@/features/room/ui/place/CordsNote';
 import { shownGuide, shownOffer, shownStep } from '@/features/tutorial/ui/shownStep';
 import { goNext } from './nextGo';
 import { nextNow } from './nextNow';
@@ -21,7 +22,15 @@ function silent(): boolean {
   );
 }
 
-export function NextLine(): JSX.Element | null {
+/** The next step; over it, the cords of a PC that has just come to a place. */
+export const NextLine = (): JSX.Element => (
+  <>
+    <CordsNote />
+    <Step />
+  </>
+);
+
+function Step(): JSX.Element | null {
   const step = nextNow.value;
   if (step === null || silent()) {
     return null;

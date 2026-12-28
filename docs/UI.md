@@ -204,13 +204,14 @@ A player who finished the first twelve flags before the OS lesson existed is not
 
 **Hints wait.** Hint toasts do not appear while a tutorial step is active. A sandbox game has no tutorial.
 
-**The second PC** (`secondPc.ts`, `secondPcTasks.ts`; `shownStep.ts` picks what shows). The lessons are about the first PC: they wait while another one is in view. The second PC has its own guide, three side cards that never hold the clock: build it, connect it, send it clients. Each card names the next open task, judged from the parts that PC 2 has now, and lights it. With PC 1 in view one card leads to PC 2. The guide ends for good when clients reach PC 2 or with Skip (`acks` holds `pc2`). A test plays it from the bare case to the network by its own targets.
+**One more PC** (`secondPc.ts`, `secondPcTasks.ts`; `shownStep.ts` picks what shows). The lessons are about the first PC: they wait while another one is in view. The first PC that the player adds has its own guide, four side cards that never hold the clock: put it in the room, build it, connect it, send it clients. Each card names the next open task, judged from the parts that the new PC has now, and lights it. With another PC in view one card leads to the new one. The guide ends for good when clients reach any added PC or with Skip (`acks` holds `pc2`). A test plays it from the bare case to the network by its own targets.
 
 **The server rack** (`rackGuide.ts`, `rackGuideTasks.ts`, `rackSwap.ts`; the words in `rackCards.ts`, the buttons in `rackFace.ts`). The same side cards, one idea each, on the day the thing first matters. Each has a topic; Skip puts the topic away for good (`acks`), and so does the button of a card that only explains.
 
 | When                                                      | Cards                                                                                                      | Topic                              |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | the player can pay for the half rack                      | what a rack is for, with the way to the Shop                                                               | `rackBuy`                          |
+| every rack is in Parts and no server serves               | put the rack in the room, with "Place it"                                                                  | `rackBuild`                        |
 | a rack stands and no server has clients                   | go to the server, open it, fans, two supplies at the rear, drives, network cable, power, clients (7 steps) | `rackBuild` (the cable: `rackLan`) |
 | a breaker is off; a wire is warm                          | what it means and the way to Room power. These two come before all other guides                            | `rackTrip`, `rackWarm`             |
 | a drive, fan or supply is dead or dies soon               | hot swap                                                                                                   | `rackSwap`                         |
@@ -219,7 +220,9 @@ A player who finished the first twelve flags before the OS lesson existed is not
 | the room is at 29 °C or more                              | the watts become heat, and what takes the heat out                                                         | `rackAir`                          |
 | the top level with the full rack, until the room is full  | the last goal: how to use all the power of the flat                                                        | `rackFill`                         |
 
-With a server in view the rack's guide comes before the second PC's. A game with no rack for sale shows none of it.
+With a server in view the rack's guide comes before the one of a new PC. A game with no rack for sale shows none of it.
+
+**The bar of the places** (`features/room/ui/place`, the state in `app/placeHand.ts`): while a PC or a rack is in the hand. It has the name, the sides of the room, a small map of the places of that side, and a line on the place under the pointer: its free watts, or why it does not take the thing. Tab and Enter work in it, Escape lets go. The room shows the same places ([render/interact.md](render/interact.md) "In the hand"). The next step, the guide's card and the view ladder are away while it is open.
 
 ## HUD (`Hud.tsx`)
 
@@ -433,7 +436,7 @@ Pure logic in `levelui.ts` (+ `levelui.test.ts`), views in `Levels.tsx`, `LevelU
 
 One quiet line under the HUD: what to do next, and why. `nextStep.ts` is the only place that chooses; add a rule there, never in a screen. A press goes to the place where it is done (`nextGo.ts`).
 
-- **Order**: a breaker that is off; a red alert; an amber alert that slows the machine; a better part that lies in Parts; a cheap part against the limit that the Jobs window finds (`causeOf`; a quarter of the price of the project, or less); the project to save for (`projectOf`: second PC, eight threads, balancer, rack); a dear or locked part; more clients.
+- **Order**: a breaker that is off; a red alert; an amber alert that slows the machine; a PC or a rack that waits in Parts for a place; a better part that lies in Parts; a cheap part against the limit that the Jobs window finds (`causeOf`; a quarter of the price of the project, or less); the project to save for (`projectOf`: one more PC, eight threads, balancer, rack); a dear or locked part; more clients.
 - **When not**: in the sandbox, during the tutorial, a guide, a card that holds the clock, and in a menu. With no advice there is no line.
 - **Calm**: new advice waits 15 readings before it takes the place of the old one, and trouble does not wait (`settle`).
 

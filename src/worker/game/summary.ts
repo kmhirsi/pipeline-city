@@ -96,7 +96,7 @@ export function machineSummary(this: Game): MachineSummary {
     lacks: this.biz.machines.length > 1 ? portNeeds.lacksOf(this) : {},
     slow: this.biz.machines.length > 1 ? portNeeds.slowOf(this) : [],
     warnings: warningsOf(this),
-    ...(this.kind === 'pc' ? { place: this.place } : {}),
+    ...(this.kind === 'pc' ? { place: this.place, caseTier: this.board.caseTier } : {}),
     ...rackPlace(this),
     ...serverCare(this),
     ...heatOf(this),

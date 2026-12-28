@@ -16,18 +16,18 @@ export interface MachineOffer {
 }
 
 /**
- * The second PC. Its board has a network jack (the Starter board has none), and a kit comes with it: a player who spent his last dollar on it can still
+ * One more PC, the second one or any after it: as many as the room has places for. Its board has a network jack (the Starter board has none), and a kit comes with it: a player who spent his last dollar on it can still
  * build it and switch it on. The processor and the memory are good ones, so that the gain shows at once: with weak parts the new PC is too slow for two types
  * of client of level 10, and two PCs earn hardly more than one (GAME.md "The second PC").
  */
 export const SECOND_PC: MachineOffer = {
   id: 'pc2',
-  name: 'Second PC',
+  name: 'New PC',
   price: 50_000,
   board: 1,
   kit: ['cpu2', 'psu1', 'ram2', 'cooler1', 'fan120'],
   description:
-    'One more PC on the desk, with clients of its own. You get a Micro tower with a Basic board, two fans and a starter kit of parts. You build it.',
+    'One more PC, with clients of its own. You get a Micro tower with a Basic board, two fans and a starter kit of parts. It waits in Parts: you choose its place in the room, then you build it.',
 };
 
 export interface RackOffer {
@@ -35,8 +35,10 @@ export interface RackOffer {
   id: string;
   name: string;
   price: number;
-  /** The rack that the offer is about: it brings it, or its server goes in it. */
+  /** The rack that it brings, or the smallest one that takes its server. */
   rack: RackKind;
+  /** For sale only until the player has a half rack (true), or only after that (false). Absent: always. */
+  first?: boolean;
   /** What comes into the room: the rack itself, gear in it, and a bare server in this chassis (`CASE_TIERS`). */
   brings: { rack?: true; gear?: readonly GearKind[]; chassis?: number };
   /** The parts that go on the shelf with it. */
@@ -58,10 +60,11 @@ export const RACK_OFFERS: readonly RackOffer[] = [
     // Less than the next server alone (`server1`): it is what the player saves for with two PCs, and a high price made that time long.
     price: 120_000,
     rack: 'half',
+    first: true,
     brings: { rack: true, gear: ['patch', 'switch'], chassis: SHORT_CHASSIS },
     kit: [...SERVER_KIT, 'psus1', 'ram3', 'ram3', 'ssd1', 'os3'],
     description:
-      'A rack of 9 units under the desk, with a patch panel, a switch and your first server, at a price for new customers. The parts to build it are on the shelf, the OS too.',
+      'A rack of 9 units with a patch panel, a switch and a server in it, at a price for new customers. It waits in Parts until you choose its place. The parts of the server are there too, with an OS.',
   },
   {
     id: 'server1',
@@ -71,7 +74,19 @@ export const RACK_OFFERS: readonly RackOffer[] = [
     brings: { chassis: SHORT_CHASSIS },
     kit: SERVER_KIT,
     description:
-      'One more server for the half rack, 400 mm deep, with a processor, a power supply and its fans. You add memory, a drive and an OS. It takes a network card, but no graphics card.',
+      'One more server, for any of your racks, 400 mm deep, with a processor, a power supply and its fans. You add memory, a drive and an OS. It takes a network card, but no graphics card.',
+  },
+  {
+    // (the server of the first one costs more alone than that whole rack: there is one such offer only)
+    id: 'rack1b',
+    name: 'Empty half rack',
+    price: 60_000,
+    rack: 'half',
+    first: false,
+    brings: { rack: true, gear: ['patch', 'switch'] },
+    kit: [],
+    description:
+      'One more rack of 9 units, with a patch panel and a switch. It stands under the desk or at the foot of a shelf. It waits in Parts until you choose its place.',
   },
   {
     id: 'rack2',
@@ -81,7 +96,7 @@ export const RACK_OFFERS: readonly RackOffer[] = [
     brings: { rack: true, gear: ['patch', 'switch'] },
     kit: [],
     description:
-      'A rack of 36 units on the back wall, with a patch panel and a switch. It takes the deep servers, which hold graphics cards. The half rack stays.',
+      'A rack of 36 units for the back wall, with a patch panel and a switch. It takes the deep servers, which hold graphics cards. It waits in Parts until you choose its place.',
   },
   {
     id: 'server2',
@@ -91,6 +106,6 @@ export const RACK_OFFERS: readonly RackOffer[] = [
     brings: { chassis: DEEP_CHASSIS },
     kit: SERVER_KIT,
     description:
-      'A server for the full rack, 610 mm deep, with a processor, a power supply and its fans. Its three card slots take graphics cards. You add memory, a drive and an OS.',
+      'A server for a full rack, 610 mm deep, with a processor, a power supply and its fans. Its three card slots take graphics cards. You add memory, a drive and an OS.',
   },
 ];

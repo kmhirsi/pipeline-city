@@ -275,9 +275,11 @@ The prices follow "What a step costs, and when it pays"; a play-through can stil
 | --------- | -------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `rack1`   | $120,000 | 14    | the half rack, a patch panel, a switch, one bare short server; on the shelf a processor, its heatsink, two supplies, five fans, two ECC sticks, a drive and OS 3 |
 | `server1` | $150,000 | 14    | one more short server for the half rack; on the shelf a processor, its heatsink, one supply and five fans                                                        |
+| `rack1b`  | $60,000  | 14    | one more half rack, empty, with a patch panel and a switch; in place of `rack1` once there is a half rack                                                        |
 | `rack2`   | $120,000 | 16    | the full rack with a patch panel and a switch                                                                                                                    |
 | `server2` | $200,000 | 16    | a deep server for the full rack, with the same parts as `server1`                                                                                                |
 
+- A rack comes into Parts and waits there for a place ([`ROOM_PLACES.md`](ROOM_PLACES.md)). The shop sells one while a place that takes it is free. The full rack needs no half rack first.
 - A server is off and bare when it comes, in the first free place from the foot. The view stays on the machine that the player looks at. Its name is "Server 1" and so on.
 - Gear (bought on the laptop's Servers page): patch panel $400, switch $6,000, battery supply $15,000, blanking panel $40. It sells for 80 %. A server is not sold: it moves, and only while it is off.
 - Parts: the prices are in "The ladder of server parts". What the processors are, two of them in one server and what they earn: `src/features/cpu/SOCKETS.md`.

@@ -1062,6 +1062,11 @@ phychip
 phyl
 pickable
 pipesnap
+placeboxes
+placedrag
+placehand
+placelight
+placelights
 planckian
 plancore
 plancrown
@@ -1305,6 +1310,7 @@ shootdowns
 shopdata
 sico
 sidepanel
+sideview
 sidx
 sightline
 signatlas

@@ -86,7 +86,7 @@ const racksOf = (machines: readonly MachineSummary[]): string[] => [
 /** The room: a box over each PC, and one over each rack for its hottest server. */
 export function roomBoxes({ inView, machines }: Fleet): HeatBox[] {
   const pcs = machines
-    .filter((m) => m.kind === 'pc')
+    .filter((m) => m.kind === 'pc' && m.place !== null)
     .map((m) => boxOf(m, inView, { at: m.id === inView ? 'case' : caseOf(m.id) }));
   const racks = racksOf(machines).flatMap((id) => {
     const own = machines.filter((m) => m.rack?.id === id),

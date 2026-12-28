@@ -306,6 +306,17 @@
   font-size: 0.8rem;
 }
 
+/* Why a whole PC or a rack cannot be bought now, over what you get. */
+.statcard .sc-blocked {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.4rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--warn);
+}
+
 .shop :is(.rtier, .shop-sec h3),
 .inv :is(.inv-gname, .tmeta, .tgrab) {
   letter-spacing: 0.04em;

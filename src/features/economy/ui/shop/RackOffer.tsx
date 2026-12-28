@@ -21,7 +21,11 @@ function kitText(kit: readonly string[]): string {
 function linesOf({ rack, brings, kit }: offers.RackOffer): string[] {
   const { name, units, depth } = RACKS[rack];
   const out = brings.rack
-    ? [`A ${name} of ${units} units. It takes servers up to ${depth} mm deep.`, 'A patch panel and a switch are in it.']
+    ? [
+        `A ${name} of ${units} units. It takes servers up to ${depth} mm deep.`,
+        'A patch panel and a switch are in it.',
+        'You choose its place in the room.',
+      ]
     : [];
   if (brings.chassis !== undefined) {
     out.push(
@@ -38,14 +42,15 @@ function linesOf({ rack, brings, kit }: offers.RackOffer): string[] {
   return out;
 }
 
+/** Where it goes. */
+function subOf({ rack, brings }: offers.RackOffer): string {
+  if (!brings.rack) {
+    return rack === 'half' ? 'For any rack' : 'For a full rack';
+  }
+  return rack === 'half' ? 'Under the desk, or at the foot of a shelf' : 'For the back wall';
+}
+
 export function RackOfferCard({ id }: { id: string }): JSX.Element | null {
   const offer = RACK_OFFERS.find((o) => o.id === id);
-  return offer === undefined ? null : (
-    <OfferCard
-      id={id}
-      name={offer.name}
-      sub={offer.rack === 'half' ? 'For the place under your desk' : 'For the back wall'}
-      lines={linesOf(offer)}
-    />
-  );
+  return offer === undefined ? null : <OfferCard id={id} name={offer.name} sub={subOf(offer)} lines={linesOf(offer)} />;
 }

@@ -59,6 +59,14 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 - **Dragging state**: `dragging` in `src/app/interaction.ts`.
 - **At a server** the same drag, drop, outline and press rules hold. Only the places differ: `world/serverdrag.ts` and `world/serverhands.ts` ([rack.md](rack.md) "The hands").
 
+## In the hand
+
+A whole PC or a rack goes from Parts to a place, or from place to place ([ROOM_PLACES.md](../ROOM_PLACES.md)). The state is in `app/placeHand.ts` (`placeHand`, `placeOver`, `placeSide`); what each place says is in `app/placeChoices.ts`. The bar of the places and the room both show it, and either one can put the thing down.
+
+- **The lit places** (`world/placelights.ts`, `placelight.ts`): a flat light and the edges of a box at each free place of the wall in view. The boxes come from the spots and the size of the case or the rack (`placeboxes.ts`). The one under the pointer is brighter, with a ghost box, its shelf, and for a full rack how far a server comes out. The lights are built again only when the places change, not at each message.
+- **The eye** (`placehand.ts` `placesStep`, `sideview.ts`): one view for each side of the room. A drag that rests at the left or the right edge of the screen, or on the name of a side in the bar, turns the eye there (0.38 s; at an edge the next side comes 1.8 s later). After a drop it goes to the thing. When the hand lets go it returns to where it was.
+- **The drag** (`placedrag.ts`): `beginPlaceDrag(thing, event)` from Parts, or a hold on a case or a rack in the room. Let go over no place, a thing from Parts stays in the hand for a press, and one that stood in the room stays there. While something is in the hand the room gives no other hover (`idAt`).
+
 ## Flights
 
 `flyTo(id, opts)` in `board.ts` calls the 3D world. It returns `false` for an unknown id and calls `opts.onDone(false)`. The options type is `FlyOpts` in `camera.ts`.

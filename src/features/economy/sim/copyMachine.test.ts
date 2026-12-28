@@ -71,8 +71,13 @@ describe('a copy of a PC', () => {
     expect(poor.biz.machines).toHaveLength(1);
     expect(copyMachine(pc(1_000_000, true))).toMatchObject({
       ok: false,
-      reason: 'Second PC is for sale from level 10',
+      reason: 'New PC is for sale from level 10',
     });
+  });
+
+  it('stands at the first free place that takes its case', () => {
+    const g = pc();
+    expect([copyOf(g), copyOf(g)].map((x) => x.place)).toStrictEqual(['bench', 'w-low']);
   });
 
   it('comes from the message for the machine that it names', () => {

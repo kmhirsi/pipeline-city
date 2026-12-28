@@ -6,6 +6,7 @@ import * as host from '../host';
 import type { FromSim, ToSim } from '../protocol';
 import { fleetRig } from './fleet.testkit';
 import { Game } from './game';
+import { placePc } from './site/placeGame';
 
 const start = (sandbox: boolean): host.HostState => {
   const h = host.newHost();
@@ -59,6 +60,7 @@ describe('the second PC in the shop', () => {
     g.purchase('pc2');
     const pc = g.biz.machine(2);
     assert.exists(pc);
+    expect(placePc(pc, 'bench').ok).toBe(true);
     for (const { id } of pc.inventory.slice(-SECOND_PC.kit.length)) {
       expect(pc.install(id).ok).toBe(true);
     }
@@ -73,13 +75,14 @@ describe('the second PC in the shop', () => {
     expect(pc.powered).toBe(true);
   });
 
-  it('is in view once it stands there, and leaves the shop: the room has a place for two', () => {
+  it('waits in Parts, the view stays, and the shop sells one more', () => {
     const h = start(true);
     const [reply] = host.handleMessage(h, { type: 'purchase', id: 'pc2' });
     assert(reply?.type === 'snapshot', 'a snapshot reply');
-    expect(reply.machine).toBe(2);
-    expect(reply.snapshot.purchases.map((p) => p.id)).not.toContain('pc2');
-    expect(errorOf(h, { type: 'purchase', id: 'pc2' })).toBe('purchase pc2: "pc2" is not for sale');
+    expect([reply.machine, reply.machines.map((m) => m.place)]).toStrictEqual([1, ['desk', null]]);
+    expect(reply.snapshot.purchases.map((p) => p.id)).toContain('pc2');
+    expect(errorOf(h, { type: 'purchase', id: 'pc2' })).toBe('no error');
+    expect(h.business?.machines.map((m) => m.name)).toStrictEqual(['PC 1', 'PC 2', 'PC 3']);
   });
 
   it('is free in the sandbox', () => {

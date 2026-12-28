@@ -6,14 +6,11 @@ import type { Game } from '../game';
 import type { Result } from '../types';
 import { canStand, placeSpec, PLACES, ROOM_CORDS } from './places';
 import type * as places from './places';
-import { RACK_HOME, rackName } from './racks';
+import { rackName, RACKS } from './racks';
 import type * as racks from './racks';
 import { hangSmall } from './smallSwitch';
 
 const refuse = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
-
-/** The places of the PCs that the shop sells: the first one, and the second one. */
-export const SHOP_PLACES: readonly places.PlaceId[] = ['desk', 'bench'];
 
 /** The places that are in use, but for the thing that is in the hand. */
 function takenBut({ machines, site: { racks } }: Business, hand?: Game | racks.Rack): ReadonlySet<places.PlaceId> {
@@ -21,29 +18,23 @@ function takenBut({ machines, site: { racks } }: Business, hand?: Game | racks.R
   return new Set(all.filter((p) => p !== null));
 }
 
-/** The first of these places that takes it, or null: it goes to Parts. */
-function firstFree(biz: Business, what: places.Standing, among: readonly places.PlaceId[]): places.PlaceId | null {
+/** The places that take it now, in the order of the table. */
+function freeFor(biz: Business, what: places.Standing): places.PlaceSpec[] {
   const taken = takenBut(biz);
-  return among.find((id) => canStand(what, id, taken).ok) ?? null;
+  return PLACES.filter((p) => canStand(what, p.id, taken).ok);
 }
 
-/** For a PC that comes with no word of its place: the first one free that takes every case. */
-export const freePlace = (biz: Business): places.PlaceId | null =>
-  firstFree(
-    biz,
-    { kind: 'pc', caseTier: 0 },
-    PLACES.filter((p) => p.maxCase === undefined).map((p) => p.id),
-  );
+/** The first free place that takes a PC in this case, or null. (With no word of its case: a place that takes every case.) */
+export const freePlace = (biz: Business, caseTier = Infinity): places.PlaceId | null =>
+  freeFor(biz, { kind: 'pc', caseTier })[0]?.id ?? null;
 
-export const shopPlace = (biz: Business, caseTier: number): places.PlaceId | null =>
-  firstFree(biz, { kind: 'pc', caseTier }, SHOP_PLACES);
-
-/** A rack from the shop: at the place of the first one of its kind, or in Parts when that is taken. */
-export function bringRack(biz: Business, kind: racks.RackKind): racks.Rack {
-  const { racks } = biz.site,
-    rack = racks.place(kind, null);
-  rack.place = firstFree(biz, { kind }, [RACK_HOME[kind]]);
-  return rack;
+/** Why the shop sells no more of these, or null: each one that waits in Parts needs a free place too. (The room is the only limit.) */
+export function noRoomFor(biz: Business, what: places.Standing): string | null {
+  const all = what.kind === 'pc' ? biz.machines : biz.site.racks.list,
+    waiting = all.filter((x) => x.place === null && x.kind === what.kind).length;
+  return freeFor(biz, what).length > waiting
+    ? null
+    : `the room has no free place for one more ${what.kind === 'pc' ? 'PC' : RACKS[what.kind].name}`;
 }
 
 const placeText = (place: places.PlaceId | null): string =>
@@ -74,6 +65,13 @@ export function placePc(g: Game, place: places.PlaceId | null): Result {
   hangSmall(g.biz);
   g.note('place', `${g.name} is ${placeText(place)}`);
   return { ok: true };
+}
+
+/** The cords of a PC to the wall, the monitor and the router, all that can go in now, in one press. Refused when none can. */
+export function plugRoom(g: Game): Result {
+  const tried = ROOM_CORDS.filter((c) => g.cables[c] !== true).map((c) => g.connectCable(c)),
+    first = tried.find((r) => !r.ok);
+  return first && !tried.some((r) => r.ok) ? { ok: false, reason: first.reason } : { ok: true };
 }
 
 /** Puts a rack at a place, or in Parts (null), with all that is in it. Its servers must be off. */

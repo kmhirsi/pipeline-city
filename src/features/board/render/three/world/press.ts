@@ -1,6 +1,8 @@
+/* oxlint-disable import/max-dependencies -- a press may lift any kind of thing, each kind in its own module */
 // A press in the game's view (board3d.ts, the pad's `press`): what a drag from it lifts. A plug or a key as the pointer moves; an installed part
 // on a mouse drag when it is small and the machine is off, else after a hold.
 import { selected } from '@/app/hover';
+import { placeHand } from '@/app/placeHand';
 import { snapshot } from '@/app/store';
 import type { Grab } from '@/core/render/three/pad';
 import type { Pt } from '@/core/render/three/gesture';
@@ -8,6 +10,8 @@ import { deviceOf, liveRefusal } from '../drag/device';
 import { fillsScreen, giveUp } from '../presslift';
 import { anchorsOf } from './anchors';
 import { cancelFlight } from './flights';
+import { wholeGrab } from './placedrag';
+import type { PlaceHand } from './placehand';
 import { idAt } from './pointer';
 import type { Drag3D, Scope } from './types';
 
@@ -43,14 +47,22 @@ const picked = (id: string): boolean => {
  * The press at `at`. A loose plug and a key lift as the pointer moves: they are small, and a press on one means to take it. What is fitted stays where it is
  * under a drag, which moves the view as it does over the empty board: the player looks round the machine all the time and takes a part out now and then. To
  * take it out with a mouse, click it, then drag it; with a finger, hold on it, then drag. A picked part that fills the screen, and one of a machine that runs,
- * lifts after a hold (or says why it cannot be: the machine must be off).
+ * lifts after a hold (or says why it cannot be: the machine must be off). A hold on a case or on a rack takes the whole of it to another place (`placedrag.ts`).
  */
-export function pressAt(s: Scope, lift: Drag3D, p: { at: Pt; e: PointerEvent }): Grab | null {
+export function pressAt(
+  s: Scope,
+  { lift, places }: { lift: Drag3D; places: PlaceHand },
+  p: { at: Pt; e: PointerEvent },
+): Grab | null {
   cancelFlight(s);
   s.cam.atOverview = false;
-  const id = idAt(s, { clientX: p.at.x, clientY: p.at.y }, { raw: false, grab: true });
-  if (id === null || id === '') {
+  const at = { clientX: p.at.x, clientY: p.at.y },
+    id = idAt(s, at, { raw: false, grab: true });
+  if (placeHand.peek()) {
     return null;
+  }
+  if (id === null || id === '') {
+    return wholeGrab(s, places, at);
   }
   const mouse = p.e.pointerType === 'mouse',
     free = !fitted(id) || picked(id);
@@ -67,7 +79,7 @@ export function pressAt(s: Scope, lift: Drag3D, p: { at: Pt; e: PointerEvent }):
   const now = snapshot.peek(),
     dev = deviceOf(id, now);
   if (!dev || !now) {
-    return null;
+    return wholeGrab(s, places, at);
   }
   // (a server lets go of its drives, fans and supplies while it runs)
   const loose = !now.powered || liveRefusal(dev, now) === null;
