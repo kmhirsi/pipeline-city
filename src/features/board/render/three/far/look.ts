@@ -100,7 +100,8 @@ vec4 farTone = farAt( uTone, farSwatch ), farFace = farAt( uFace, farSwatch ), f
 farLit.rgb /= max( 1.0 - max( farLit.r, max( farLit.g, farLit.b ) ), 1e-3 );
 // (a cloth thinner than a pixel would glitter)
 if ( farSwatch ) farFace.b = mix( 1.0, farFace.b, farFace.a );
-float farKind = floor( farLit.a * 3.0 + 0.5 ), farArt = step( 1.5, farKind ), farDim = mod( farKind, 2.0 );
+// (what it is: ink.ts. A pixel of some art and some plain parts has a share of the art's finish)
+float farArt = clamp( farLit.a * 2.0 - 0.5, 0.0, 1.0 ), farDim = step( abs( abs( farLit.a - 0.5 ) - 0.25 ), 0.125 );
 diffuseColor = vec4( farTone.rgb * farTone.rgb * mix( 1.0 - 0.5 * farDim, 1.0, vFarIs.y ) * ( vFarIs.x > 2.5 && ! farComb ? 0.6 : 1.0 ), vFarIs.x > 0.5 && vFarIs.x < 1.5 ? min( 1.0, farTone.a + 0.5 * fwidth( farTone.a ) ) : 1.0 );
 `;
 const NORMAL = /* glsl */ `
@@ -128,11 +129,12 @@ if ( emissive.r < 1.0 ) totalEmissiveRadiance *= min( 1.0, emissive.r / max( 1e-
 /** The finish of the art (`artfinish.ts`): its mask takes little of the room's light, its metal a lot. */
 const ART_ROOM = /* glsl */ `
 #include <lights_fragment_maps>
-if ( farArt > 0.5 ) { iblIrradiance *= 0.45; radiance = min( radiance * mix( 0.25, 1.5, farFace.a ), vec3( 0.8 ) ); }
+iblIrradiance *= mix( 1.0, 0.45, farArt );
+radiance = mix( radiance, min( radiance * mix( 0.25, 1.5, farFace.a ), vec3( 0.8 ) ), farArt );
 `;
 const ART_LAMPS = /* glsl */ `
 #include <lights_fragment_end>
-if ( farArt > 0.5 ) reflectedLight.directSpecular *= mix( 0.3, 0.45, farFace.a );
+reflectedLight.directSpecular *= mix( 1.0, mix( 0.3, 0.45, farFace.a ), farArt );
 `;
 
 /** `s` with each `#include <name>` replaced. Throws when it has none of a name: three's shader changed. */

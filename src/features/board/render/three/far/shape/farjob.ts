@@ -3,7 +3,7 @@
 import { meshOf } from './mesh';
 import { groupsOf, pack } from './pack';
 import { bodyPieces, madePieces } from './pieces';
-import { planOf } from './plan';
+import { barsOn, planOf } from './plan';
 import type * as planTypes from './plan';
 import { seenOf } from './seen';
 import { Shots } from './shots';
@@ -157,7 +157,7 @@ export function runFarJob(job: types.ShapeJob): types.ShapeOut {
     pieces = [...made, ...fine.flatMap((f) => bodyPieces(soup, f))],
     groups = groupsOf(pieces),
     { rects, scale } = pack(groups, job.atlas),
-    shots = new Shots(soup, job.parts, [...plan.paint.keys(), ...over]);
+    shots = new Shots(soup, job.parts, { all: [...plan.paint.keys(), ...over], bars: barsOn(plan) });
   const charts = rects.map((c, i) => {
     const g = groups[i];
     return g ? { ...c, shots: shots.of(g, c) } : c;
