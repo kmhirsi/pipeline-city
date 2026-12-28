@@ -64,11 +64,19 @@ export function enqueue(this: Game, opts: EnqueueOpts): boolean {
   return true;
 }
 
+/** The clients of one tick. A fleet has a demand above one a tick: then more than one comes. */
 export function arrivals(this: Game): void {
-  const prng = this.biz.clientRng;
-  // Two draws per tick whatever happens, so the PRNG stream does not depend on state.
-  const hit = prng.next() < this.demand();
-  const pick = prng.next();
+  const prng = this.biz.clientRng,
+    mean = this.demand();
+  // Two draws for each client that this tick can bring, and always the first pair: so up to a demand of one the PRNG stream does not depend on state.
+  for (let i = 0; i < Math.max(1, mean); i++) {
+    const hit = prng.next() < mean - i;
+    arrive.call(this, hit, prng.next());
+  }
+}
+
+/** One client, if `hit`: `pick` says which type. */
+function arrive(this: Game, hit: boolean, pick: number): void {
   // No clients before the first boot: the market opens when the player's PC first comes up.
   if (hit && this.progress.poweredOn) {
     // Channel (docs/NETWORK.md "Arrival channels"): once the link has been up, work comes as offers and USB keys retire;
