@@ -44,6 +44,13 @@ describe('the troubles of the machines out of view', () => {
     expect(heard(stopped, stopped)).toStrictEqual([]);
   });
 
+  it('says once what stops many machines at the same time', () => {
+    const cut = [2, 3, 4].map((id) => machine({ id, name: `PC ${id}`, warnings: [FAULT] }));
+    expect(newTroubles(new Set(), cut, 1).map((t) => `${t.name}: ${t.warning.text}`)).toStrictEqual([
+      'PC 2 and 2 more: out of memory',
+    ]);
+  });
+
   it('leaves the machine in view alone: it shows its own', () => {
     expect(heard(machine(), machine({ warnings: [FAULT] }), 2)).toStrictEqual([]);
   });

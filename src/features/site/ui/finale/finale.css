@@ -1,8 +1,9 @@
 /* The ending (RoomFull.tsx): the picture of the room with one line under it, then the card at the left, with the room beside it. Sizes are relative (docs/UI.md "Scaling"). */
 
-/* The panels go as at the way to the main menu (menu.css), and come back as they were. */
+/* The panels go as at the way to the main menu (menu.css), and come back as they were. (`animation: none`: the way in of a drawer holds its opacity at 1.) */
 #hud:has(> .finale, > .held[data-at='side']) > :not(.finale, .held) {
   opacity: 0;
+  animation: none;
   pointer-events: none;
   transition: opacity 0.4s ease;
 }

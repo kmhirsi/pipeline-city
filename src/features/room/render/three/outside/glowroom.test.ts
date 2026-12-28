@@ -9,6 +9,7 @@ import {
   MeshStandardMaterial,
   PointLight,
   Scene,
+  Vector3,
 } from 'three';
 import type * as threeTypes from 'three';
 import { cheapMaterials } from '@/core/render/three/cheapmaterials';
@@ -47,7 +48,7 @@ describe('a room drawn in lots', () => {
   it('draws each thing once with the lights off, the glass last, and puts the room back', () => {
     const { scene, seen, glass, light, top } = room(),
       { children } = scene,
-      list = roomOf(scene, blacks, 2),
+      list = roomOf(scene, blacks, { n: 2 }),
       drew: threeTypes.Object3D[][] = [];
     for (const lot of [0, 1]) {
       drawLot(list, lot, () => {
@@ -84,6 +85,19 @@ describe('a room drawn in lots', () => {
     expect(sizes([90, 91, 92, 93, 94, 95, 96, 97, 98, 99], 3)).toStrictEqual([10, 0, 10]);
   });
 
+  it('leaves out the black things too small to hide anything from the eye, not the glowing ones nor the near ones', () => {
+    const { scene, seen, glass } = room(),
+      glowing = seen.find((o) => o.material === lamp),
+      listed = (z: number): threeTypes.Object3D[] => {
+        const { lots } = roomOf(scene, blacks, { eye: new Vector3(0, 0, z) });
+        return lots.flat().map(({ o }) => o);
+      };
+    box.computeBoundingSphere();
+    const far = new Set(listed(1000));
+    expect(far).toStrictEqual(new Set([glowing, glass]));
+    expect(listed(10)).toHaveLength(seen.length);
+  });
+
   it('leaves out what has gone from the room, or is hidden, since the list was made', () => {
     const { scene, group, top } = room(),
       list = roomOf(scene, blacks);
@@ -101,7 +115,7 @@ describe('a room drawn in lots', () => {
       old = new PointLight(),
       next = new PointLight(0xff_ff_ff, 3);
     scene.add(new Group().add(old));
-    const list = roomOf(scene, blacks, 2),
+    const list = roomOf(scene, blacks, { n: 2 }),
       drawn: threeTypes.Object3D[] = [];
     old.parent?.removeFromParent();
     scene.add(new Group().add(next));

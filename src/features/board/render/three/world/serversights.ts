@@ -4,7 +4,7 @@ import { hover } from '@/app/hover';
 import { serverSight } from '@/app/interaction';
 import type * as rackhandsTypes from './rackhands';
 import { rollFor } from './rackroll';
-import { standInView } from './rackseen';
+import { seenIn, standInView } from './rackseen';
 import { fitted, rolled, yawsOf } from './rackview';
 import { flyBack } from './flights';
 import { serverInView } from './serverview';
@@ -27,8 +27,13 @@ let at: { sight: Sight; goal: OrbitView } | null = null;
 export function flyToSight(s: Scope, sight: Sight): boolean {
   const { racks } = s.held,
     stand = standInView(racks),
-    box = stand && racks.hands?.sight(sight),
     rear = sight === 'rear';
+  if (racks.hands) {
+    // (the focus can go from a server to one in another rack in this very frame: the hands go along first, or the view would be of the server before)
+    const seen = seenIn(racks);
+    racks.hands.focus(seen?.server ?? null, seen?.s ?? null);
+  }
+  const box = stand && racks.hands?.sight(sight);
   if (!stand || !box) {
     return false;
   }

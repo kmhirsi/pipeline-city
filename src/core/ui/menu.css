@@ -200,6 +200,7 @@
 /* the way back: the HUD fades first (titleGame.ts, `HUD_FADE_MS`), and a save that takes its time says so */
 #hud:has(> .leaving) > :not(.leaving) {
   opacity: 0;
+  animation: none; /* (the way in of a drawer holds its opacity at 1) */
   transition: opacity 0.3s ease;
 }
 

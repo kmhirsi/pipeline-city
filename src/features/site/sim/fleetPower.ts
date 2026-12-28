@@ -7,6 +7,7 @@ import type { Result } from '@/worker/game/types';
 import { CIRCUITS, ratedW } from './circuits';
 import { consumerOf, inParts } from './machines';
 import { noLoads, plugMachine, sumW } from './power';
+import { plugRest } from './siteTick';
 
 /** What a machine takes in play, of what it takes flat out: a full room peaks near 0.44 (SITE.md), and a little stays free. */
 const IN_PLAY = 0.5;
@@ -18,16 +19,14 @@ function overloaded(biz: Business, next: Game): string | null {
   for (const g of biz.machines.filter((m) => m.powered || m === next)) {
     plugMachine(power, { ...consumerOf(g), watts: Math.max(g.wallW, fullDrawW(g.board) * IN_PLAY) }, loads);
   }
+  plugRest(biz, loads); // (counted here: a loaded game starts its machines before the first tick)
   for (const { id } of racks.list) {
     const watts = sumW(loads[id] ?? []);
     if (watts > 0) {
       loads[power.batteryCircuit(id)].push({ id: `battery.${id}`, name: id, kind: 'battery', watts });
     }
   }
-  const over = CIRCUITS.find((c) => {
-    const others = power.loads[c.id].filter((l) => l.kind === 'gear' || l.kind === 'air');
-    return power.has(c.id) && sumW(loads[c.id]) + sumW(others) > ratedW(c);
-  });
+  const over = CIRCUITS.find((c) => power.has(c.id) && sumW(loads[c.id]) > ratedW(c));
   return over ? `the ${over.name.toLowerCase()} could trip its breaker` : null;
 }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { Game } from '@/worker/game/game';
 import { serverRig } from '@/worker/game/server.testkit';
 import { fitPlan, fitWord, ownOf, ownWords, waitsForOff } from './own';
@@ -38,6 +38,18 @@ describe('what one press on Fit does', () => {
     const g = game();
     g.purchase('ram2');
     expect(word(g, 'ram2')).toMatch(/^Swap for /u);
+  });
+
+  it('takes the place of the supply that wears out, not of the good one, also with an equal part', () => {
+    const g = serverRig(),
+      worn = g.board.devices.find((d) => d.slot === 'psu-bay1');
+    assert(worn);
+    g.inventory.push({ id: 'a', spec: 'psus1' }, { id: 'b', spec: 'psus2' });
+    expect(word(g, 'psus1')).toBe('nothing');
+    worn.worn = 0.5;
+    expect([word(g, 'psus1'), word(g, 'psus2')]).toStrictEqual(['Swap for the worn one', 'Swap for the worn one']);
+    const s = g.snapshot();
+    expect(fitPlan(s, ownOf(s, 'psus2').spare)?.parts).toStrictEqual([{ invId: 'b', slotId: 'psu-bay1' }]);
   });
 
   it('fills the free places first, as many as there are', () => {

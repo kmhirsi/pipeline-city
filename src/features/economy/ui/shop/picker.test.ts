@@ -395,6 +395,11 @@ describe('part stats and before/after', () => {
     expect(goodness('ram', { key: 'latency', value: 200, higherIsBetter: false })).toBeCloseTo(0.02, 5);
   });
 
+  it('the bar of what an OS needs is longer for the OS that needs more', () => {
+    const [small, big] = ['os1', 'os4'].map((id) => goodness('os', must(statsOf(id).find((x) => x.key === 'memory'))));
+    expect(must(small)).toBeLessThan(must(big));
+  });
+
   it('compares the option with the current part: better, worse, same, with the delta', () => {
     const rows = compareRows('ram', 'ram0', 'ram1');
     expect(rows.find((r) => r.key === 'size')).toMatchObject({
