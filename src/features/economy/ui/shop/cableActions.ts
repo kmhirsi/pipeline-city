@@ -10,7 +10,7 @@ import type { PickerAction, PickerLine } from './pickerTypes';
 type Cable = Snapshot['cables'][number];
 
 /** Does the machine that runs have to stop for this cable (`stopsFor` in the sim)? A server runs on while another supply carries it. */
-function needsOff(s: Snapshot, id: string): boolean {
+export function needsOff(s: Snapshot, id: string): boolean {
   if (!s.powered) {
     return false;
   }

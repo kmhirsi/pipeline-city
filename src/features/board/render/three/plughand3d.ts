@@ -148,6 +148,15 @@ export class PlugHand {
     return takeHold(this.state, kind, { cx, cy });
   }
 
+  /** Take hold of a seated plug that the machine runs on: it strains against its latch, stays in, and goes back when it is let go. */
+  strain(kind: string, cx: number, cy: number): boolean {
+    const held = this.grab(kind, cx, cy);
+    if (held && this.state.live) {
+      this.state.live.stays = true;
+    }
+    return held;
+  }
+
   move(cx: number, cy: number, over: string | null): void {
     this.state.px = cx;
     this.state.py = cy;
@@ -188,7 +197,7 @@ export class PlugHand {
       return null;
     }
     if (l.phase === 'pull') {
-      return { text: `Pull it out of ${l.rig.name}`, ok: false };
+      return { text: l.stays ? 'The machine runs on it' : `Pull it out of ${l.rig.name}`, ok: false };
     }
     if (!l.rig.canSeat) {
       return { text: 'No card takes this lead', ok: false };

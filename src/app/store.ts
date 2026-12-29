@@ -42,6 +42,7 @@ export { toggleZoomSlow, zoomSlowdown, zoomSlowOn } from './zoomSlow';
 export {
   acceptContract,
   acceptOrder,
+  buyFit,
   cancelSwap,
   clearQueue,
   connectCable,
@@ -54,6 +55,7 @@ export {
   hurrySwap,
   ignoreContract,
   install,
+  moveRadiator,
   plugKey,
   powerButton,
   powerCycle,
@@ -78,6 +80,7 @@ export {
   stepTick,
   stopOrder,
   stopPromotion,
+  takeOut,
   undoDeal,
   uninstall,
   uninstallOs,

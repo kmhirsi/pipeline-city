@@ -1,0 +1,209 @@
+/* The Parts tab of the Machine window (PartsPage.tsx), and the move of the radiator, which its card shows too. Sizes in rem (docs/UI.md "Scaling"); no text is under 0.8rem. */
+
+.mp,
+.mp ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mp > li {
+  margin-inline: -1.235rem;
+  padding-inline: 1.235rem;
+  border-bottom: 1px solid var(--k-line);
+}
+
+.mp > li.open {
+  border-block: 1px solid var(--k-cyan);
+  background: rgb(60 224 255 / 7%);
+}
+
+.mp > li.waits {
+  background: rgb(255 194 71 / 8%);
+}
+
+.mp-row {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) 2.2rem 4.6rem;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.5rem;
+  font: 400 0.9rem/1.2 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.mp-row .k-btn,
+.mp-offer .k-btn {
+  padding-inline: 0.5rem;
+  white-space: nowrap;
+}
+
+.mp-part {
+  padding-block: 0.3rem;
+}
+
+.mp-part b,
+.mp-offer b {
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.mp-part i {
+  font-style: normal;
+  color: var(--k-ink-3);
+}
+
+.mp-part small {
+  margin-left: 0.4rem;
+  font-size: 0.83rem;
+}
+
+.mp-temp {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mp :is(.warn, .mp-warn) {
+  color: var(--c-warn);
+}
+
+.mp .bad {
+  color: var(--c-bad);
+}
+
+/* ---------- The open row ---------- */
+
+.mp-sheet {
+  display: grid;
+  gap: 0.55rem;
+  padding-bottom: 0.7rem;
+}
+
+.mp-sheet > .mp-more {
+  justify-self: start;
+}
+
+.mp-offers {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.mp-offer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--k-line-2);
+  background: var(--k-cell);
+  font: 400 0.9rem/1.3 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.mp-price {
+  margin-left: 0.3rem;
+}
+
+.mp-price.poor {
+  color: var(--c-bad);
+}
+
+.mp .mp-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.mp-changes b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-changes .good b,
+.mp-heat .good {
+  color: var(--c-ok);
+}
+
+.mp-changes .bad b,
+.mp-heat .bad {
+  color: var(--c-warn);
+}
+
+.mp-changes .bad {
+  color: inherit;
+}
+
+.mp-sheet p,
+.mp-move p {
+  margin: 0;
+  font: 400 0.85rem/1.35 var(--f-sans);
+}
+
+.mp-say {
+  color: var(--k-ink-2);
+}
+
+.mp-no {
+  display: grid;
+  gap: 0.25rem;
+  font: 400 0.85rem/1.35 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.mp-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+}
+
+/* ---------- The move of the radiator ---------- */
+
+.mp-move {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.mp-heat {
+  width: 100%;
+  min-height: 7.5rem;
+  border: 1px solid var(--k-line-2);
+  border-collapse: collapse;
+  background: var(--k-cell);
+  font: 400 0.88rem/1.2 var(--f-sans);
+  color: var(--k-ink);
+}
+
+.mp-heat :is(th, td) {
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--k-line);
+  font-weight: 400;
+  text-align: right;
+}
+
+.mp-heat th:first-child {
+  text-align: left;
+  color: var(--k-ink-2);
+}
+
+.mp-heat td {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- The window's tabs ---------- */
+
+/* With five tabs, only the open one has its icon: all their names show at the window's width. */
+.k-drawer.machine .k-tabs:has(> :nth-child(5)) > button:not(.on) > svg {
+  display: none;
+}
+
+/* On the radiator's card: the card takes every picture off its buttons (ui.css), so the press has its colour alone. */
+.part-picker .mp-move {
+  margin-block: 0.6rem;
+}
+
+.part-picker .mp-move .primary {
+  background-color: var(--k-cyan);
+}

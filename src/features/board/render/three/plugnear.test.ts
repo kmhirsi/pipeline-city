@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, OrthographicCamera } from 'three';
 import { PANEL_IDS } from './casetray3d';
-import { PlugFinder } from './plugnear';
+import { onPlug, PlugFinder } from './plugnear';
 import type * as plugnearTypes from './plugnear';
 
 /** The screen is 200 by 200 px over a view 2 units wide, so a unit is 100 px and (0, 0) is its middle. */
@@ -28,14 +28,16 @@ interface Setup {
   open?: boolean;
   doorT?: number | null;
   hidden?: string[];
+  /** How far the plugs come out, up on the screen (1: 100 px). */
+  engage?: number;
   cables: (plugnearTypes.PlugView['cables'][number] & { x: number })[];
 }
 
-function view({ open = true, doorT = 1, hidden = [], cables }: Setup): plugnearTypes.PlugView {
+function view({ open = true, doorT = 1, hidden = [], engage = 0.2, cables }: Setup): plugnearTypes.PlugView {
   const at = (id: string): number => cables.find((c) => c.id === id)?.x ?? 0;
   return {
     machine: {
-      rig: (id) => ({ seat: { at: [at(id), 0, 0] } }),
+      rig: (id) => ({ seat: { at: [at(id), 0, 0], axis: [0, 1, 0] }, engage }),
       cableGroup: (id) => looseAt(at(id)),
       isHeldBack: (id) => hidden.includes(id),
       doorOpen: open,
@@ -99,5 +101,31 @@ describe('the cable a point means', () => {
     expect(meant(v, 100)).toBeNull();
     expect(meant({ ...v, machine: null }, 100, 'cable.atx')).toBeNull();
     expect(meant(v, 100, `cable.${PANEL_IDS[0]}`)).toBeNull();
+  });
+});
+
+const pulls = (v: plugnearTypes.PlugView, [x, y]: [number, number], top: string | null = 'cable.atx'): boolean =>
+  onPlug(v, 'atx', { p: { x, y }, top });
+
+describe('a drag from a seated plug', () => {
+  const atx: Setup['cables'] = [{ id: 'atx', connected: true, x: 0 }];
+
+  it('pulls it on the plug itself, from its socket to its end, and not beside it', () => {
+    const v = view({ cables: atx });
+    expect([pulls(v, [100, 100]), pulls(v, [108, 85]), pulls(v, [100, 72])]).toStrictEqual([true, true, true]);
+    expect([pulls(v, [118, 90]), pulls(v, [100, 60]), pulls(v, [100, 118])]).toStrictEqual([false, false, false]);
+  });
+
+  it('pulls nothing through a part in front of it, over its socket it does', () => {
+    const v = view({ cables: atx });
+    expect([pulls(v, [100, 95], 'dimm0'), pulls(v, [100, 95], 'atx'), pulls(v, [100, 95], 'board')]).toStrictEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  it('pulls nothing from far away, where the plug is a speck', () => {
+    expect(pulls(view({ cables: atx, engage: 0.05 }), [100, 100])).toBe(false);
   });
 });

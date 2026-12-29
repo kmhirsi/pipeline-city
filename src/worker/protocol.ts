@@ -71,6 +71,8 @@ type Command =
   /** The next step in one press: buys the part (`id`: its spec; not when one lies in Parts) and fits it, or takes the part of a place out. The machine starts again by itself. */
   | { type: 'buyFit'; id: string; slotId?: string | undefined }
   | { type: 'takeOut'; slotId: string }
+  /** The fitted radiator goes to the other side of the case, as a part goes in: in one restart, after the job at work. */
+  | { type: 'moveRadiator'; side: 'front' | 'top' }
   /** `confirm` accepts losing the datasets on a drive. */
   | { type: 'uninstall'; deviceId: string; confirm?: boolean | undefined }
   /** `port` is for the ethernet cable ("lan"): "board" or a network card's device id (default: the board jack). The lan cable can be plugged while the machine is on. */

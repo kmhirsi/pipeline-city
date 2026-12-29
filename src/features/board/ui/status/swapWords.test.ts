@@ -32,3 +32,14 @@ describe('the line of a part that waits', () => {
     expect(swapWords(off, true)?.text).toContain('when the clock runs');
   });
 });
+
+describe('the words of what waits', () => {
+  it('name the move of the radiator, and count the changes that share the restart', () => {
+    const one = waits(['A']),
+      move = { invId: 'dev9', target: 'rad-top', replacesId: null, side: 'top' as const };
+    expect(swapWords({ ...one, pendingSwaps: [move] }, false)?.text).toBe('The radiator moves to the top.');
+    expect(swapWords({ ...one, pendingSwaps: [...one.pendingSwaps, move] }, false)?.text).toBe(
+      '2 changes wait for one restart.',
+    );
+  });
+});

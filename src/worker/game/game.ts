@@ -67,6 +67,7 @@ import * as parts from '../../features/board/sim/game/parts';
 import * as partsCables from '../../features/board/sim/game/partsCables';
 import * as partsInstall from '../../features/board/sim/game/partsInstall';
 import * as partsInventory from '../../features/board/sim/game/partsInventory';
+import * as partsMove from '../../features/board/sim/game/partsMove';
 import * as partsPlace from '../../features/board/sim/game/partsPlace';
 import * as partsSwap from '../../features/board/sim/game/partsSwap';
 import * as driveSets from '../../features/storage/sim/driveSets';
@@ -99,6 +100,7 @@ type Features = typeof parts &
   typeof partsSwap &
   typeof partsCables &
   typeof partsInventory &
+  typeof partsMove &
   typeof partsPlace &
   typeof shop &
   typeof deals &
@@ -170,8 +172,8 @@ export class Game extends GameState {
   postError: { reason: string; short: string } | null = null;
   /** Bytes the OS drive had read when the machine booted (for the boot progress bar). */
   bootRead0 = 0;
-  /** An install waiting for the running job to finish (not saved). `plug`: a button ordered it, so its fan plugs itself (`fitParts`). */
-  pendingSwaps: { invId: string; slotId: string; plug?: boolean }[] = [];
+  /** An install waiting for the running job to finish (not saved). `plug`: a button ordered it, so its fan plugs itself (`fitParts`). `side`: no part of Parts, the fitted radiator (`invId`) goes to that side of the case. */
+  pendingSwaps: { invId: string; slotId: string; plug?: boolean; side?: boardSim.RadiatorSide }[] = [];
   /** Ticks the finished key has sat in the port since the halt (auto-eject, see `autoEject`). */
   autoEjectWait = 0;
   /** Base ticks of cold-boot hardware delay left before the CPU starts (the machine is powered but not running yet). */
@@ -361,6 +363,7 @@ Object.assign(
   partsSwap,
   partsCables,
   partsInventory,
+  partsMove,
   partsPlace,
   shop,
   deals,

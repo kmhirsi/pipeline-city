@@ -5,8 +5,8 @@ import { snapshot } from '@/app/store';
 import { Game } from '@/worker/game/game';
 import { pressAt } from './press';
 
-const under = vi.hoisted(() => ({ id: null as string | null }));
-vi.mock(import('./pointer'), async (real) => ({ ...(await real()), idAt: () => under.id }));
+const under = vi.hoisted(() => ({ id: null as string | null, plug: false }));
+vi.mock(import('./pointer'), async (real) => ({ ...(await real()), idAt: () => under.id, pullsAt: () => under.plug }));
 vi.mock(import('./flights'), async (real) => ({ ...(await real()), cancelFlight: vi.fn<() => void>() }));
 vi.mock(import('./anchors'), async (real) => ({ ...(await real()), anchorsOf: () => [] }));
 
@@ -34,10 +34,11 @@ beforeEach(() => {
 });
 afterEach(() => {
   selected.value = null;
+  under.plug = false;
   snapshot.value = null;
 });
 
-test('a mouse drag over a fitted part or a seated plug moves the view', () => {
+test('a mouse drag over a fitted part or the cable of a seated plug moves the view', () => {
   expect(press(ram, 'mouse')).toBeNull();
   expect(press(plug, 'mouse')).toBeNull();
 });
@@ -66,4 +67,11 @@ test('a picked part of a machine that runs lifts only after a hold, which says w
   snapshot.value = { ...s, powered: true };
   selected.value = ram;
   expect(press(ram, 'mouse')?.eager).toBe(false);
+});
+
+test('a mouse drag from the seated plug itself pulls it, with no click before; a finger holds first', () => {
+  under.plug = true;
+  expect(press(plug, 'mouse')?.eager).toBe(true);
+  expect(press(ram, 'mouse')).toBeNull();
+  expect(press(plug, 'touch')?.eager).toBe(false);
 });

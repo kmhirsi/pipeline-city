@@ -20,7 +20,7 @@ const doesOf = (id: string, stage: Stage): string => {
   }
   if (id.startsWith('cable.')) {
     return (stage.signals.cables.peek().find((c) => c.id === id.slice(6))?.connected ?? true)
-      ? 'Click it, then drag the plug out'
+      ? 'Drag the plug out'
       : 'Drag the plug to its socket';
   }
   return stage.signals.parts.peek().some((d) => d.id === id)

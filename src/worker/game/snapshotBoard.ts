@@ -32,8 +32,9 @@ export function deviceSnap(this: Game, d: boardSim.InstalledDevice): DeviceSnap 
 }
 
 /** The queued install, with the slot it will take and the part that leaves it (what the board greys out). */
-export function pendingSwapSnap(this: Game, p: { invId: string; slotId: string }): Snapshot['pendingSwaps'][number] {
+export function pendingSwapSnap(this: Game, p: Game['pendingSwaps'][number]): Snapshot['pendingSwaps'][number] {
   return {
+    ...(p.side === undefined ? {} : { side: p.side }),
     invId: p.invId,
     target: p.slotId,
     replacesId: this.board.devices.find((d) => d.slot === p.slotId)?.id ?? null,

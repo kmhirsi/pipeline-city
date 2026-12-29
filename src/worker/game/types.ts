@@ -15,6 +15,7 @@ import type { OrdersSnap } from '../../features/economy/sim/orders/snapTypes';
 import type { LowRep } from '../../features/economy/sim/waiting';
 import type { Progress } from './save';
 import type { BoardSnap, CableSnap, DeviceSnap, InventorySnap, NewsSnap, PurchaseSnap, SlotSnap } from './typesBoard';
+import type * as boardTypes from './typesBoard';
 import type { CompletedInfo, KeySnap, LevelSnap } from './typesJobs';
 import type { ContractsSnap, DriveSetSnap, HealthItem, OsSnap, StorageSnap } from './typesOs';
 import type { NetSnap, SharingSnap } from './typesNet';
@@ -268,11 +269,7 @@ export interface Snapshot extends LowRep, NewsSnap, SharingSnap {
   /** True when a finished key ejects and pays by itself (always, unless a test turns it off): the UI says so instead of "remove the key". */
   autoEject: boolean;
   /** Installs queued behind the running job, in order: they all happen in one power cycle (power off, install each, power on) as soon as the job is done. */
-  pendingSwaps: {
-    invId: string;
-    /** The slot the part will take. */ target: string;
-    /** The installed part it replaces (null: an empty slot, a board or a case). */ replacesId: string | null;
-  }[];
+  pendingSwaps: boardTypes.PendingSwap[];
   /** The last power-on ended in a POST error (phase "error", `phaseReason` says which part). */
   postFailed: boolean;
   /** Client patience right now: the level's multiplier (docs/PROGRESSION.md). `sinceFirstBoot` is informational. */

@@ -57,6 +57,8 @@ function newLive(rig: cablerig3dTypes.CableRig, model: PlugModel, taken: Taken):
     pose,
     vel: new Vector3(),
     phase,
+    stays: false,
+    fresh: false,
     t: 0,
     from: 0,
     off: new Vector3(),

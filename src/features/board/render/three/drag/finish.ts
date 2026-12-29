@@ -1,5 +1,6 @@
 // The end of a drag (drag3d.ts): what the drop does, by what was held.
 import { plugKeyAt } from '@/app/commands';
+import { selected } from '@/app/hover';
 import { connectCable, ejectKey, install, plugKey, snapshot, uninstall, uninstallOs } from '@/app/store';
 import { bayOf } from '@/features/board/sim/cableList';
 import { placeName } from '@/features/board/sim/serverWear';
@@ -24,6 +25,9 @@ function finishDevice(c: Lifted, at: Release): void {
 function finishCable(env: DragEnv, c: Cord, { cx, cy, cancelled }: Release): void {
   if (c.live) {
     env.hand?.release(cx, cy, cancelled);
+    if (c.stays === true && !cancelled) {
+      selected.value = `cable.${c.cable}`;
+    }
     return;
   }
   const id = !cancelled && env.inside(cx, cy) ? env.idAt(cx, cy, true) : null;

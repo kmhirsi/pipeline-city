@@ -34,6 +34,10 @@ export interface Live extends Drawn {
   pose: cablerig3dTypes.Pose;
   vel: threeTypes.Vector3;
   phase: Phase;
+  /** The machine runs on it: the pull does not take it out (`PlugHand.strain`). */
+  stays: boolean;
+  /** It has just come out of its socket, and the pointer has not left the zone round it yet (`FRESH_PX`). */
+  fresh: boolean;
   t: number;
   /** A slide's start (its engage's share), and what is left of the spring's way when the slide in began. */
   from: number;

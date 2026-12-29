@@ -30,6 +30,8 @@ export interface Cord {
   live: boolean;
   /** It was in, and came out with this drag: let go anywhere, it stays out. */
   pulled: boolean;
+  /** The machine runs on it: it stays in, and its card opens with "Switch off and unplug". */
+  stays?: boolean;
   dev?: undefined;
   invId?: undefined;
   key?: undefined;

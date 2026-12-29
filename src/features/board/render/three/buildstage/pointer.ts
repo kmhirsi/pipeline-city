@@ -1,7 +1,8 @@
 // What is under the pointer: a part, a slot, a cable, a plug, the power button.
 import { idOf, pick } from '@/core/render/three/pick';
 import { deviceFor, socketFor } from '../buildpick';
-import { PlugFinder } from '../plugnear';
+import { onPlug, PlugFinder } from '../plugnear';
+import type * as plugnearTypes from '../plugnear';
 import { StageCamera } from './camera';
 
 export abstract class StagePointer extends StageCamera {
@@ -56,17 +57,22 @@ export abstract class StagePointer extends StageCamera {
     if (this.dead || !this._machine || this.shown.peek() !== 'machine') {
       return null;
     }
-    return this.plugs.cableAt(
-      {
-        machine: this._machine,
-        cables: this.snapshot.cables,
-        camera: this.ctx.camera,
-        canvas: this.ctx.renderer.domElement,
-        key: `${this.viewKey}|${this.status.peek().rev}|${this.hand.kind ?? ''}`,
-      },
-      { x, y },
-      top,
-    );
+    return this.plugs.cableAt(this.plugView(), { x, y }, top);
+  }
+
+  private plugView(): plugnearTypes.PlugView {
+    return {
+      machine: this._machine,
+      cables: this.snapshot.cables,
+      camera: this.ctx.camera,
+      canvas: this.ctx.renderer.domElement,
+      key: `${this.viewKey}|${this.status.peek().rev}|${this.hand.kind ?? ''}`,
+    };
+  }
+
+  /** Is the client point on the seated plug of this cable itself: a drag from there pulls it, as in the game (`onPlug`)? */
+  protected pullsAt(x: number, y: number, kind: string): boolean {
+    return onPlug(this.plugView(), kind, { p: { x, y }, top: this.topId(x, y) });
   }
 
   /** Is the case's own power button under a client point? (A ray at the case's pieces: the side panel's and the shell's, with the button on the front.) */

@@ -155,6 +155,10 @@ function assert_the_key_changes_with_a_part_fitted_and_with_a_bo(): void {
     cage = must(moved.find((x) => x.id === 'cage'));
   cage.min = [cage.min[0] - 400, cage.min[1], cage.min[2]];
   expect(planMod.planKey(a, moved)).not.toBe(planMod.planKey(a, b));
+  // (a radiator that goes to the other side is the same device in another place)
+  const front = running([dev({ id: 'rad', kind: 'radiator', spec: 'rad2', slot: 'rad-front' })]),
+    top = { ...front, devices: front.devices.map((x) => (x.id === 'rad' ? { ...x, slot: 'rad-top' } : x)) };
+  expect(planMod.planKey(top, b)).not.toBe(planMod.planKey(front, b));
 }
 
 describe('the airflow plan', () => {

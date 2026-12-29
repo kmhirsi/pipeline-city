@@ -30,6 +30,14 @@ function headOf({ jobs, writes }: NonNullable<Snapshot['swapWait']>): string {
   return writes ? 'Swapping after this write' : 'Swapping next';
 }
 
+/** The one change that waits. */
+function lone({ side }: Snapshot['pendingSwaps'][number], part: string | undefined): string {
+  if (side !== undefined) {
+    return `The radiator moves to the ${side}`;
+  }
+  return part === undefined ? 'The part is ready' : `${shortName(part)} is ready`;
+}
+
 type Now = Pick<Snapshot, 'pendingSwaps' | 'swapWait' | 'startsIn' | 'inventory'>;
 
 /** Null: no part waits and the machine is not off for one. */
@@ -46,9 +54,6 @@ export function swapWords({ pendingSwaps, swapWait, startsIn, inventory }: Now, 
     return null;
   }
   const part = inventory.find((i) => i.id === first.invId)?.name,
-    text =
-      more.length > 0 || part === undefined
-        ? `${counted(pendingSwaps.length, 'part')} ready`
-        : `${shortName(part)} is ready`;
+    text = more.length > 0 ? `${pendingSwaps.length} changes wait for one restart` : lone(first, part);
   return { head: headOf(swapWait), text: `${text}.`, now: costOf(swapWait) };
 }

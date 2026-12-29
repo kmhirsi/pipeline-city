@@ -5,8 +5,12 @@ import type * as ropeTypes from '@/core/render/three/rope';
 /** Screen distances (px) from the point in front of the socket: the plug squares up from FAR_PX in, and snaps inside SNAP_PX. */
 export const SNAP_PX = 70,
   FAR_PX = 260;
-/** Pointer travel (px) that pops a seated plug free. */
-export const POP_PX = 90;
+/** Pointer travel (px) that pops a seated plug free: one short pull. */
+export const POP_PX = 40;
+/** The snap zone (px) of a plug that has just come free: it does not go back into the socket that the hand pulls it from, until the pointer has left SNAP_PX once. */
+const FRESH_PX = 28;
+/** The share of the pull that a plug gives when it must stay in: it strains against its latch. */
+const STRAIN = 0.7;
 /** Seconds: the slide in (at the least), the click. The click's nudge past home: a share of the plug's engage, and the most of it (units). */
 const INSERT_S = 0.18;
 export const CLICK_S = 0.05;
@@ -95,11 +99,14 @@ export function insertOffset(t: number, dur = INSERT_S, engage = 0): number {
  */
 export const reseatOffset = (from: number, u: number): number => from * (1 - ease(u));
 
-/** A seated plug pulled `travel` px: how far it has come out (its engage's share: slowly, against the latch) and whether it has popped free. */
-export function pullOffset(travel: number): { out: number; popped: boolean } {
-  const u = Math.min(1, Math.max(0, travel) / POP_PX);
-  return { out: 0.55 * u * u, popped: travel >= POP_PX };
+/** A seated plug pulled `travel` px: how far it has come out (its engage's share: slowly, against the latch) and whether it has popped free. `stays`: it strains, and stays in. */
+export function pullOffset(travel: number, stays = false): { out: number; popped: boolean } {
+  const u = Math.min(stays ? STRAIN : 1, Math.max(0, travel) / POP_PX);
+  return { out: 0.55 * u * u, popped: !stays && travel >= POP_PX };
 }
+
+/** Does a plug this near its socket (px on the screen) go in when it is let go? `fresh`: it has only just come out of it. */
+export const snapsAt = (px: number, fresh: boolean): boolean => px <= (fresh ? FRESH_PX : SNAP_PX);
 
 /** How square to its socket a held plug turns: 0 farther than FAR_PX on screen, 1 inside SNAP_PX. */
 export function snapWeight(px: number): number {

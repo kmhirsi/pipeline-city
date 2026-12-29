@@ -42,6 +42,11 @@ export const powerCycle = command(() => ({ type: 'powerCycle' }));
 export const install = command((invId: string, slotId?: string) => ({ type: 'install', invId, slotId }));
 /** Fit several parts in one go. */
 export const fitParts = command((parts: FitPart[]) => ({ type: 'fitParts', parts }));
+/** One press buys a part (not when one lies in Parts) and puts it in this place; and the part of a place goes to Parts. */
+export const buyFit = command((id: string, slotId?: string) => ({ type: 'buyFit', id, slotId }));
+export const takeOut = command((slotId: string) => ({ type: 'takeOut', slotId }));
+/** The fitted radiator goes to the front or the top of the case. */
+export const moveRadiator = command((side: 'front' | 'top') => ({ type: 'moveRadiator', side }));
 /** `confirm` accepts losing the datasets on a drive. */
 export const uninstall = command((deviceId: string, confirm?: boolean) => ({ type: 'uninstall', deviceId, confirm }));
 /** The storage controller of a server: its drive sets and hot spares (features/storage/STORAGE.md). */

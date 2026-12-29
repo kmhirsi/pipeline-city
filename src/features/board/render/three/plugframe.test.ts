@@ -8,6 +8,7 @@ import type * as ropeTypes from '@/core/render/three/rope';
 import type { CableRig } from './cablerig3d';
 import { PlugHand } from './plughand3d';
 import type { HandHost } from './plughandtypes';
+import { snapsAt } from './plugmotion';
 
 type V3 = ropeTypes.V3;
 
@@ -41,7 +42,11 @@ function rigOf(engage: number): CableRig {
 }
 
 /** A hand on a machine that has this cable alone, over a canvas of 200 by 200 px. */
-function handOn(rig: CableRig, connected: boolean, connect?: HandHost['connect']): PlugHand {
+function handOn(
+  rig: CableRig,
+  connected: boolean,
+  told: Partial<Pick<HandHost, 'connect' | 'disconnect'>> = {},
+): PlugHand {
   const snap = { cables: [{ id: 'x', connected }] };
   const machine = {
     root: new Group(),
@@ -56,10 +61,11 @@ function handOn(rig: CableRig, connected: boolean, connect?: HandHost['connect']
     machine: () => machine as unknown as ReturnType<HandHost['machine']>,
     snapshot: () => snap,
     toast: vi.fn<HandHost['toast']>(),
-    disconnect: () => {
+    disconnect: (id) => {
+      told.disconnect?.(id);
       snap.cables = [{ id: 'x', connected: false }];
     },
-    ...(connect ? { connect } : {}),
+    ...(told.connect ? { connect: told.connect } : {}),
   };
   const box = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 200 }) };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the hand reads only the canvas' box
@@ -117,9 +123,9 @@ describe('a plug let go on its cable', () => {
   it('goes home with no snap when it did not come free', () => {
     const hand = handOn(rigOf(600), true);
     hand.grab('x', 100, 100);
-    hand.move(180, 100, null);
+    hand.move(135, 100, null);
     const out = framesOf(hand, 21);
-    hand.release(180, 100, false);
+    hand.release(135, 100, false);
     const home = speeds([...out.slice(-1), ...framesOf(hand, 16)], 60);
     // (it is about 270 units out, let go over 0.24 s: a mean of 1,100 a second, and a slow start)
     expect(must(home[0], 'the first step')).toBeLessThan(400);
@@ -163,9 +169,9 @@ describe('what is heard of a plug', () => {
     const hand = handOn(rigOf(600), true);
     const all = heard(() => {
       hand.grab('x', 100, 100);
-      hand.move(180, 100, null);
+      hand.move(135, 100, null);
       frames(hand, 21);
-      hand.release(180, 100, false);
+      hand.release(135, 100, false);
       frames(hand, 40);
     });
     expect(all).toStrictEqual([plug('in')]);
@@ -173,8 +179,10 @@ describe('what is heard of a plug', () => {
 
   it('is that it is home as it is pushed in, before the sim hears of it', () => {
     const told: string[] = [];
-    const hand = handOn(rigOf(60), false, () => {
-      told.push('sim');
+    const hand = handOn(rigOf(60), false, {
+      connect: () => {
+        told.push('sim');
+      },
     });
     const all = heard(() => {
       contacts.hearContacts((c) => {
@@ -222,5 +230,44 @@ describe('a plug held at a socket farther than its own', () => {
     }
     const { x, y, z } = must(hand.root.children[0], 'the plug').position;
     expect(dist([x, y, z], [0, 3000, 360])).toBeLessThan(5);
+  });
+});
+
+/** Drags the plug by `px` over the canvas and lets go; `stays`: the machine runs on it. */
+function dragged(px: number, stays = false) {
+  const left: string[] = [],
+    hand = handOn(rigOf(60), true, {
+      disconnect: () => {
+        left.push('out');
+      },
+    });
+  hand[stays ? 'strain' : 'grab']('x', 100, 100);
+  hand.move(100 + px, 100, null);
+  const text = hand.label()?.text;
+  frames(hand, 30);
+  hand.release(100 + px, 100, false);
+  frames(hand, 200);
+  return { left, text, kind: hand.kind };
+}
+
+describe('one short drag of a seated plug', () => {
+  it('takes it out, and a shorter one lets it go home', () => {
+    expect(dragged(45).left).toStrictEqual(['out']);
+    expect(dragged(30).left).toStrictEqual([]);
+  });
+
+  it('does not take out a plug that the machine runs on, however far the pull', () => {
+    expect(dragged(300, true)).toMatchObject({ left: [], text: 'The machine runs on it', kind: null });
+  });
+});
+
+describe('the zone of a socket', () => {
+  it('is small for a plug that has just come out, and whole once the pointer has been away', () => {
+    expect([snapsAt(20, true), snapsAt(40, true), snapsAt(40, false), snapsAt(71, false)]).toStrictEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
   });
 });

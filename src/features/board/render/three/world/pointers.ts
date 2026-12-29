@@ -7,7 +7,7 @@ import type { Drag3D } from '../drag3d';
 import { gestures } from './gestures';
 import { overLaptopScreen } from './laptop';
 import type { PlaceHand } from './placehand';
-import { idAt } from './pointer';
+import { idAt, pullsAt } from './pointer';
 import { fitted } from './press';
 import type { Scope } from './world';
 
@@ -34,7 +34,8 @@ export function openPointers(s: Scope, lift: Drag3D, places: PlaceHand): ReturnT
     let cursor = '';
     if (on) {
       // (the open hand: a drag takes it at once)
-      cursor = (id.startsWith('cable.') || id.startsWith('key:')) && !fitted(id) ? 'grab' : 'pointer';
+      const plug = id.startsWith('cable.');
+      cursor = ((plug || id.startsWith('key:')) && !fitted(id)) || (plug && pullsAt(s, e, id)) ? 'grab' : 'pointer';
     }
     canvas.style.cursor = cursor;
   });

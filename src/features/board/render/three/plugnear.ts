@@ -16,7 +16,8 @@ const GRAB_PX = 24,
 const HOLD_MS = 120;
 
 interface Machine extends Pick<Machine3D, 'cableGroup' | 'isHeldBack' | 'doorOpen' | 'doorT'> {
-  rig: (id: string) => { seat: Pick<cablegeom3dTypes.Seat, 'at'> } | null;
+  /** `engage`: how far the plug comes out of its socket, along the axis. */
+  rig: (id: string) => { seat: Pick<cablegeom3dTypes.Seat, 'at' | 'axis'>; engage: number } | null;
 }
 
 /** Can the pointer reach into the case: its side panel is open, or it has none? */
@@ -102,6 +103,46 @@ function cableOf(top: string | null, cables: PlugView['cables']): string | null 
 /** What lies behind the parts: a click there means no thing of its own, so a plug near it wins from further off. */
 const GROUND: ReadonlySet<string> = new Set(['board', 'case', ...INERT_REGIONS]);
 const isGround = (top: string | null): boolean => top === null || GROUND.has(top);
+
+/** A seated plug that is shorter than this on the screen (px, as seen from its side) is too far away to be a thing to pull: the drag there moves the view. */
+const PULL_PX = 9;
+
+/** How far `p` is from the line from `a` to `b`. */
+function fromLine(p: Pt, a: Pt, b: Pt): number {
+  const [x, y] = [b.x - a.x, b.y - a.y],
+    k = Math.min(1, Math.max(0, ((p.x - a.x) * x + (p.y - a.y) * y) / Math.max(1e-6, x * x + y * y)));
+  return Math.hypot(p.x - a.x - x * k, p.y - a.y - y * k);
+}
+
+/**
+ * Is the client point `p` on the seated plug of the cable `id` itself, so that a drag from it pulls the plug? Anywhere else on the cable, on a part in front of it, or
+ * from far away the same drag moves the view. `top`: the id the ray meets there, the backdrops too.
+ */
+export function onPlug(
+  { machine, camera, near = camera, canvas }: PlugView,
+  id: string,
+  at: { p: Pt; top: string | null },
+): boolean {
+  const { p, top } = at,
+    rig = machine?.rig(id),
+    clear = isGround(top) || top?.startsWith('cable.') === true || SOCKET_CABLE[top ?? ''] === id;
+  if (!rig || !clear) {
+    return false;
+  }
+  camera.updateMatrixWorld();
+  const r = canvas.getBoundingClientRect(),
+    seat = new Vector3(...rig.seat.at),
+    // (to the right of the eye)
+    side = new Vector3(1, 0, 0).transformDirection(near.matrixWorld),
+    onScreen = (v: Vector3): Pt => {
+      const q = v.clone().project(near);
+      return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height };
+    },
+    a = onScreen(seat),
+    b = onScreen(seat.clone().addScaledVector(new Vector3(...rig.seat.axis), rig.engage)),
+    big = onScreen(seat.clone().addScaledVector(side, rig.engage));
+  return Math.hypot(big.x - a.x, big.y - a.y) >= PULL_PX && fromLine(p, a, b) <= SEATED_PX;
+}
 
 export class PlugFinder {
   private at = -Infinity;

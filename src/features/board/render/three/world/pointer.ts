@@ -9,6 +9,8 @@ import { placeHand } from '@/app/placeHand';
 import { snapshot } from '@/app/store';
 import { idOf, pick, pickSurface } from '@/core/render/three/pick';
 import { heapId } from '@/features/jobs/ui/nextKey';
+import { onPlug } from '../plugnear';
+import type * as plugnearTypes from '../plugnear';
 import { besideHit } from './beside';
 import type * as besideTypes from './beside';
 import { TARGET_Z0 } from './consts';
@@ -49,20 +51,19 @@ export const surfaceAt = (s: Scope, e: At): Hold => {
   return { p: h.point, firm: o !== null };
 };
 
+/** The plugs of the machine in focus, as the screen has them. */
+const plugsOf = (s: Scope): plugnearTypes.PlugView => ({
+  machine: s.held.machine,
+  cables: snapshot.peek()?.cables ?? [],
+  camera: s.stage.camera,
+  near: s.stage.near,
+  canvas: s.stage.canvas,
+  key: s.cam.revKey,
+});
+
 /** The cable a client point means when a press there may take it (`PlugFinder`, shared with Build my PC's stage). `top`: the id the ray meets. */
 const cableAt = (s: Scope, e: At, top: string | null): string | null =>
-  s.grip.plugs.cableAt(
-    {
-      machine: s.held.machine,
-      cables: snapshot.peek()?.cables ?? [],
-      camera: s.stage.camera,
-      near: s.stage.near,
-      canvas: s.stage.canvas,
-      key: s.cam.revKey,
-    },
-    { x: e.clientX, y: e.clientY },
-    top,
-  );
+  s.grip.plugs.cableAt(plugsOf(s), { x: e.clientX, y: e.clientY }, top);
 
 /** The PC that is not in focus, when it is the nearest thing there. */
 const overOther = ({ held, stage, ...s }: Scope, at: { nx: number; ny: number }): besideTypes.BesideHit | null => {
@@ -133,6 +134,13 @@ export const idAt = (s: Scope, e: At, how: { raw?: boolean; grab?: boolean } = {
   }
   return named(id) && (raw || !INERT_REGIONS.has(id)) ? id : null;
 };
+
+/** Is the client point on the seated plug of the cable `id` (`cable.atx`) itself: a drag from there pulls it (`onPlug`)? */
+export const pullsAt = (s: Scope, e: At, id: string): boolean =>
+  onPlug(plugsOf(s), id.slice('cable.'.length), {
+    p: { x: e.clientX, y: e.clientY },
+    top: idAt(s, e, { raw: true }),
+  });
 
 /** How long (ms) after a change of focus a second click still belongs to the one that made it. */
 const SWAPPED_MS = 600;

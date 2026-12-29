@@ -12,7 +12,7 @@ import { anchorsOf } from './anchors';
 import { cancelFlight } from './flights';
 import { wholeGrab } from './placedrag';
 import type { PlaceHand } from './placehand';
-import { idAt } from './pointer';
+import { idAt, pullsAt } from './pointer';
 import type { Drag3D, Scope } from './types';
 
 /** `Drag3D` took the pointer: the canvas lets it go. False: refused (it said why), the press goes on as a pan. */
@@ -44,8 +44,8 @@ const picked = (id: string): boolean => {
 };
 
 /**
- * The press at `at`. A loose plug and a key lift as the pointer moves: they are small, and a press on one means to take it. What is fitted stays where it is
- * under a drag, which moves the view as it does over the empty board: the player looks round the machine all the time and takes a part out now and then. To
+ * The press at `at`. A loose plug and a key lift as the pointer moves: they are small, and a press on one means to take it. So does a mouse on the plug that is in
+ * its socket (`onPlug`: the plug itself, near enough to see): one short drag pulls it out. Any other fitted thing stays where it is under a drag, which moves the view as it does over the empty board: the player looks round the machine all the time and takes a part out now and then. To
  * take it out with a mouse, click it, then drag it; with a finger, hold on it, then drag. A picked part that fills the screen, and one of a machine that runs,
  * lifts after a hold (or says why it cannot be: the machine must be off). A hold on a case or on a rack takes the whole of it to another place (`placedrag.ts`).
  */
@@ -65,7 +65,7 @@ export function pressAt(
     return wholeGrab(s, places, at);
   }
   const mouse = p.e.pointerType === 'mouse',
-    free = !fitted(id) || picked(id);
+    free = !fitted(id) || picked(id) || (mouse && id.startsWith('cable.') && pullsAt(s, at, id));
   // (a mouse has the click to pick a thing with: a drag, or a button held a little long, on a thing that is not picked moves the view and nothing else)
   if (mouse && !free) {
     return null;

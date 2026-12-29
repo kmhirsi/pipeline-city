@@ -3,10 +3,12 @@
 // part back to the inventory shelf, a key to the USB port, a cable's plug in or out of its socket. A cable with a rig is held in the scene by the
 // plug hand (plughand3d.ts: the plug follows the pointer, slides in, pulls out); this keeps the gesture, the label and the messages (DOM). The
 // targets are outlined by board3d.ts. The pieces: `drag/`.
+import { selected } from '@/app/hover';
 import { dragging, landing, overInventory } from '@/app/interaction';
 import { playCue } from '@/app/audio/engine';
 import { disconnectCable, snapshot } from '@/app/store';
 import { OUTSIDE } from '@/features/board/sim/cableList';
+import { needsOff } from '@/features/economy/ui/shop/cableActions';
 import { liveRefusal } from './drag/device';
 import { finishHeld, finishPart } from './drag/finish';
 import { follow } from './drag/gesture';
@@ -165,18 +167,26 @@ export class Drag3D {
     if (this.cur || !s) {
       return false;
     }
-    const refusal = this.env.hand?.refusal(kind) ?? null;
+    const now = s.cables.find((c) => c.id === kind),
+      seated = now?.connected === true,
+      // (the machine runs on it: the plug strains and stays in, and its card has the press that switches off first)
+      stays = seated && needsOff(s, kind),
+      refusal = stays ? null : (this.env.hand?.refusal(kind) ?? null);
     if (refusal !== null) {
       this.toast(refusal, e.clientX, e.clientY);
       return false;
     }
-    const live = Boolean(this.env.hand?.grab(kind, e.clientX, e.clientY)),
-      now = s.cables.find((c) => c.id === kind),
-      pulled = !live && now?.connected === true;
+    const { hand } = this.env,
+      live = Boolean(stays ? hand?.strain(kind, e.clientX, e.clientY) : hand?.grab(kind, e.clientX, e.clientY)),
+      pulled = !live && seated;
+    if (pulled && stays) {
+      selected.value = `cable.${kind}`;
+      return false;
+    }
     if (pulled) {
       disconnectCable(kind);
     }
-    this.cur = { cable: kind, name: now?.name ?? `cable ${kind}`, live, pulled, over: null };
+    this.cur = { cable: kind, name: now?.name ?? `cable ${kind}`, live, pulled, stays, over: null };
     dragging.value = { kind: 'cable', id: `cable.${kind}` };
     this.run({ id: e.pointerId, cx: e.clientX, cy: e.clientY, target: null });
     return true;

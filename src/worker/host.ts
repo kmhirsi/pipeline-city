@@ -139,6 +139,7 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   fitParts: (g, msg) => refusable(g, 'install', g.fitParts(msg.parts)),
   buyFit: (g, msg) => refusable(g, 'buyFit', g.buyFit(msg)),
   takeOut: (g, msg) => refusable(g, 'takeOut', g.takeOut(msg.slotId)),
+  moveRadiator: (g, msg) => refusable(g, 'moveRadiator', g.moveRadiator(msg.side)),
   uninstall: (g, msg) => refusable(g, 'uninstall', g.uninstall(msg.deviceId, msg.confirm)),
   connectCable: (g, msg) => refusable(g, 'connectCable', g.connectCable(msg.cable, msg.port)),
   disconnectCable: (g, msg) => refusable(g, 'disconnectCable', g.disconnectCable(msg.cable, msg.off)),

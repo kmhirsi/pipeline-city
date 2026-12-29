@@ -5,6 +5,7 @@
 
 import { getSpec, hotSwap, isServer, placeName } from '..';
 import { getRouterSpec } from '@/features/network/sim';
+import type { RadiatorSide } from '../board';
 import type { Game } from '@/worker/game/game';
 import type { KernelJob } from '@/worker/game/internal';
 import type { Result, Snapshot } from '@/worker/game/types';
@@ -28,8 +29,8 @@ export function swapInstall(this: Game, invId: string, slotId?: string): Result<
   }
   if (getRouterSpec(item.spec) || !this.powered || this.fitsLive(item.spec)) {
     const r = this.install(invId, slotId);
-    if (r.ok && this.startsIn > 0) {
-      this.startsIn = SWAP_TICKS; // (one more part in the same restart)
+    if (r.ok) {
+      this.shareRestart();
     }
     return r.ok ? { ok: true, pending: false } : r;
   }
@@ -62,6 +63,19 @@ export function swapInstall(this: Game, invId: string, slotId?: string): Result<
     return { ok: true, pending: true };
   }
   return this.swapNow({ invId, slotId, name: snap.name });
+}
+
+/** One more change in the moment that the machine is off for the ones before it: the same restart does for all. */
+export function shareRestart(this: Game): void {
+  if (this.startsIn > 0) {
+    this.startsIn = SWAP_TICKS;
+  }
+}
+
+/** A change that the machine goes off for: a part goes in, or (`side`) the fitted radiator goes to that side of the case. */
+interface Change extends FitPart {
+  name: string;
+  side?: RadiatorSide | undefined;
 }
 
 /** One part of an order to fit several: without a slot it goes where `install` puts it. */
@@ -123,10 +137,7 @@ export function jobInFlight(this: Game): boolean {
 }
 
 /** Power off (paying a finished key first), install, and start again when it was on. */
-export function swapNow(
-  this: Game,
-  opts: { invId: string; slotId?: string | undefined; name: string },
-): Result<{ pending: boolean }> {
+export function swapNow(this: Game, opts: Change): Result<{ pending: boolean }> {
   const r = this.swapMany([opts]);
   return r.ok ? { ok: true, pending: false } : r;
 }
@@ -135,10 +146,7 @@ export function swapNow(
  * Power off once (paying a finished key first), install every part in turn, and start once by itself if the machine was on (`startsIn`). A part that no
  * longer fits is skipped and noted. With no part to fit the machine does not go off.
  */
-export function swapMany(
-  this: Game,
-  parts: { invId: string; slotId?: string | undefined; name: string }[],
-): Result<{ fitted: number }> {
+export function swapMany(this: Game, parts: Change[]): Result<{ fitted: number }> {
   const held = parts.map((p) => dataBlock(this, p)),
     items = parts.filter((_, i) => held[i] === null),
     stays = held.find((h) => h !== null) ?? null;
@@ -169,7 +177,7 @@ export function swapMany(
     if (block !== null) {
       return {
         ok: false,
-        reason: `${items.map((i) => i.name).join(', ')} installed, but the machine cannot start: ${block}`,
+        reason: `${items.map((i) => i.name).join(', ')} ${items.every((i) => i.side !== undefined) ? 'moved' : 'installed'}, but the machine cannot start: ${block}`,
       };
     }
     this.startsIn = SWAP_TICKS;
@@ -183,11 +191,12 @@ function noteOut(g: Game, name: string, reason: string): void {
 }
 
 /** Installs the parts in turn: how many went in, and the last reason that kept one out. */
-function fitEach(g: Game, items: readonly (FitPart & { name: string })[]): { fitted: number; why: string } {
+function fitEach(g: Game, items: readonly Change[]): { fitted: number; why: string } {
   let fitted = 0,
     why = '';
-  for (const it of items) {
-    const r = g.install(it.invId, it.slotId);
+  // (the radiator goes to its side last: a new one that comes in with this change goes there too)
+  for (const it of items.toSorted((a, b) => Number(a.side !== undefined) - Number(b.side !== undefined))) {
+    const r = it.side === undefined ? g.install(it.invId, it.slotId) : g.placeRadiator(it.side);
     if (r.ok) {
       fitted++;
     } else {
@@ -255,8 +264,12 @@ export function swapWaitSnap(this: Game, kernel: KernelJob[]): Pick<Snapshot, 's
 function fitQueue(g: Game): void {
   const queue = g.pendingSwaps;
   g.pendingSwaps = [];
-  const items: { invId: string; slotId: string; name: string }[] = [];
+  const items: Change[] = [];
   for (const p of queue) {
+    if (p.side !== undefined) {
+      items.push({ invId: p.invId, side: p.side, name: 'Radiator' });
+      continue;
+    }
     const snap = g.inventorySnap().find((i) => i.id === p.invId);
     if (!snap || !snap.installable) {
       g.note('install', 'a queued swap was dropped: it no longer fits');

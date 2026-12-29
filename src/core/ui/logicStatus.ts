@@ -39,7 +39,11 @@ export function statusChip(s: Snapshot): { text: string; title: string; level: C
   if (q.length === 0) {
     return c;
   }
-  const names = q.map((p) => s.inventory.find((i) => i.id === p.invId)?.name ?? 'the new part').join(', ');
+  const names = q
+    .map((p) =>
+      p.side === undefined ? (s.inventory.find((i) => i.id === p.invId)?.name ?? 'the new part') : 'the radiator',
+    )
+    .join(', ');
   return {
     text: `${c.text} · swap next${q.length > 1 ? ` (${q.length})` : ''}`,
     title: `${c.title} ${names} ${q.length > 1 ? 'are' : 'is'} queued: the machine powers off, swaps ${q.length > 1 ? 'them' : 'it'} in and starts again the moment this job is done.`,

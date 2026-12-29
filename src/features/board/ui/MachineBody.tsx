@@ -7,6 +7,7 @@ import { openMachine } from '@/core/ui/state';
 import { TracePanel } from '@/features/cpu/ui/TracePanel';
 import { NetPanel } from '@/features/network/ui/NetPanel';
 import { Overview } from './overview/Overview';
+import { PartsPage } from './parts/PartsPage';
 import { PowerPage } from './power/PowerPage';
 
 type MachineTab = NonNullable<Parameters<typeof openMachine>[0]>;
@@ -17,6 +18,12 @@ const OVERVIEW: PanelTab<MachineTab> = {
   label: 'Overview',
   icon: 'gauge',
   title: 'What the machine does, and what slows it down',
+};
+const PARTS: PanelTab<MachineTab> = {
+  id: 'parts',
+  label: 'Parts',
+  icon: 'slot',
+  title: 'Each part of the machine, and what fits in its place',
 };
 const POWER: PanelTab<MachineTab> = {
   id: 'power',
@@ -43,7 +50,7 @@ export const traceReady = (s: Pick<Snap, 'level' | 'sandbox'>): boolean => s.san
 
 /** The drawer's tabs: the Network one only while there is a network card. */
 export function machineTabs(hasNet: boolean, hasTrace: boolean): PanelTab<MachineTab>[] {
-  return [OVERVIEW, POWER, ...(hasNet ? [NETWORK] : []), ...(hasTrace ? [TRACE] : [])];
+  return [OVERVIEW, PARTS, POWER, ...(hasNet ? [NETWORK] : []), ...(hasTrace ? [TRACE] : [])];
 }
 
 /** A screen that takes Escape before the drawer does: a dialog, the menu, Settings. */
@@ -72,6 +79,9 @@ export function useEscapeCloses(open: boolean): void {
 
 /** The page of one tab. */
 export function body(tab: MachineTab, s: Snap): ReturnType<typeof NetPanel> {
+  if (tab === 'parts') {
+    return <PartsPage s={s} />;
+  }
   if (tab === 'power') {
     return <PowerPage s={s} />;
   }

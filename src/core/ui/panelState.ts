@@ -61,11 +61,16 @@ export const closeSettings = (): void => {
 };
 // ---- the Machine drawer (the right edge): the stats, the power bill, the network and the trace are its tabs, one at a time ----
 
-export type MachineTab = 'overview' | 'power' | 'network' | 'trace';
+/** The Parts tab: each part of the machine, and what fits in its place. */
+const partsOpen = signal(false);
+export type MachineTab = 'overview' | 'parts' | 'power' | 'network' | 'trace';
 /** The tab the Machine drawer shows; null while it is closed. Each tab keeps its own open flag (the menu, the keys and the tutorial set them). */
 export const machineTab = computed<MachineTab | null>(() => {
   if (statsOpen.value) {
     return 'overview';
+  }
+  if (partsOpen.value) {
+    return 'parts';
   }
   if (billOpen.value) {
     return 'power';
@@ -79,6 +84,7 @@ export const machineTab = computed<MachineTab | null>(() => {
 export const openMachine = (tab: MachineTab | null): void => {
   batch(() => {
     statsOpen.value = tab === 'overview';
+    partsOpen.value = tab === 'parts';
     billOpen.value = tab === 'power';
     netOpen.value = tab === 'network';
     traceOpen.value = tab === 'trace';

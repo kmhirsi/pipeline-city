@@ -100,7 +100,7 @@ export abstract class StageGestures extends StageCableHand {
 
   /**
    * A press: what a drag from it may lift (a cable's plug, a part), or null. As in the game (`world/press.ts`), a drag over what is fitted moves the
-   * view: with a mouse, click it and then drag it out; with a finger, hold on it. A loose plug lifts as the pointer moves.
+   * view: with a mouse, click it and then drag it out; with a finger, hold on it. A loose plug, and the plug in its socket under a mouse, lift as the pointer moves.
    */
   protected padPress(g: Grip, at: Pt, e: PointerEvent): Grab | null {
     if (this.status.peek().busy || this.cableDrop) {
@@ -111,7 +111,9 @@ export abstract class StageGestures extends StageCableHand {
     const cable = this.cableAt(at.x, at.y);
     if (cable !== null && cable !== '') {
       const free =
-        this.plugPicked === `cable.${cable}` || this.snapshot.cables.find((c) => c.id === cable)?.connected !== true;
+        this.plugPicked === `cable.${cable}` ||
+        this.snapshot.cables.find((c) => c.id === cable)?.connected !== true ||
+        (mouse && this.pullsAt(at.x, at.y, cable));
       if (mouse && !free) {
         return null;
       }

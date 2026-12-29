@@ -136,7 +136,7 @@ What the player does:
 | Esc                                               | takes the last step back; with all shut, the view goes back                                                                     |
 | drag a part from the shelf                        | the server opens for it and the view goes there; let go on the place, or anywhere on the server for the first free one          |
 | click a part, then drag it                        | it comes out and goes to the shelf. A drag on a part that is not picked moves the view (`world/press.ts`)                       |
-| click a loose plug, or drag it to its place       | it goes in: a power cord on its supply, the network cable anywhere on the server. To pull one out: click it, then drag it off   |
+| click a loose plug, or drag it to its place       | it goes in: a power cord on its supply, the network cable anywhere on the server. To pull one out: press on it and pull         |
 | drag a supply, or a drive                         | from the rear and from the front, with the server shut. The half rack rolls out for the rear, and its servers go in before that |
 
 A supply is taken by its fan or its handle: the plug beside them is the cord's. The front and the rear leave room over the server (`BELOW` in `sights.ts`), so the guide card does not lie on the bays.

@@ -44,7 +44,7 @@ function travelOf(h: handTypes.HandState, l: handTypes.Live): number {
 }
 
 const pull: Run = (h, l, step) => {
-  const p = pullOffset(travelOf(h, l));
+  const p = pullOffset(travelOf(h, l), l.stays);
   if (!p.popped) {
     slide(l, { out: p.out, dt: step.dt });
     return true;
@@ -54,6 +54,7 @@ const pull: Run = (h, l, step) => {
   plugTouch(l, 'out');
   sendUnplug(h.host, l.rig.id);
   enter(l, 'held');
+  l.fresh = true;
   hold(h, l, step);
   return true;
 };

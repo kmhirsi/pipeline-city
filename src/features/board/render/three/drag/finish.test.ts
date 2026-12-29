@@ -1,6 +1,7 @@
 // The end of a key's drag on the port of the PC that is not in focus: the key goes to that PC, or the label says why not.
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectCable, plugKeyAt } from '@/app/commands';
+import { selected } from '@/app/hover';
 import { finishHeld } from './finish';
 import type { DragEnv, Release } from './types';
 
@@ -88,5 +89,18 @@ describe('a power cord of a server let go', () => {
     finishHeld(env, { ...cord, pulled: false }, at());
     expect(connectCable).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith('Drop the plug on its power supply.', 10, 10);
+  });
+});
+
+describe('a plug that the machine runs on, let go', () => {
+  const plug = { cable: 'atx', name: '24-pin power', live: true, pulled: false, stays: true, over: null };
+
+  it('opens its card, which has the press that switches off first; not when the drag is called off', () => {
+    const { env } = scene(null);
+    finishHeld(env, plug, at(true));
+    expect(selected.value).toBeNull();
+    finishHeld(env, plug, at());
+    expect(selected.value).toBe('cable.atx');
+    selected.value = null;
   });
 });

@@ -10,7 +10,7 @@ import { clearOf, plugBox } from './plugbox';
 import { T, V, fall, preSeat, startInsert } from './plughandcore';
 import type * as handTypes from './plughandtypes';
 import { hover, keepClear } from './plughover';
-import { SNAP_PX, snapWeight, springStep } from './plugmotion';
+import { SNAP_PX, snapsAt, snapWeight, springStep } from './plugmotion';
 import { chooseSocket } from './plugsocket';
 
 /** The spring that carries the plug to the pointer (per second, critically damped). */
@@ -142,7 +142,8 @@ function screenDistance(h: handTypes.HandState, l: handTypes.Live, { cam, box }:
 /** Whether a drop now plugs in (`near`: the pointer's screen distance to the socket); returns how square to it the plug turns. */
 function snap(h: handTypes.HandState, l: handTypes.Live, near: number): number {
   const { canSeat, target } = l.rig;
-  h.snapped = canSeat && (near <= SNAP_PX || (Boolean(target) && h.over === target));
+  l.fresh &&= near <= SNAP_PX;
+  h.snapped = canSeat && (snapsAt(near, l.fresh) || (!l.fresh && Boolean(target) && h.over === target));
   if (h.snapped) {
     return 1;
   }

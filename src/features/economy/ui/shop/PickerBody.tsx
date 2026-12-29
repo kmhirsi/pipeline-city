@@ -1,6 +1,7 @@
 import type { ComponentChildren, JSX, RefObject } from 'preact';
 import { useState } from 'preact/hooks';
 import { Deadline, NeedChips } from '@/features/jobs/ui/Jobs';
+import { RadiatorMove } from '@/features/board/ui/parts/RadiatorMove';
 import type { Snapshot } from '@/worker/game/game';
 import * as picker from './picker';
 import { Actions, OptionWarning } from './PickerFoot';
@@ -96,6 +97,7 @@ export function PickerBody({
       {m.vrm && m.kind === 'info' && <VrmBlock v={m.vrm} s={s} />}
       {dials}
       {m.vrm && (m.kind === 'cpu' || m.kind === 'ram') && <VrmBlock v={m.vrm} s={s} />}
+      {m.kind === 'radiator' && m.device && <RadiatorMove />}
       <OptionWarning m={m} option={option} />
       {m.osSection && <OsBlock sec={m.osSection} picked={option} onPick={setPicked} />}
       <Actions m={m} />

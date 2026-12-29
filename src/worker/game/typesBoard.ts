@@ -187,3 +187,14 @@ export interface CableSnap {
   /** Why it cannot be plugged in right now (its source part is missing). */
   blocked?: string;
 }
+
+/** A change of the machine that waits for the job at work. */
+export interface PendingSwap {
+  invId: string;
+  /** The slot the part will take. */
+  target: string;
+  /** The installed part it replaces (null: an empty slot, a board or a case). */
+  replacesId: string | null;
+  /** The fitted radiator (`invId`: its device id) goes to this side of the case. */
+  side?: 'front' | 'top';
+}
