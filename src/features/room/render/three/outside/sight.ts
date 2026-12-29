@@ -19,17 +19,24 @@ export type QueryGL = Pick<
   | 'QUERY_RESULT_AVAILABLE'
 >;
 
+/**
+ * The frames from an answer to the next question. Firefox stops the page at each look at a query until the GPU process has caught up (2 to 3 ms, and
+ * the whole of any wait in the driver), so a window that shows is not asked about at every frame.
+ */
+const REST = 15;
+
 export class Sight {
   /** The window is hidden from the eye as it stands. */
   hidden = false;
   private query: WebGLQuery | null = null;
-  /** The next draw of the quad may be asked about; it is being asked about; its answer has not come; that answer is about an eye that has moved. */
+  /** The next draw of the quad may be asked about; it is being asked about; its answer has not come. */
   private armed = false;
   private asking = false;
   private waiting = false;
-  private old = false;
   /** The frames since the query ended. The GPU is asked only after two: Firefox blocks on a query that is not done. */
   private age = 0;
+  /** The frames until the next question. */
+  private rest = 0;
   /** The context is lost: no call goes to the GPU. */
   private lost = false;
 
@@ -41,8 +48,8 @@ export class Sight {
     this.armed = false;
     this.asking = false;
     this.waiting = false;
-    this.old = false;
     this.age = 0;
+    this.rest = 0;
   }
 
   /** The context is back: the next query is a new one. */
@@ -64,22 +71,31 @@ export class Sight {
       return;
     }
     if (moved) {
+      // (an answer to come is about the old eye: it is never read, and the next question takes its query)
       this.hidden = false;
-      this.old = this.waiting;
+      this.waiting = false;
+      this.armed = false;
+      this.rest = 0;
+      return;
     }
     if (this.waiting) {
       this.age++;
+      this.hear(gl);
+    } else {
+      this.rest--;
     }
+    this.armed = !this.waiting && this.rest <= 0;
+  }
+
+  /** Takes the answer, if it has come. */
+  private hear(gl: QueryGL): void {
     const { query } = this;
-    if (this.waiting && this.age >= 2 && query && Boolean(gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE))) {
+    if (this.age >= 2 && query && Boolean(gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE))) {
       this.waiting = false;
-      if (!this.old) {
-        const seen = Boolean(gl.getQueryParameter(query, gl.QUERY_RESULT));
-        this.hidden = !seen;
-      }
-      this.old = false;
+      this.rest = REST;
+      const seen = Boolean(gl.getQueryParameter(query, gl.QUERY_RESULT));
+      this.hidden = !seen;
     }
-    this.armed = !this.waiting;
   }
 
   /** Just before the quad's draw. */
