@@ -53,5 +53,7 @@ export function frame(w: World, now: number): void {
   tierStep(w, { now, draw, g, fps, rawDt, t0 });
   revealStep(w, now);
   laterStep(w);
-  frameTook(performance.now() - t0);
+  const took = performance.now() - t0;
+  frameTook(took);
+  clock.gate.drew(took);
 }

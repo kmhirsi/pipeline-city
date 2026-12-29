@@ -22,7 +22,8 @@ export abstract class StageFrame extends StagePresent {
     if (!this.gate.ready(now, effective.peek().fps)) {
       return;
     }
-    const dt = frameDt(now, this.last);
+    const t0 = performance.now(),
+      dt = frameDt(now, this.last);
     this.last = now;
     this.applyTabs();
     this.moveView(dt);
@@ -31,6 +32,7 @@ export abstract class StageFrame extends StagePresent {
     const { snap, net } = this.stepParts(dt);
     this.stepLook(now, snap, dt);
     this.present(now, net);
+    this.gate.drew(performance.now() - t0);
   };
 
   /** The view eases toward its goal and the camera takes it; a moved view counts up `viewRev`. */

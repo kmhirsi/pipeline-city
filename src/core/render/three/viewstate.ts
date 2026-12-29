@@ -29,6 +29,8 @@ export class ViewState {
   zoom = 1;
   auto = true;
   idle = 0;
+  /** Runs once, after the first picture of the part. */
+  private onDrawn: (() => void) | null = null;
   /** The view's target moved off the part's centre (a drag, a zoom toward a point), kept inside the part's box. */
   readonly pan = new Vector3();
   private readonly at = new Vector3();
@@ -41,7 +43,8 @@ export class ViewState {
   view: cameraTypes.OrbitView = frameView(this, { zoom: 1, ...START });
 
   /** Put another part on the stage (null: none). The old one is disposed. */
-  swap(scene: threeTypes.Scene, o: threeTypes.Object3D | null): void {
+  swap(scene: threeTypes.Scene, o: threeTypes.Object3D | null, onDrawn: (() => void) | null = null): void {
+    this.onDrawn = onDrawn;
     if (this.obj) {
       scene.remove(this.obj);
       this.release();
@@ -58,6 +61,13 @@ export class ViewState {
       this.size = new Vector3(1, 1, 1);
       this.centre = new Vector3();
     }
+  }
+
+  /** The part has been drawn. */
+  drawn(): void {
+    const tell = this.onDrawn;
+    this.onDrawn = null;
+    tell?.();
   }
 
   /** Dispose the part, if one is on the stage. */

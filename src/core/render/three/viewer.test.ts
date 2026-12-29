@@ -185,6 +185,33 @@ describe('mountViewer, the first picture of a part', () => {
     expect(rig.render).toHaveBeenCalledOnce();
   });
 
+  it('tells of the first picture of a part once, when it has been drawn', () => {
+    const drawn = vi.fn<() => void>();
+    viewer.setObject(part(), drawn);
+    tick(5);
+    expect(drawn).not.toHaveBeenCalled();
+    rig.ready = true;
+    tick(1);
+    viewer.resize();
+    tick(1);
+    expect(rig.render).toHaveBeenCalledTimes(2);
+    expect(drawn).toHaveBeenCalledOnce();
+  });
+
+  it('has no tick while it rests, and draws at once when it is back', () => {
+    rig.ready = true;
+    tick(1);
+    const cancel = vi.fn<(id: number) => void>();
+    vi.stubGlobal('cancelAnimationFrame', cancel);
+    viewer.rest(true);
+    expect(cancel).toHaveBeenCalledOnce();
+    rig.render.mockClear();
+    rig.frame = null;
+    viewer.rest(false);
+    tick(1);
+    expect(rig.render).toHaveBeenCalledOnce();
+  });
+
   it('a new part waits for its programs again', () => {
     rig.ready = true;
     tick(2);

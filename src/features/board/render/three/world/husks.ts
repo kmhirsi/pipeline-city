@@ -1,5 +1,6 @@
 // The PCs that need no machine (docs/render/farpc.md "Memory"): a maxed machine holds some 0.4 GB of the page. One that draws as its far model for a while is freed, and a
 // `Husk` stands in its place. It is built again, by its last snapshot, when the eye comes near, the pointer is on it, its parts change or the focus goes to it.
+import { device, roomy } from '@/app/graphicsTier';
 import { hover } from '@/app/hover';
 import { pcOf } from '@/app/pcId';
 import { Husk, isHusk } from '../far/husk';
@@ -12,10 +13,13 @@ import type { Core } from './world';
 
 type StillPc = pcsTypes.StillPc;
 
-/** This many machines stay beside the one in focus: a change between two PCs is at once. */
-const KEPT = 1;
 /** With this many beside it, the next PC of a game waits until one of them is freed. */
 const MOST = 3;
+/**
+ * This many machines stay beside the one in focus: one, so a change between two PCs is at once, or `MOST` on a computer with much memory. To
+ * build one again beside the frames is seen as a stutter each time the eye comes near.
+ */
+const keptBeside = (): number => (roomy(device()) ? MOST : 1);
 /** The machine is built from this near on (`farNow`), and freed under the other one: just under 1 / `BACK` (`far.ts`), where a far model comes. */
 const WAKE = 0.92,
   FREE = 0.82;
@@ -57,7 +61,7 @@ const fulls = ({ others }: Held): pcsTypes.FullPc[] => others.filter((pc) => isF
 function freeOne(c: Core): void {
   const { held } = c,
     all = fulls(held);
-  if (all.length <= KEPT) {
+  if (all.length <= keptBeside()) {
     return;
   }
   const last = Math.max(...all.map((pc) => pc.leftAt ?? 0)),

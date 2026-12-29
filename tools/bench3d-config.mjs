@@ -30,6 +30,8 @@ export const SET = flag('set', '')
   .filter((s) => s !== '')
   .map((s) => s.split('='))
   .map(([key = '', value = '']) => ({ key, value: Number(value) }));
+/** `--save file.json`: a player's saved game, with every machine on, in place of the sandbox. */
+export const SAVE = flag('save', '');
 export const GPU_RE = flag('gpu', '');
 export const BASELINE = flag('baseline', '');
 export const NEED_TIMERS = has('need-timers');

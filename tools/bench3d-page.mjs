@@ -1,5 +1,6 @@
 // The page of `tools/bench3d.mjs`: opens the sandbox, puts the probe in, and sets the graphics through the real panel.
-import { DPR, GAME_URL, GPU_RE, H, NEED_TIMERS, PRESET, SCALE, SET, W } from './bench3d-config.mjs';
+import { readFileSync } from 'node:fs';
+import { DPR, GAME_URL, GPU_RE, H, NEED_TIMERS, PRESET, SAVE, SCALE, SET, W } from './bench3d-config.mjs';
 import { gpuTimers, installProbe } from './bench3d-probe.mjs';
 
 /** @typedef {import('playwright-core').Page} Page */
@@ -13,7 +14,31 @@ const load = async (/** @type {Page} */ page, /** @type {number} */ timeout, /**
   await page.waitForTimeout(settle);
 };
 
-/** A page with the sandbox running, and the errors it throws. @param {import('playwright-core').Browser} browser */
+/** In the page: every machine that is off starts. */
+async function startAll() {
+  const { powerAll } = await import('/src/app/commands.ts');
+  powerAll(true);
+}
+
+/** The new sandbox game. @param {Page} page */
+const playSandbox = async (page) => {
+  // (the main menu has no Sandbox row: New game opens the dialog, whose Sandbox choice starts a sandbox game)
+  await page.click('.mm-btn:has-text("New game")');
+  await page.click('.ng-card[data-mode="sandbox"]');
+  await page.click('.pl-menu.newgame .pl-row.hero');
+};
+
+/** The player's saved game (`--save`), every machine on. @param {Page} page */
+const playSave = async (page) => {
+  await page.click('.mm-btn:has-text("Continue")');
+  await page.waitForFunction(built, null, { timeout: 60_000 });
+  await page.waitForTimeout(3000);
+  await page.evaluate(startAll);
+  // (the machines boot, and their screens and lamps come on)
+  await page.waitForTimeout(8000);
+};
+
+/** A page with the sandbox (or the `--save` game) running, and the errors it throws. @param {import('playwright-core').Browser} browser */
 export async function openGame(browser) {
   const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR });
   const page = await context.newPage();
@@ -23,13 +48,18 @@ export async function openGame(browser) {
   await page.addInitScript(() => {
     localStorage.setItem('pipeline-city.graphics', JSON.stringify({ fps: 0 }));
   });
+  if (SAVE !== '') {
+    await page.addInitScript(
+      (save) => {
+        localStorage.setItem('pipeline-city.autosave', save);
+      },
+      readFileSync(SAVE, 'utf8'),
+    );
+  }
   // a cold server transforms every module on the first load and may reload the page for a new dependency: warm it, then start clean
   await load(page, 180_000, 2000);
   await load(page, 60_000, 1500);
-  // (the main menu has no Sandbox row: New game opens the dialog, whose Sandbox choice starts a sandbox game)
-  await page.click('.mm-btn:has-text("New game")');
-  await page.click('.ng-card[data-mode="sandbox"]');
-  await page.click('.pl-menu.newgame .pl-row.hero');
+  await (SAVE === '' ? playSandbox(page) : playSave(page));
   await page.waitForFunction(ready, null, { timeout: 30_000 });
   await page.waitForTimeout(3000);
   await page.waitForFunction(built, null, { timeout: 30_000 });

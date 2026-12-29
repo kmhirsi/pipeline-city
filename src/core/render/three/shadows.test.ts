@@ -91,47 +91,47 @@ function setup() {
 
 describe('ShadowCache.scan', () => {
   it('sees nothing when nothing moves, and forgets the movers once settled', () => {
-    const { at, movers } = setup();
-    expect(movers()).toStrictEqual([]);
+    const { rotor, at, movers } = setup();
+    expect(movers()).toStrictEqual([rotor]);
     expect(at(5100)).toBe(false);
   });
   it('makes the casters that move the movers, and keeps the still ones out', () => {
-    const { panel, a, b, at, movers } = setup();
+    const { panel, a, b, rotor, at, movers } = setup();
     panel.position.x = 10;
     expect(at(6000)).toBe(true);
-    expect(new Set(movers())).toStrictEqual(new Set([a, b]));
+    expect(new Set(movers())).toStrictEqual(new Set([rotor, a, b]));
     panel.position.x = 20;
     expect(at(6016)).toBe(true);
-    expect(movers()).toHaveLength(2);
+    expect(movers()).toHaveLength(3);
     expect(at(6032)).toBe(false);
-    expect(movers()).toHaveLength(2); // kept while the move may go on
+    expect(movers()).toHaveLength(3); // kept while the move may go on
     expect(at(7100)).toBe(false);
-    expect(movers()).toStrictEqual([]);
+    expect(movers()).toStrictEqual([rotor]);
   });
-  it('makes a rotor a mover when what carries it moves, not when it turns', () => {
+  it('has a rotor as a mover always, and sees a move when what carries it moves, not when it turns', () => {
     const { panel, a, b, rotor, at, movers } = setup();
     panel.add(rotor);
     at(5100);
     at(6200); // settled in its new place
     rotor.rotation.z = 1;
     expect(at(6300)).toBe(false);
-    expect(movers()).toStrictEqual([]);
+    expect(movers()).toStrictEqual([rotor]);
     panel.position.x = 10;
     expect(at(6400)).toBe(true);
     expect(new Set(movers())).toStrictEqual(new Set([a, b, rotor]));
   });
   it('counts a still caster that hides as a change', () => {
-    const { still, at, movers } = setup();
+    const { still, rotor, at, movers } = setup();
     still.visible = false;
     expect(at(6000)).toBe(true);
-    expect(movers()).toStrictEqual([]);
+    expect(movers()).toStrictEqual([rotor]);
   });
   it('leaves a spinning part out', () => {
     const { rotor, at } = setup();
     rotor.rotation.z = 1;
     expect(at(6000)).toBe(false);
   });
-  it("redraws a point light's cube map whole while things move (the still picture is a flat map)", () => {
+  it("draws a point light's first map whole while things move, and no map nobody asked for", () => {
     const scene = new Scene(),
       m = new Mesh(new BoxGeometry());
     m.castShadow = true;
@@ -155,11 +155,11 @@ describe('ShadowCache.scan', () => {
     expect(drawn).toStrictEqual(['PointLight:true']);
   });
   it('moves a live mesh (its vertices change, its matrix does not) on every scan', () => {
-    const { still, at, movers } = setup();
+    const { still, rotor, at, movers } = setup();
     still.userData['live'] = true;
     expect(at(6000)).toBe(true);
     expect(at(6016)).toBe(true);
-    expect(movers()).toStrictEqual([still]);
+    expect(movers()).toStrictEqual([rotor, still]);
   });
   it('sees a caster whose geometry or copies change under a still matrix', () => {
     const { still, at } = setup();

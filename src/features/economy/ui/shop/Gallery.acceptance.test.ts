@@ -97,6 +97,7 @@ vi.mock(import('@/core/render/three/viewer'), () => ({
       reset: vi.fn<Viewer['reset']>(),
       setAutoTurn: vi.fn<Viewer['setAutoTurn']>(),
       setObject: vi.fn<Viewer['setObject']>(),
+      rest: vi.fn<Viewer['rest']>(),
       dispose: vi.fn<Viewer['dispose']>(),
     };
     rig.viewer = viewer;

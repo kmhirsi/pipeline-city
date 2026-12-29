@@ -102,22 +102,37 @@ describe('Sight', () => {
     }
     expect(s.hidden).toBe(true);
     seen = true;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 20; i++) {
       frame(s, gl);
     }
     s.frame(gl, false);
     expect(s.hidden).toBe(false);
   });
 
-  it('asks one query at a time', () => {
-    const { gl, begun } = fakeGl(() => true, 2),
+  it('asks one query at a time, and rests after its answer', () => {
+    const { gl, begun, polls } = fakeGl(() => true, 2),
       s = new Sight();
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       frame(s, gl);
     }
-    expect(begun()).toBe(1);
+    expect([begun(), polls()]).toStrictEqual([1, 4]); // (three looks, and the answer)
+    for (let i = 0; i < 14; i++) {
+      frame(s, gl);
+    }
+    expect([begun(), polls()]).toStrictEqual([1, 4]);
     frame(s, gl);
     expect(begun()).toBe(2);
+  });
+
+  it('asks nothing of the GPU while the eye moves', () => {
+    const { gl, begun, polls } = fakeGl(() => true),
+      s = new Sight();
+    for (let i = 0; i < 9; i++) {
+      frame(s, gl, true);
+    }
+    expect([begun(), polls()]).toStrictEqual([0, 0]);
+    frame(s, gl);
+    expect(begun()).toBe(1);
   });
 
   it('on context loss drops the query, shows the window and asks a new one after restore', () => {

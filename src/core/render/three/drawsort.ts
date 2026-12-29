@@ -4,6 +4,7 @@
 // Use: `renderer.setOpaqueSort(byProgram)`, and `rankMaterials` after a frame that drew new materials.
 import type { Material, Object3D } from 'three';
 import { lowDetail } from './detail';
+import { drawFlat } from './flatdraw';
 import { keepWorldStill } from './stillworld';
 
 interface Ranked {
@@ -98,10 +99,12 @@ interface SortingRenderer {
 
 /**
  * Sets a scene that mostly stands still up for a cheap frame on the CPU (docs/render/three.md "The scene pass on the CPU"): its matrices
- * stay between moves (`keepWorldStill`) and its opaque draws go in program order. Returns the ranks: call `drew` after each drawn frame.
+ * stay between moves (`keepWorldStill`), one walk of its tree does for all (`drawFlat`) and its opaque draws go in program order.
+ * Returns the ranks: call `drew` after each drawn frame.
  */
 export function stillFrames(renderer: SortingRenderer, scene: Object3D): ProgramRanks {
   keepWorldStill(scene);
+  drawFlat(scene);
   renderer.setOpaqueSort(byProgram);
   return new ProgramRanks(renderer);
 }

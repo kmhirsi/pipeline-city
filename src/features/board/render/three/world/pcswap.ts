@@ -57,7 +57,6 @@ function standBeside(c: Core): void {
   atPace(pc.m);
   stage.scene.add(pc.m.root);
   cheap(c, pc.m.root);
-  stage.shadows.reset();
   stage.demand.ask();
 }
 

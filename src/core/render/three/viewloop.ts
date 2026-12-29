@@ -38,30 +38,46 @@ function drawFrame(loop: Loop, moved: ViewWatch, { now, dt }: { now: number; dt:
   }
   renderer.render(scene, camera);
   moved.mark(camera, W, H);
+  state.drawn();
 }
 
-/** Run the loop at the settings' frame rate. Returns its stop. */
-export function runFrames(loop: Loop): () => void {
+/** The running loop. */
+export interface Frames {
+  /** No tick at all while it rests: a viewer that is kept, off the page. */
+  rest: (on: boolean) => void;
+  stop: () => void;
+}
+
+/** Run the loop at the settings' frame rate. */
+export function runFrames(loop: Loop): Frames {
   const gate = new FrameGate(),
     moved = new ViewWatch();
   let last = performance.now(),
-    raf = 0,
-    dead = false;
+    raf = 0;
   const frame = (now: number): void => {
-    if (dead) {
-      return;
-    }
     raf = requestAnimationFrame(frame);
     if (!gate.ready(now, effective.peek().fps)) {
       return;
     }
-    const dt = frameDt(now, last);
+    const t0 = performance.now(),
+      dt = frameDt(now, last);
     last = now;
     drawFrame(loop, moved, { now, dt });
+    gate.drew(performance.now() - t0);
   };
-  raf = requestAnimationFrame(frame);
-  return () => {
-    dead = true;
+  const rest = (on: boolean): void => {
     cancelAnimationFrame(raf);
+    if (!on) {
+      last = performance.now();
+      loop.demand.ask();
+      raf = requestAnimationFrame(frame);
+    }
+  };
+  rest(false);
+  return {
+    rest,
+    stop: () => {
+      rest(true);
+    },
   };
 }

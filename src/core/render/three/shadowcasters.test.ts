@@ -14,7 +14,7 @@ function stage() {
     b = new Mesh(box),
     copies = new InstancedMesh(box, undefined, 3),
     scan = new CasterScan(new LightReach()),
-    none = new Set<threeTypes.Object3D>();
+    movers = new Set<threeTypes.Object3D>();
   keepWorldStill(scene);
   for (const m of [a, b, copies]) {
     m.castShadow = true;
@@ -24,17 +24,26 @@ function stage() {
   /** What changed since the last frame. */
   const frame = () => {
     scene.updateMatrixWorld();
-    return scan.changes(scene, none);
+    return scan.changes(scene, movers);
   };
-  return { scene, group, a, b, copies, frame };
+  return { scene, group, a, b, copies, movers, frame };
 }
-const STILL = { fresh: [], stale: false };
+const STILL = { fresh: [], came: [], lost: [] };
 
 describe('the casters that changed since the last frame', () => {
-  it('are all of them first, and none while they stand', () => {
+  it('are none that moved at first, only new still ones, and none while they stand', () => {
     const { a, b, copies, frame } = stage();
-    expect(frame()).toStrictEqual({ fresh: [a, b, copies], stale: false });
+    expect(frame()).toStrictEqual({ ...STILL, came: [a, b, copies] });
     expect(frame()).toStrictEqual(STILL);
+  });
+
+  it('are movers at once when they come into view under one: no still picture is out of date', () => {
+    const { group, a, movers, frame } = stage();
+    a.visible = false;
+    movers.add(group);
+    frame();
+    a.visible = true;
+    expect(frame()).toStrictEqual({ ...STILL, fresh: [a] });
   });
 
   it('are the ones that moved, with their parent, their copies or their shape', () => {
@@ -63,11 +72,13 @@ describe('the casters that changed since the last frame', () => {
     const { group, a, b, frame } = stage();
     frame();
     b.visible = false;
-    expect(frame()).toStrictEqual({ fresh: [], stale: true });
+    expect(frame()).toStrictEqual({ ...STILL, lost: [b] });
     expect(frame()).toStrictEqual(STILL);
     group.remove(a);
     b.visible = true;
-    expect(frame()).toStrictEqual({ fresh: [b], stale: true });
+    expect(frame()).toStrictEqual({ ...STILL, came: [b], lost: [a] });
+    b.position.x = 1;
+    expect(frame()).toStrictEqual({ ...STILL, fresh: [b] });
   });
 
   it('are the one whose vertices move, on every frame', () => {

@@ -14,8 +14,10 @@ import { ViewState } from './viewstate';
 import type * as stateTypes from './viewstate';
 
 export interface Viewer {
-  /** Show another part (null: an empty stage). The old one is disposed. */
-  setObject: (o: threeTypes.Object3D | null) => void;
+  /** Show another part (null: an empty stage). The old one is disposed. `drawn` runs after the first picture of it. */
+  setObject: (o: threeTypes.Object3D | null, drawn?: () => void) => void;
+  /** Off the page, but kept: it does nothing until it is back. */
+  rest: (on: boolean) => void;
   /** Keep the part clear of the panels over the stage (Gallery: the categories and the dock). Zero all round: the whole stage. */
   setInsets: (i: stateTypes.StageInsets) => void;
   /** Back to the first view. */
@@ -52,8 +54,12 @@ interface Rig {
   demand: DrawGate;
 }
 
-function showPart({ set, state, programs, demand }: Rig, o: threeTypes.Object3D | null): void {
-  state.swap(set.scene, o);
+function showPart(
+  { set, state, programs, demand }: Rig,
+  o: threeTypes.Object3D | null,
+  drawn: (() => void) | undefined,
+): void {
+  state.swap(set.scene, o, drawn);
   programs.reset();
   set.place(state);
   state.refit();
@@ -84,12 +90,13 @@ function exposeViewer({ camera, state }: Rig): void {
   });
 }
 
-function viewerOf(rig: Rig, dispose: () => void): Viewer {
+function viewerOf(rig: Rig, rest: Viewer['rest'], dispose: () => void): Viewer {
   const { state } = rig;
   return {
-    setObject: (o) => {
-      showPart(rig, o);
+    setObject: (o, drawn) => {
+      showPart(rig, o, drawn);
     },
+    rest,
     reset: () => {
       state.reset();
     },
@@ -134,9 +141,9 @@ export function mountRig(host: HTMLElement, set: Studio, life: StudioLife): View
     demand.ask();
   });
   resize(rig);
-  const stopFrames = runFrames({ renderer, scene, camera, state, programs, demand });
-  return viewerOf(rig, () => {
-    stopFrames();
+  const frames = runFrames({ renderer, scene, camera, state, programs, demand });
+  return viewerOf(rig, frames.rest, () => {
+    frames.stop();
     stopSettings();
     pad.dispose();
     state.release();

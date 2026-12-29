@@ -46,7 +46,6 @@ export function movePcs(c: Core): void {
         // (its cords hang as they did until its machine is built there: `husks.ts`)
         pc.m.standAt(spot);
         carrySeat(held, pc.m);
-        stage.shadows.reset();
         stage.demand.ask();
       } else if (spot && room && !isHusk(pc.m)) {
         standAt(pc.m, spot, { s: pc.s, geo: room.geo });

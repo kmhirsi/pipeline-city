@@ -7,7 +7,7 @@ const GAP = 1;
 
 /**
  * Frames faster than `QUICK` (s) come so close that a moving eye takes a city picture two to four frames old (`cityflow.ts`), until they are
- * slower than `QUICK_OUT`. The default limit is quick: 60 a second, which a 160 Hz screen shows as 53 (`FrameGate`).
+ * slower than `QUICK_OUT`. The default limit is quick: 60 a second, which a 160 Hz screen shows as 80, or 53 when the machine does not hold that (`FrameGate`).
  */
 const QUICK = 1 / 48;
 const QUICK_OUT = 1 / 41;

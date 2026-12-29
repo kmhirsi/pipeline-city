@@ -1,24 +1,11 @@
-// The lights the shadow cache asks for a new map (`shadowreach.ts`).
-import { describe, expect, it } from 'vitest';
-import { DirectionalLight, WebGLRenderTarget } from 'three';
-import { LightReach, drawsOwnMap } from './shadowreach';
+// The lights the shadow cache knows (`shadowreach.ts`).
+import { expect, test } from 'vitest';
+import { DirectionalLight } from 'three';
+import { drawsOwnMap, isOwn } from './shadowreach';
 
-const sunOf = (reach: LightReach): DirectionalLight => {
-  const l = new DirectionalLight();
-  l.shadow.autoUpdate = false;
-  l.shadow.map = new WebGLRenderTarget(4, 4);
-  reach.of(l);
-  return l;
-};
-
-describe('LightReach.askAll', () => {
-  it('asks each light for a map, but not the one whose owner says when it is drawn', () => {
-    const reach = new LightReach(),
-      lamp = sunOf(reach),
-      city = sunOf(reach);
-    drawsOwnMap(city);
-    reach.askAll();
-    expect(lamp.shadow.needsUpdate).toBe(true);
-    expect(city.shadow.needsUpdate).toBe(false);
-  });
+test('knows a light whose owner says when its map is drawn', () => {
+  const lamp = new DirectionalLight(),
+    city = new DirectionalLight();
+  drawsOwnMap(city);
+  expect([lamp, city].map((l) => isOwn(l))).toStrictEqual([false, true]);
 });

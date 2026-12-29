@@ -41,7 +41,7 @@ A model waits until the PC stood still for a second, its stand-ins are made (`Pa
 
 **A PC with no machine** (`world/husks.ts`, `far/husk.ts`). A maxed machine holds some 0.4 GB of the page. One that drew as its far model for 4 s is freed, one a frame, and a `Husk` stands in its place: its place, its case's box, its accent, and the state for its row, worked out from the snapshot. So `held.others[].m` is a `Standing`: a machine or a husk (`isHusk`, `isFull`). `machinesOf` gives the machines alone, `spotsOf` the places of all.
 
-- One machine stays beside the one in focus (`KEPT`): the last one that had the focus. The change between two PCs is at once.
+- One machine stays beside the one in focus (`keptBeside`): the last one that had the focus. The change between two PCs is at once. On a computer with much memory three stay (16 GB, or 16 cores where the browser hides the memory): a machine built again beside the frames is seen as a stutter. The world matrices under a machine that does not draw are left alone (`restWorld`), so it costs nothing on a frame.
 - The machine is built again beside the frames when the eye comes near (`WAKE`, before the far model must go), the pointer is on the PC, its parts changed, or the focus goes to it. The eye flies to it at once (`goAhead`) and sees the far model until the machine is there.
 - A game with many PCs builds them one at a time, and waits while `MOST` (3) machines stand beside and will become far ones.
 

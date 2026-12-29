@@ -4,13 +4,14 @@
 // need them. A shared queue bakes a few per frame, the most wanted first. `fadeTree` fades a lid or a shroud away to show what is under it.
 // The baking itself is the caller's (`Bake`): this file knows only three. The tiles (`arttiles.ts`), the queue (`bakequeue.ts`), the fade
 // (`artfade.ts`) and the finish (`artfinish.ts`) sit beside it.
-import { Box3, Frustum, Group, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, Vector3 } from 'three';
+import { Box3, Frustum, Group, Matrix4, Mesh, PlaneGeometry, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { must } from '../must';
 import { fadeTree, shown } from './artfade';
+import { ArtShelf } from './artshelf';
 import { FINISH, artMaterial, rawSrgb } from './artfinish';
 import type * as finishTypes from './artfinish';
-import { levelFor, screenPx, tilesOf } from './arttiles';
+import { disposeMesh, levelFor, pixels, screenPx, tilesOf } from './arttiles';
 import type * as tileTypes from './arttiles';
 import type { BakeQueue } from './bakequeue';
 import { anisotropy } from './geometry';
@@ -47,14 +48,8 @@ interface ArtView {
   now: number;
 }
 
-/** When a tile was last in view (ms). */
-interface Tile {
-  rect: tileTypes.Rect;
-  mesh: Mesh | null;
-  queued: boolean;
-  box: Box3;
-  seen: number;
-}
+/** The tiles of every surface that no view needs now. */
+const SHELF = new ArtShelf<Mesh>();
 
 let nextId = 0;
 
@@ -62,25 +57,15 @@ let nextId = 0;
 const AT_BOX = new Box3(),
   AT_TILE = new Box3();
 
-function disposeMesh(m: Mesh) {
-  m.geometry.dispose();
-  for (const mm of [m.material].flat()) {
-    if (mm instanceof MeshStandardMaterial) {
-      mm.map?.dispose();
-    }
-    mm.dispose();
-  }
-}
-
 /**
  * A flat rect at depth `z` that wears the art baked by `bake`. It asks for level 0 once it is drawn, and for the tiles of a higher level when the
  * camera has needed it for `SETTLE_MS`; the lower levels stay underneath as the fallback while the tiles bake. Levels above the one needed stay
- * for `KEEP_MS` and bake no new tiles.
+ * for `KEEP_MS` and bake no new tiles. A tile that goes stays on a shelf (`artshelf.ts`), and shows at once when it is needed again.
  */
 export class ArtSurface {
   readonly root = new Group();
   private readonly key = `art${nextId++}:`;
-  private readonly tiles: Tile[][];
+  private readonly tiles: tileTypes.Tile[][];
   /** The level the camera needs, since when, and the highest level kept (it is `need` again `KEEP_MS` after the camera went out). */
   private need = 0;
   private needSince = 0;
@@ -99,6 +84,7 @@ export class ArtSurface {
       tilesOf(rect, px).map((r) => ({
         rect: r,
         mesh: null,
+        spare: null,
         queued: false,
         box: new Box3(new Vector3(r.x, -(r.y + r.h), z), new Vector3(r.x + r.w, -r.y, z)),
         seen: 0,
@@ -106,7 +92,7 @@ export class ArtSurface {
     );
   }
 
-  private tilesAt(level: number): Tile[] {
+  private tilesAt(level: number): tileTypes.Tile[] {
     return must(this.tiles[level], 'art level');
   }
 
@@ -115,17 +101,31 @@ export class ArtSurface {
     if (t.mesh || t.queued) {
       return;
     }
+    if (t.spare && SHELF.take(t.spare)) {
+      this.show(t, t.spare);
+      sceneChanged();
+      return;
+    }
     t.queued = true;
-    this.o.queue.add(`${this.key}${level}:${k}`, pri, () => {
-      const cv = this.o.bake(t.rect, must(this.o.levels[level], 'art density'));
+    const density = must(this.o.levels[level], 'art density');
+    const bake = () => {
+      const cv = this.o.bake(t.rect, density);
       if (!cv) {
         return false;
       }
       t.queued = false;
-      t.mesh = this.mesh(t.rect, cv, level);
-      this.root.add(t.mesh);
+      this.show(t, this.mesh(t.rect, cv, level));
       return true;
-    });
+    };
+    this.o.queue.add(`${this.key}${level}:${k}`, { pri, run: bake, px: pixels(t.rect, density) });
+  }
+
+  private show(t: tileTypes.Tile, mesh: Mesh): void {
+    t.mesh = mesh;
+    t.spare = null;
+    // (also for a tile from the shelf: the surface may have faded meanwhile)
+    fadeTree(mesh, this.opacity);
+    this.root.add(mesh);
   }
 
   private mesh(r: tileTypes.Rect, cv: HTMLCanvasElement, level: number): Mesh {
@@ -134,9 +134,6 @@ export class ArtSurface {
     const mesh = new Mesh(new PlaneGeometry(r.w, r.h), artMaterial(tex, this.o.finish ?? FINISH.board, level));
     mesh.position.set(r.x + r.w / 2, -(r.y + r.h / 2), this.z + 0.5);
     mesh.receiveShadow = true;
-    if (this.opacity < 1) {
-      fadeTree(mesh, this.opacity);
-    }
     return mesh;
   }
 
@@ -152,7 +149,7 @@ export class ArtSurface {
     this.root.updateWorldMatrix(true, false);
     const m = this.root.matrixWorld,
       box = AT_BOX.copy(this.box).applyMatrix4(m),
-      tile = (t: Tile) => AT_TILE.copy(t.box).applyMatrix4(m);
+      tile = (t: tileTypes.Tile) => AT_TILE.copy(t.box).applyMatrix4(m);
     if (!frustum.intersectsBox(box)) {
       return;
     }
@@ -161,7 +158,7 @@ export class ArtSurface {
     this.track(need, now);
     const { keep } = this,
       settled = now - this.needSince >= SETTLE_MS,
-      seen = (t: Tile) => frustum.intersectsBox(tile(t));
+      seen = (t: tileTypes.Tile) => frustum.intersectsBox(tile(t));
     this.request(0, 0, -1e9 + d);
     // only the needed level bakes: the jobs of a level the camera passed are dropped
     for (let l = 1; l < this.tiles.length; l++) {
@@ -170,7 +167,7 @@ export class ArtSurface {
       }
     }
     // under a kept level, a tile bakes only where the kept tiles in view do not cover it (out of a wheel wobble, nothing does)
-    const covered = (t: Tile) =>
+    const covered = (t: tileTypes.Tile) =>
       keep > need && this.tilesAt(keep).every((u) => u.mesh !== null || !u.box.intersectsBox(t.box) || !seen(u));
     if (need > 0 && settled) {
       for (const [k, t] of this.tilesAt(need).entries()) {
@@ -207,25 +204,32 @@ export class ArtSurface {
   }
 
   /** A pan at a fine level leaves tiles behind: each goes once it has been out of view for a while (level 0 stays: it is the fallback). */
-  private sweep(keep: number, now: number, seen: (t: Tile) => boolean): void {
+  private sweep(keep: number, now: number, seen: (t: tileTypes.Tile) => boolean): void {
     for (let l = 1; l <= keep; l++) {
+      const density = must(this.o.levels[l], 'art density');
       for (const t of this.tilesAt(l)) {
         if (seen(t)) {
           t.seen = now;
         } else if (t.mesh && now - t.seen > KEEP_MS) {
-          this.dropTile(t);
+          this.dropTile(t, density);
         }
       }
     }
   }
 
-  private dropTile(t: Tile) {
-    if (!t.mesh) {
+  /** No view needs the tile now: it goes from the scene to the shelf. */
+  private dropTile(t: tileTypes.Tile, density: number) {
+    const { mesh } = t;
+    if (!mesh) {
       return;
     }
-    this.root.remove(t.mesh);
-    disposeMesh(t.mesh);
+    this.root.remove(mesh);
     t.mesh = null;
+    t.spare = mesh;
+    SHELF.put(mesh, pixels(t.rect, density), () => {
+      t.spare = null;
+      disposeMesh(mesh);
+    });
     sceneChanged();
   }
 
@@ -243,8 +247,9 @@ export class ArtSurface {
 
   private free(level: number) {
     this.unqueue(level);
+    const density = must(this.o.levels[level], 'art density');
     for (const t of this.tilesAt(level)) {
-      this.dropTile(t);
+      this.dropTile(t, density);
     }
   }
 
@@ -268,6 +273,12 @@ export class ArtSurface {
     this.o.queue.drop(this.key);
     for (let l = 0; l < this.tiles.length; l++) {
       this.free(l);
+      for (const t of this.tilesAt(l)) {
+        if (t.spare && SHELF.take(t.spare)) {
+          disposeMesh(t.spare);
+        }
+        t.spare = null;
+      }
     }
   }
 }

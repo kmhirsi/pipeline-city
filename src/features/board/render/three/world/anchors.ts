@@ -5,6 +5,7 @@ import { Box3, Vector3 } from 'three';
 import { viewInset } from '@/app/hover';
 import { pcOf } from '@/app/pcId';
 import { snapshot } from '@/app/store';
+import { Finds } from '@/core/render/three/found';
 import { findById } from '@/core/render/three/pick';
 import { HOME } from '@/core/render/three/stand';
 import type * as standTypes from '@/core/render/three/stand';
@@ -40,15 +41,15 @@ export const roots = ({ held }: Core): Object3D[] => {
   }
   return out;
 };
+const finds = new Finds();
 export const objOf = (c: Core, id: string): Object3D | null => {
-  for (const r of roots(c)) {
-    // (while a server is in view, an id of the snapshot is none of the PC's)
-    const o = r === c.held.machine?.root && !namedMachine(c.held) ? null : findById(r, id);
-    if (o) {
-      return o;
-    }
-  }
-  return null;
+  // (while a server is in view, an id of the snapshot is none of the PC's)
+  const aside = namedMachine(c.held) ? null : c.held.machine?.root;
+  return finds.find(
+    roots(c).filter((r) => r !== aside),
+    id,
+    performance.now(),
+  );
 };
 /** The scene id an id stands for: an alias, or the device that fills a slot (the 2D scene answers to both). */
 export const real = (c: Core, id: string): string => {
