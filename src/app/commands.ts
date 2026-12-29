@@ -1,5 +1,6 @@
 /* oxlint-disable import/max-dependencies -- one command for each message: the types come from the feature that takes it */
 // The UI's commands to the sim: each sends one message (`protocol.ts`, `ToSim`) for the machine in view. `store.ts` exports them.
+import type { AcceptRule, RuleId } from '../features/economy/sim/acceptBook';
 import type { Balancing } from '../features/network/sim/balancer';
 import type { RemoteAct } from '../features/network/sim/controller';
 import type { ClientType } from '../features/network/sim/ports';
@@ -82,13 +83,33 @@ export const setSpoolAlloc = command((deviceId: string, slots: number | null) =>
   slots,
 }));
 export const setSpoolDrive = command((deviceId: string, on: boolean) => ({ type: 'setSpoolDrive', deviceId, on }));
-/** Accept a cloud-storage contract offer from the job log (optionally on a chosen drive), or turn it down (it just goes away). */
-export const acceptContract = command((offerId: number, deviceId?: string) => ({
+/** A drive of any machine. */
+export interface DrivePlace {
+  machine: number;
+  deviceId: string;
+}
+/** Accept a cloud-storage contract offer on this drive, or turn it down (it just goes away). */
+export const acceptContract = command((offerId: number, to: DrivePlace) => ({
   type: 'acceptContract',
   offerId,
-  deviceId,
+  deviceId: to.deviceId,
+  machine: to.machine,
 }));
 export const ignoreContract = command((offerId: number) => ({ type: 'ignoreContract', offerId }));
+/** The data of a contract goes to this drive, or stays after all. */
+export const moveContract = command((id: number, to: DrivePlace) => ({
+  type: 'moveContract',
+  id,
+  deviceId: to.deviceId,
+  machine: to.machine,
+}));
+export const cancelMove = command((id: number) => ({ type: 'cancelMove', id }));
+/** A rule that accepts offers for the player. */
+export const setAcceptRule = command((rule: RuleId, set: Partial<Pick<AcceptRule, 'on' | 'least' | 'most'>>) => ({
+  type: 'setAcceptRule',
+  rule,
+  ...set,
+}));
 /** Take a client order from the job log, or give the running one back. */
 export const acceptOrder = command((id: string) => ({ type: 'acceptOrder', id }));
 export const stopOrder = command(() => ({ type: 'stopOrder' }));

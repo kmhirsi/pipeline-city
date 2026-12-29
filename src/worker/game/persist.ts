@@ -232,7 +232,7 @@ export function toSave(this: Game): Save {
     net: first.savedNet(savedKey),
     ...savedDrives(first),
     ...savedContracts(first),
-    ...saveOrders(first.orders),
+    ...saveOrders(first),
     ...savedVideo(first),
     ...savedOsConfig(first),
     ...savedBill(first),

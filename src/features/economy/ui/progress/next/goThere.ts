@@ -6,10 +6,11 @@ import { pickAlert } from '@/features/board/ui/alerts/pickAlert';
 import { openLaptop } from '@/features/business/ui/laptopState';
 import { openPorts } from '@/features/network/ui/portTableState';
 import { openApps } from '@/features/os/ui/apps/openApps';
+import { openContracts } from '../../contracts/contractsState';
 import { buyWhole } from '../../shop/own/waiting';
 import type { Go } from './advice';
 
-const PLACES: Record<Extract<Go, { to: 'parts' | 'room' | 'ports' | 'marketing' }>['to'], () => void> = {
+const PLACES: Record<Exclude<Go, { alert: unknown } | { id: unknown } | { thing: unknown }>['to'], () => void> = {
   parts: () => {
     inventoryOpen.value = true;
   },
@@ -17,6 +18,7 @@ const PLACES: Record<Extract<Go, { to: 'parts' | 'room' | 'ports' | 'marketing' 
     roomPowerOpen.value = true;
   },
   ports: openPorts,
+  contracts: openContracts,
   marketing: () => {
     openLaptop('marketing');
   },

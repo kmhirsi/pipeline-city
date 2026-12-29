@@ -34,9 +34,27 @@ export function push(g: Game, slot: string, spec = 'ssd1'): string {
 }
 
 /** A drive in this bay with a file system on it. */
-export function pushFormatted(g: Game, bay: string): string {
-  const id = push(g, bay);
+export function pushFormatted(g: Game, bay: string, spec = 'ssd1'): string {
+  const id = push(g, bay, spec);
   assert.equal(refusal(g.formatDrive(id)), '');
+  return id;
+}
+
+/** An OS that stores files, as if the player had bought the better one. */
+export function filesOn(g: Game): void {
+  assert.exists(g.os);
+  g.os.spec = { ...g.os.spec, fsTier: 2 };
+}
+
+/** Gives a PC that runs an NVMe drive for the data of clients, and starts it again. Returns the drive's device id. */
+export function dataDrive(g: Game): string {
+  assert.equal(refusal(g.powerButton()), '');
+  filesOn(g);
+  const id = pushFormatted(g, 'm20', 'nvme2');
+  assert.equal(refusal(g.powerButton()), '');
+  for (let i = 0; i < 1500 && !(g.driveUp(id) && g.linkUsable); i++) {
+    g.advanceBaseTick();
+  }
   return id;
 }
 

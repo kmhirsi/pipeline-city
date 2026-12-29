@@ -3,7 +3,7 @@ import { fmtMoney } from '@/core/ui/logic';
 import { SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import { rackName } from '@/worker/game/site/racks';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
-import { shareOf } from './advice';
+import { heldBy, shareOf } from './advice';
 import type * as advice from './advice';
 
 type Advice = advice.Advice;
@@ -131,14 +131,18 @@ function allOff(list: readonly Advice[], all: number): Advice[] {
 /** A machine that is off and can start. */
 function off(a: Ask, m: MachineSummary): Advice {
   const { id: machine, name } = m,
-    press = [{ type: 'powerButton', machine } as const];
+    press = [{ type: 'powerButton', machine } as const],
+    held = heldBy(a.s, machine);
   return {
     id: `off:${machine}`,
     weight: 'stopped',
     cost: shareOf(a),
     machine,
     head: `${name} is off`,
-    why: 'It runs no job until it is on.',
+    why:
+      held === 0
+        ? 'It runs no job until it is on.'
+        : `It misses the reads of ${held} ${held === 1 ? 'client' : 'clients'}. Their data is safe.`,
     fix: { label: `Start ${name}`, act: { send: press }, undo: press, done: `${name} starts` },
   };
 }

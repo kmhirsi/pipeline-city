@@ -8,7 +8,7 @@ export const toggleLog = (): void => {
 export const closeLog = (): void => {
   logOpen.value = false;
 };
-export const logTab = signal<'now' | 'past'>('now');
+export const logTab = signal<'now' | 'deals' | 'past'>('now');
 /** One machine alone, or null: the whole business. */
 export const logMachine = signal<number | null>(null);
 export const picked = signal<number | null>(null);

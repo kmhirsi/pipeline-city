@@ -31,7 +31,7 @@ From level 5 to 13, two offers stand in the Jobs window for 7.5 minutes. The pla
 - **How he meets it.** One toast, once, with a button that opens the Jobs window. A player who took an order also reads of new offers and of how an order ended.
 - **Real behaviour it uses.** Work that memory limits does not run faster with a higher clock. A coprocessor halves the maths. Two programs at a time finish more jobs, but each one runs longer: throughput against latency.
 - **No punishment.** An offer that is ignored, missed or stopped costs nothing. Without orders the game is the same, tick for tick.
-- **Code.** `src/features/economy/sim/orders/` (all numbers in `config.ts`), cards in `src/features/economy/ui/progress/Deals.tsx`. The save: `src/worker/SAVE.md`, "Client orders".
+- **Code.** `src/features/economy/sim/orders/` (all numbers in `config.ts`), cards in `src/features/economy/ui/contracts/`. The save: `src/worker/SAVE.md`, "Client orders".
 
 ## What it is worth
 

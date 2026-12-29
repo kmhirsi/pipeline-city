@@ -5,7 +5,7 @@ import { friendlyError } from '../logic';
 import { Icon } from '../kit/Icons';
 import { dismissToast, hintRoute, openShopAt, roomPowerOpen } from '../state';
 import { playCue } from '@/app/audio/engine';
-import { logOpen } from './logState';
+import { logOpen, logTab } from './logState';
 import { visibleToasts } from './toastsShown';
 import type { JSX, VNode } from 'preact';
 
@@ -64,7 +64,7 @@ function ShowIt({ toast, show, shop }: { toast: string; show: () => void; shop: 
   );
 }
 
-function wayTo({ machine, room, jobs, shop }: ReturnType<typeof visibleToasts>[number]): (() => void) | null {
+function wayTo({ machine, room, jobs, deals, shop }: ReturnType<typeof visibleToasts>[number]): (() => void) | null {
   if (room === true) {
     return () => {
       roomPowerOpen.value = true;
@@ -72,6 +72,9 @@ function wayTo({ machine, room, jobs, shop }: ReturnType<typeof visibleToasts>[n
   }
   if (jobs === true) {
     return () => {
+      if (deals === true) {
+        logTab.value = 'deals';
+      }
       logOpen.value = true;
     };
   }

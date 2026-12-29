@@ -6,6 +6,7 @@ import type { DexRecord } from '../../features/jobs/sim/jobdex';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
 import { Trade } from '../../features/business/sim/trade';
 import type { CameOut, Deal } from '../../features/economy/sim/deals';
+import { newAcceptBook } from '../../features/economy/sim/acceptBook';
 import * as contractRules from '../../features/economy/sim/contracts';
 import * as economyRules from '../../features/economy/sim/economy';
 import * as levelTable from '../../features/economy/sim/levels';
@@ -110,6 +111,12 @@ export class Business {
   contracts: contractRules.Contract[] = [];
   nextContractId = 1;
   contractRng: ReturnType<typeof contractRules.newContractRng>;
+  /** What the copies of client data take of each cable, uplink and the router in this tick, Mbit/s, by hop (`cloudMove.ts`). Not saved. */
+  copies = new Map<string, number>();
+  /** How many more snapshots carry the drives of every machine (`showDrives`), as `memoryViews`. Not saved. */
+  driveViews = Infinity;
+  /** The rules that accept offers for the player, and what they did (`acceptRules.ts`). Saved once one was set. */
+  accept = newAcceptBook();
   /** Client orders (docs/MID_GAME.md): the one that runs and the last that ended. Saved once the player has taken one. */
   orders = newOrderBook();
 

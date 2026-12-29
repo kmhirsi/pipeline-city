@@ -11,6 +11,9 @@ type ContractKindId = 'cloud.archive' | 'cloud.hot';
 /** Log ids of contracts start here, so they never meet the id of a key. */
 export const CONTRACT_LOG_BASE = 1_000_000;
 
+/** The owner of a copy that is not whole yet starts with this (`cloudMove.ts`); the owner of the data of a client with `c`. */
+export const COPY_OWNER = 'move';
+
 /** The stream that rolls offers: its own, so the clients' arrivals and the machine's randomness do not change. */
 export function newContractRng(seed: number): Prng {
   return new Prng((seed ^ 0xc1_0d_c1_0d) >>> 0);
@@ -104,6 +107,16 @@ interface PendingRead {
   left: number;
 }
 
+/** The data on its way to another drive (`cloudMove.ts`): the file there has all its room from the start, and fills block by block. */
+export interface ContractMove {
+  /** The machine and the drive it goes to; no machine means the first one. */
+  machine?: number;
+  deviceId: string;
+  fileId: number;
+  /** Blocks that are there already; a part of one is work done on the next. */
+  done: number;
+}
+
 /** An accepted contract: its data is in the ledger file `fileId` on drive `deviceId`. */
 export interface Contract extends ContractTerms {
   id: number;
@@ -129,6 +142,13 @@ export interface Contract extends ContractTerms {
   /** Dollars earned (hold pay and bonus) and paid out in fees so far. */
   earned: number;
   fees: number;
+  /** How long the last read took, ticks, and when it ended; absent before the first. A late one counts too (`late`). */
+  lastRead?: number;
+  readAt?: number;
+  late?: boolean;
+  /** A rule of the player took it. */
+  auto?: true;
+  move?: ContractMove;
 }
 
 /** The dataset's size in KiB. */

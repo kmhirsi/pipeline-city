@@ -449,7 +449,7 @@ describe('snapshot', () => {
     const s = must(g.snapshot().contracts);
     expect(s.offers).toHaveLength(2);
     expect(must(s.offers[0]).canAccept).toBe(true);
-    expect(must(s.offers[0]).drives.length).toBeGreaterThan(0);
+    expect(must(s.drives).length).toBeGreaterThan(0);
     expect(must(s.offers[1]).hot).toBe(true);
     expect(must(s.offers[1]).rate).toBeGreaterThan(must(s.offers[0]).rate * 0.5);
     g.acceptContract(must(s.offers[0]).id);

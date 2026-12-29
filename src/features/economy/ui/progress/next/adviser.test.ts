@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dev, key, snap } from '@/core/ui/testdata';
 import { machineAccount } from '@/core/ui/testdata.fleet';
 import { alertOf } from '@/features/board/sim/alerts/words';
-import { job } from '@/features/economy/ui/progress/deals.testdata';
+import { active, contracts, held, job, orders } from '@/features/economy/ui/progress/deals.testdata';
 import type { Snapshot } from '@/worker/protocol';
 import { classOf, ranked } from './advice';
 import type * as advice from './advice';
@@ -51,6 +51,15 @@ const offered = (money: number, ...purchases: Offer[]): advice.Advice | undefine
 const split = { everyday: [1], maths: [1], data: [1], web: [1], secure: [1], compute: [2] };
 const idle = { client: 'everyday', from: 1, to: 2, jobs: 2, ticks: 1560 } as const;
 const router = { id: 'router1', name: 'R', mbps: 100, clients: 4, visual: '' };
+/** The advice while a machine holds this contract, and while an order has so many jobs done. */
+const of = (o: Parameters<typeof held>[0], m = machineAccount()): advice.Advice | undefined => {
+  const all = contracts({ active: [held(o)] });
+  return ask({ s: bare({ contracts: all }), machines: [m] });
+};
+const order = (done: number): advice.Advice | undefined => {
+  const all = orders({ active: active({ done }) });
+  return ask({ s: bare({ orders: all }) });
+};
 
 describe('the adviser', () => {
   it('is silent while no job waits and nothing is wrong: the level is the goal', () => {
@@ -103,6 +112,25 @@ describe('the adviser', () => {
       expect(list.map((x) => x.id)).not.toContain('share');
     }
     expect([...emptied(3), ...emptied(0, false)].map((x) => x.id)).not.toContain('drained:2');
+  });
+
+  it('names a contract at risk and an order that is behind, and leads to them; a contract that moves is silent', () => {
+    const off = machineAccount({ id: 2, powered: false, offline: 'off' });
+    expect(of({})).toBeUndefined();
+    expect(of({ late: true, missed: 1 })).toMatchObject({
+      id: 'data-risk:4',
+      why: 'Each miss costs $5. A faster or calmer drive helps.',
+      fix: { act: { go: { to: 'contracts' } } },
+    });
+    expect(of({ missed: 4 })?.why).toContain('It would cost $40');
+    const move = { machine: 2, on: 'PC 2', drive: 'NVMe', done: 0.5, left: 18, wait: null };
+    expect(of({ missed: 4, move })).toBeUndefined();
+    expect(of({ missed: 4, machine: 2 }, off)).toMatchObject({
+      id: 'off:2',
+      why: 'It misses the reads of 1 client. Their data is safe.',
+    });
+    expect(order(1)?.head).toBe('The order of Acme Archives is behind');
+    expect(order(2)).toBeUndefined();
   });
 
   it('starts a machine that is off, and places the PC or the rack that stands nowhere', () => {

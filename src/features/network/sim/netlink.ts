@@ -230,8 +230,9 @@ export function netUtilisation(this: Game): number {
     const used = (way: 'down' | 'up'): number => traffic.hops.get(cableHop(this.id, way))?.used ?? 0;
     return Math.min(1, Math.max(used('down'), used('up')) / port);
   }
-  const down = this.downloads.length > 0 ? lineShare(this, 'down') : 0;
-  const up = this.activeUploads().length > 0 ? lineShare(this, 'up') : 0;
+  const copied = (way: 'down' | 'up'): number => this.biz.copies.get(cableHop(this.id, way)) ?? 0;
+  const down = copied('down') + (this.downloads.length > 0 ? lineShare(this, 'down') : 0);
+  const up = copied('up') + (this.activeUploads().length > 0 ? lineShare(this, 'up') : 0);
   return Math.min(1, Math.max(down, up) / port);
 }
 

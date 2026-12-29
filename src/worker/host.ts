@@ -86,6 +86,8 @@ export function viewMessage(
 
 /** How many snapshots carry the bytes of the memory after the page asked for them: 2 s of play. */
 const MEMORY_VIEWS = 20;
+/** The same for the drives of every machine. */
+const DRIVE_VIEWS = 20;
 
 type Action = Exclude<ToSim, { type: 'init' }>;
 type Handler<M> = (g: Game, msg: M, state: HostState) => FromSim[];
@@ -158,6 +160,14 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   setSpoolDrive: (g, msg) => refusable(g, 'setSpoolDrive', g.setSpoolDrive(msg.deviceId, msg.on)),
   acceptContract: (g, msg) => refusable(g, 'acceptContract', g.acceptContract(msg.offerId, msg.deviceId)),
   ignoreContract: (g, msg) => refusable(g, 'ignoreContract', g.ignoreContract(msg.offerId)),
+  moveContract: (g, msg) => refusable(g, 'moveContract', g.moveContract(msg.id, msg.deviceId)),
+  cancelMove: (g, msg) => refusable(g, 'cancelMove', g.cancelMove(msg.id)),
+  setAcceptRule: (g, msg) => refusable(g, 'setAcceptRule', g.setAcceptRule(msg.rule, msg)),
+  showDrives: (g) => {
+    const first = g.biz.driveViews === 0;
+    g.biz.driveViews = DRIVE_VIEWS;
+    return first ? [viewMessage(g.biz)] : [];
+  },
   acceptOrder: (g, msg) => refusable(g, 'acceptOrder', g.acceptOrder(msg.id)),
   stopOrder: (g) => refusable(g, 'stopOrder', g.stopOrder()),
   setPrice: (g, msg) => refusable(g, 'setPrice', g.setPrice(msg.client, msg.price)),
@@ -222,6 +232,7 @@ export function handleMessage(state: HostState, msg: ToSim): FromSim[] {
     if (msg.type === 'init') {
       state.business = startGame(msg).biz;
       state.business.memoryViews = 0;
+      state.business.driveViews = 0;
       state.owed = 0;
       state.speed = 1;
       return [{ type: 'ready' }, viewMessage(state.business)];

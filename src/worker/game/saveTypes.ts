@@ -3,6 +3,7 @@
 /* oxlint-disable import/max-dependencies -- the save gathers one type from each feature */
 import type * as boardSim from '../../features/board/sim';
 import type { SavedBusiness } from '../../features/business/sim/types';
+import type { SavedAccept } from '../../features/economy/sim/acceptBook';
 import type * as contractBook from '../../features/economy/sim/contracts';
 import type { OrderBook } from '../../features/economy/sim/orders/book';
 import type { RepParts } from '../../features/economy/sim/repCause';
@@ -123,7 +124,7 @@ export interface SavedNet {
   spool: SavedKey[];
 }
 
-export interface SaveV6 {
+export interface SaveV6 extends SavedAccept {
   version: 6;
   /** Seed the machine was created with (kept for reference; the live stream is `prngState`). */
   seed: number;

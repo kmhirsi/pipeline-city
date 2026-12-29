@@ -513,6 +513,23 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'job_expired',
   ],
   ['economy/sim/clients.ts', 'level', 'Level {}: {}', 'Level 2: Desk', null],
+  ['economy/sim/acceptRules.ts', 'net', 'a rule went off: {}', 'a rule went off: Acme: too many reads missed', null],
+  ['economy/sim/cloudMove.ts', 'net', '{}: the data is on {} now', 'Acme: the data is on PC 2 now', null],
+  ['economy/sim/cloudMove.ts', 'net', '{}: the data moves to {}', 'Acme: the data moves to PC 2', null],
+  [
+    'economy/sim/cloudMove.ts',
+    'net',
+    '{}: the move stopped, its new drive is gone',
+    'Acme: the move stopped, its new drive is gone',
+    null,
+  ],
+  [
+    'economy/sim/cloudMove.ts',
+    'net',
+    '{}: the move stopped, the data stays on {}',
+    'Acme: the move stopped, the data stays on drive A',
+    null,
+  ],
   [
     'economy/sim/cloudOffer.ts',
     'contract',

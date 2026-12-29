@@ -4,6 +4,7 @@
 import { deviceSpec, isServer } from '@/features/board/sim';
 import type * as boardSimTypes from '@/features/board/sim';
 import { placeName } from '@/features/board/sim/serverWear';
+import { COPY_OWNER } from '@/features/economy/sim/contracts';
 import type { Game } from '@/worker/game/game';
 import type { Result } from '@/worker/game/types';
 import { driveSpec, SET_IDS, setLabel } from './driveSet';
@@ -28,9 +29,9 @@ const FREE: Pull = { why: null, loses: null };
 
 const datasets = (n: number): string => `${n} dataset${n === 1 ? '' : 's'}`;
 
-/** Files of clients that are still good on a drive or a set. */
+/** Files of clients that are still good on a drive or a set. (A copy that is not whole yet is no loss: the old drive has the data.) */
 const heldOn = (g: Game, id: string): number =>
-  (g.disks.get(id)?.fs.list('dataset') ?? []).filter((f) => !f.lost).length;
+  (g.disks.get(id)?.fs.list('dataset') ?? []).filter((f) => !f.lost && !f.owner.startsWith(COPY_OWNER)).length;
 
 const inBay = (g: Game, bay: string): Dev | undefined =>
   g.board.devices.find((d) => d.slot === bay && deviceSpec(d).kind === 'storage');
@@ -85,6 +86,11 @@ function rename(g: Game, from: string, to: driveSetTypes.DriveSet): void {
   for (const c of g.contracts.filter((x) => (x.machine ?? 1) === g.id && x.deviceId === from)) {
     c.deviceId = to.id;
     c.drive = setLabel(to);
+  }
+  for (const { move } of g.contracts) {
+    if (move?.deviceId === from && (move.machine ?? 1) === g.id) {
+      move.deviceId = to.id;
+    }
   }
   for (const table of [g.osCfg.spoolAlloc, g.osCfg.dataReserve]) {
     const had = table[from];

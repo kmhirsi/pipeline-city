@@ -37,6 +37,8 @@ export interface Traffic {
   of: (t: Transfer) => number;
 }
 
+/** The router itself, for the data that goes from one machine to another. */
+export const ROUTER_HOP = 'router';
 const lineHop = (way: Way): string => `line:${way}`;
 export const uplinkHop = (sw: number, way: Way): string => `uplink:${sw}:${way}`;
 /** The cable of a machine: `down` is into it. */
@@ -75,11 +77,12 @@ const flowsOf = ({ biz }: Game, jacks: Cabling['jacks']): Flow[] =>
 function hopsOf(first: Game, { switches }: Cabling): Map<string, Hop> {
   const hops = new Map<string, Hop>();
   const add = (id: string, mbps: number): void => {
-    hops.set(id, { mbps, used: 0, held: 0, queueMB: 0 });
+    hops.set(id, { mbps, used: first.biz.copies.get(id) ?? 0, held: 0, queueMB: 0 });
   };
+  const routed = first.biz.copies.get(ROUTER_HOP) ?? 0;
   const { router, isp } = first.biz.machines.find((g) => g.linkUsable)?.link ?? first.link;
-  add(lineHop('down'), router && isp ? Math.min(router.mbps, isp.downMbps) : 0);
-  add(lineHop('up'), router && isp ? Math.min(router.mbps, isp.upMbps) : 0);
+  add(lineHop('down'), router && isp ? Math.min(router.mbps - routed, isp.downMbps) : 0);
+  add(lineHop('up'), router && isp ? Math.min(router.mbps - routed, isp.upMbps) : 0);
   for (const sw of switches) {
     add(uplinkHop(sw.id, 'down'), sw.on ? sw.mbps : 0);
     add(uplinkHop(sw.id, 'up'), sw.on ? sw.mbps : 0);

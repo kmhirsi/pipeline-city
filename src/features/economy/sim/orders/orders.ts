@@ -12,8 +12,8 @@ import { sendNext } from './feed';
 import type { OrdersSnap } from './snapTypes';
 import { bonusOf, missingFor, openOffers, reward } from './terms';
 
-/** Takes an offer: from now on its client sends jobs. */
-export function acceptOrder(this: Game, id: string): Result {
+/** Takes an offer: from now on its client sends jobs. `auto`: a rule of the player took it. */
+export function acceptOrder(this: Game, id: string, auto = false): Result {
   if (this.orders.active) {
     return { ok: false, reason: 'one order at a time: finish or stop the one you have' };
   }
@@ -35,6 +35,7 @@ export function acceptOrder(this: Game, id: string): Result {
     sent: 0,
     keys: [],
     done: 0,
+    ...(auto && { auto }),
   };
   this.orders.taken = id;
   this.note('contract', `${offer.client}: order accepted`);
@@ -70,6 +71,10 @@ function endOrder(g: Game, o: Order, how: EndedOrder['how']): void {
   ];
   if (how === 'met') {
     reward(g, kind, bonus);
+    g.biz.accept.met ||= limit === null;
+  }
+  if (how === 'missed' && o.auto === true) {
+    g.ruleFailed('batch', `${client}: ${END_WORDS.missed(o)}`);
   }
   g.note('contract', `${client}: ${END_WORDS[how](o)}`);
 }
@@ -78,6 +83,7 @@ function endOrder(g: Game, o: Order, how: EndedOrder['how']): void {
 export function orderTick(this: Game): void {
   const { active: o } = this.orders;
   if (!o) {
+    this.acceptBatch();
     return;
   }
   if (this.baseTick >= o.endsAt) {
@@ -147,6 +153,9 @@ export function ordersSnap(this: Game): OrdersSnap | undefined {
       bonus: active.bonus,
       done: active.done,
       left: active.endsAt - this.baseTick,
+      keys: [...active.keys],
+      missing: missingFor(this, active.kind),
+      auto: active.auto === true,
     },
     ended: [...ended],
     known: taken !== null,

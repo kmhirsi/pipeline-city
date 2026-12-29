@@ -9,7 +9,7 @@ export type Go =
   | { to: 'whole'; id: string }
   | { to: 'place'; thing: Thing }
   | { to: 'machine' | 'apps'; id: number }
-  | { to: 'parts' | 'room' | 'ports' | 'marketing' };
+  | { to: 'parts' | 'room' | 'ports' | 'marketing' | 'contracts' };
 
 export interface Fix {
   /** What the button says; the price stands beside it. */
@@ -76,6 +76,10 @@ export function tagOf(a: Advice): string {
 
 export const nameOf = ({ machines, view }: Pick<Ask, 'machines' | 'view'>, id: number = view): string =>
   machines.find((m) => m.id === id)?.name ?? 'The PC';
+
+/** The contracts whose data a machine holds. */
+export const heldBy = ({ contracts }: Pick<Snapshot, 'contracts'>, id: number): number =>
+  (contracts?.active ?? []).filter((c) => (c.machine ?? 1) === id).length;
 
 /** The part of the business that one machine is. */
 export const shareOf = ({ machines }: Pick<Ask, 'machines'>): number => 1 / Math.max(1, machines.length);

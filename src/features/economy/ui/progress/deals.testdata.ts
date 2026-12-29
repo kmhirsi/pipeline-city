@@ -1,6 +1,8 @@
 // Client orders, data to keep and jobs of the log, for the tests of the Jobs window.
 import type { JobLogEntry } from '@/features/jobs/sim/joblog';
-import type { ContractOfferSnap, ContractSnap } from '@/worker/game/types';
+import type { ContractOfferSnap, ContractSnap, ContractsSnap } from '@/worker/game/types';
+import { newAcceptBook } from '../../sim/acceptBook';
+import type { DriveFact } from '../../sim/contractFit';
 import type { OrderOfferSnap, OrderSnap, OrdersSnap } from '../../sim/orders/snapTypes';
 
 export const offer = (o: Partial<OrderOfferSnap> = {}): OrderOfferSnap => ({
@@ -26,6 +28,9 @@ export const active = (o: Partial<OrderSnap> = {}): OrderSnap => ({
   bonus: 840,
   done: 5,
   left: 600,
+  keys: [],
+  missing: [],
+  auto: false,
   ...o,
 });
 
@@ -79,7 +84,43 @@ export const data = (o: Partial<ContractOfferSnap> = {}): ContractOfferSnap => (
   canAccept: true,
   why: null,
   deviceId: 'd1',
-  drives: [{ deviceId: 'd1', name: 'Hard drive', why: null }],
+  blocks: 6,
+  readTicks: 4,
+  readDeadline: 90,
+  maxMisses: 4,
+  breach: 40,
+  ...o,
+});
+
+/** The page of the contracts, with its rules off. */
+export const contracts = (o: Partial<ContractsSnap> = {}): ContractsSnap => ({
+  open: true,
+  offers: [],
+  active: [],
+  rules: { ...newAcceptBook(), known: { 'cloud.archive': true, 'cloud.hot': false, batch: true } },
+  ...o,
+});
+
+/** A drive that has room and time for the offer above. */
+export const drive = (o: Partial<DriveFact> = {}): DriveFact => ({
+  machine: 1,
+  on: 'PC 1',
+  deviceId: 'd1',
+  name: 'Hard drive',
+  tier: 1,
+  free: 64,
+  blocks: 64,
+  reserve: null,
+  data: 0,
+  mirrored: false,
+  why: null,
+  held: 0,
+  work: 0,
+  deadline: null,
+  slowest: 0,
+  missed: false,
+  rate: 1,
+  depth: 4,
   ...o,
 });
 
@@ -104,5 +145,20 @@ export const held = (o: Partial<ContractSnap> = {}): ContractSnap => ({
   rate: 0.25,
   earned: 280,
   fees: 10,
+  cause: null,
+  readEvery: 200,
+  blocks: 6,
+  minDriveTier: 0,
+  readTicks: 4,
+  readDeadline: 90,
+  fee: 5,
+  breach: 40,
+  penalty: 90,
+  lastRead: 6,
+  readAgo: 60,
+  late: false,
+  readLeft: null,
+  auto: false,
+  move: null,
   ...o,
 });

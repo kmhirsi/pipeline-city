@@ -7,6 +7,7 @@ import type { MachineSummary, Snapshot } from './game/game';
 import type { Save } from './game/save';
 import type { PlaceId } from './game/site/places';
 import type { GearKind, RackId } from './game/site/racks';
+import type { AcceptRule, RuleId } from '../features/economy/sim/acceptBook';
 import type { Balancing } from '../features/network/sim/balancer';
 import type { RemoteAct } from '../features/network/sim/controller';
 import type { ClientType } from '../features/network/sim/ports';
@@ -97,9 +98,16 @@ type Command =
   | { type: 'setSpoolDrive'; deviceId: string; on: boolean }
   | { type: 'setSpoolAlloc'; deviceId: string; slots: number | null }
   | { type: 'setDataReserve'; deviceId: string; blocks: number | null }
-  /** Accept a cloud-storage contract offer (docs/JOBS.md "Contracts"); `deviceId` picks the drive, else the slowest that qualifies. Ignoring just removes the offer. */
+  /** Accept a cloud-storage contract offer (docs/JOBS.md "Contracts") on the machine that the message names; `deviceId` picks the drive, else the best that qualifies. Ignoring just removes the offer. */
   | { type: 'acceptContract'; offerId: number; deviceId?: string | undefined }
   | { type: 'ignoreContract'; offerId: number }
+  /** The data of a contract goes to a drive of the machine that the message names, or stays after all. */
+  | { type: 'moveContract'; id: number; deviceId: string }
+  | { type: 'cancelMove'; id: number }
+  /** A rule that accepts offers for the player: on or off, the least pay, the most at once. */
+  | ({ type: 'setAcceptRule'; rule: RuleId } & Partial<Pick<AcceptRule, 'on' | 'least' | 'most'>>)
+  /** The page shows the drives of every machine: the next `DRIVE_VIEWS` snapshots carry them (`ContractsSnap.drives`). It asks again while it shows them. */
+  | { type: 'showDrives' }
   /** Client orders (docs/MID_GAME.md): take an offer, or give the running order back. */
   | { type: 'acceptOrder'; id: string }
   | { type: 'stopOrder' }

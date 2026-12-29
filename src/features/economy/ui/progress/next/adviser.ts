@@ -4,6 +4,7 @@
 import { ranked } from './advice';
 import type * as advice from './advice';
 import { alertAdvice } from './alertAdvice';
+import { dataRisk } from './dataRisk';
 import { grow } from './grow';
 import { coolIt } from './heatFix';
 import { limit } from './limit';
@@ -44,7 +45,7 @@ export function adviceFor(a: Ask): Advice[] {
   const stops = [...stopsOf(a), ...alertAdvice(a)],
     // (a machine that stands still: what slows it down is no news until it runs)
     down = new Set(stops.filter((x) => x.weight === 'stopped').map((x) => x.machine)),
-    holds = [...holdsOf(a), ...hotAway(a)].filter((x) => x.machine === null || !down.has(x.machine)),
+    holds = [...holdsOf(a), ...dataRisk(a), ...hotAway(a)].filter((x) => x.machine === null || !down.has(x.machine)),
     hasOs = holds.some((x) => x.id === 'no-os'),
     now = [...stops.filter((x) => !hasOs || x.id !== 'desk'), ...holds],
     isCalm = now.every((x) => x.weight === 'slow' && x.id !== 'share'),

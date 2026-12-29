@@ -1,6 +1,6 @@
-// The first page of the Jobs window: where the jobs are now, what holds them up, and what clients offer.
+// The first page of the Jobs window: where the jobs are now, what holds them up, and the way to the contracts.
 import type { JSX } from 'preact';
-import { Contracts, Offers } from '@/features/economy/ui/progress/Deals';
+import { ContractsLine } from '@/features/economy/ui/contracts/ContractsLine';
 import type { Snapshot } from '@/worker/protocol';
 import { causeOf } from './cause';
 import { nextIn } from './goTo';
@@ -20,8 +20,7 @@ export function Now({ s, scope }: { s: Snapshot; scope: Omit<way.Scope, 's'> }):
         <Stages w={w} />
       </div>
       <Say cause={cause} at={w.slow} only={scope.only} />
-      <Contracts s={s} />
-      <Offers s={s} />
+      <ContractsLine s={s} />
     </div>
   );
 }

@@ -15,6 +15,8 @@ export interface Hint {
   room?: true;
   /** It speaks of the job log: the toast can open it. */
   jobs?: true;
+  /** It speaks of a contract or an order: the toast opens the job log at the contracts (with `jobs`). */
+  deals?: true;
   /** It speaks of a part to buy: the toast can open the shop at it. */
   shop?: string;
   /** Good news: it comes with a tick. */
@@ -77,6 +79,7 @@ export const HINTS: Record<string, Hint> = {
     id: 'order',
     text: 'Two clients have an order with a bonus. Take one or let them go: they are in the job log.',
     jobs: true,
+    deals: true,
     good: true,
   },
 };

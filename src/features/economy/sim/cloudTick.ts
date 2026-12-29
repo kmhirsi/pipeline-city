@@ -3,6 +3,7 @@
 import { Prng } from '@/core/sim/prng';
 import type { Disk } from '../../storage/sim/disk';
 import { readRateOf } from '../../storage/sim/driveSet';
+import { dropMove } from './cloudMove';
 import * as contractsSim from './contracts';
 import { cents, lossPenalty, readFee, usd } from './economy';
 import type { Game } from '@/worker/game/game';
@@ -79,7 +80,7 @@ function maybeRequestRead(this: Game, opts: { c: contractsSim.Contract; disk: Di
 }
 
 /** The drive works `rate` ticks' worth on the contract's reads, oldest first and at most one tick's worth on each. Returns what it used. */
-function workOnReads(c: contractsSim.Contract, disk: Disk, rate: number): number {
+function workOnReads(c: contractsSim.Contract, disk: Disk, { rate, now }: { rate: number; now: number }): number {
   let used = 0;
   for (const read of c.pending) {
     const part = Math.min(1, rate - used);
@@ -90,7 +91,12 @@ function workOnReads(c: contractsSim.Contract, disk: Disk, rate: number): number
     }
   }
   const open = c.pending.filter((p) => p.left > 0),
-    done = c.pending.length - open.length;
+    ended = c.pending.filter((p) => p.left <= 0),
+    done = ended.length,
+    last = ended.at(-1);
+  if (last) {
+    Object.assign(c, { lastRead: now - (last.due - c.readDeadline) + 1, readAt: now, late: false });
+  }
   c.pending = open;
   c.served += done;
   disk.queued = Math.max(0, disk.queued - done);
@@ -105,7 +111,7 @@ function servePendingReads(
     rate = left.get(c.deviceId) ?? readRateOf(disk);
   const up = this.driveUp(c.deviceId);
   if (up && c.pending.length > 0 && rate > 0) {
-    left.set(c.deviceId, rate - workOnReads(c, disk, rate));
+    left.set(c.deviceId, rate - workOnReads(c, disk, { rate, now: this.baseTick }));
   }
   for (const r of c.pending.filter((p) => this.baseTick >= p.due && p.left > 0)) {
     c.pending.splice(c.pending.indexOf(r), 1);
@@ -142,18 +148,22 @@ function tickOneContract(this: Game, c: contractsSim.Contract, left: Map<string,
 /** One base tick of contracts: offers appear and expire, held data pays, reads are requested and served, contracts end. */
 export function contractTick(this: Game): void {
   expireAndRollOffers.call(this);
+  this.acceptData();
   for (const g of this.biz.machines) {
     const left = new Map<string, number>(); // what each drive can still serve in this tick (one read; a drive set more, `readRate`)
     for (const c of this.contracts.filter((x) => (x.machine ?? 1) === g.id)) {
       tickOneContract.call(g, c, left);
     }
   }
+  this.moveTick();
 }
 
 /** A read was not served: the client charges the fee. */
 export function missRead(this: Game, c: contractsSim.Contract, hot: boolean): void {
   const fee = readFee(this.cfg, hot, c.levelPay);
   c.missed++;
+  c.late = true;
+  c.readAt = this.baseTick;
   c.fees = cents(c.fees + fee);
   this.trade.earn('data', -fee);
   if (!this.sandbox) {
@@ -247,6 +257,7 @@ function settleWord(outcome: SettleOutcome, net: number): string {
 export function settleContract(this: Game, c: contractsSim.Contract, outcome: SettleOutcome): void {
   const kind = requireKind(c.kind);
   const disk = this.disks.get(c.deviceId);
+  dropMove(this, c);
   if (disk) {
     disk.queued = Math.max(0, disk.queued - c.pending.length);
     disk.fs.remove(c.fileId);
@@ -256,6 +267,9 @@ export function settleContract(this: Game, c: contractsSim.Contract, outcome: Se
     net += applyCompleted.call(this, c);
   } else {
     net -= applyFailed.call(this, c, outcome);
+    if (c.auto === true) {
+      this.ruleFailed(c.kind, `${c.client}: ${outcome === 'lost' ? 'the data was lost' : 'too many reads missed'}`);
+    }
   }
   net = cents(net);
   this.contracts = this.contracts.filter((x) => x.id !== c.id);

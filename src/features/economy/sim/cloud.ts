@@ -3,5 +3,10 @@
 // in contracts.ts. Every export is a `Game` method (see game.ts).
 
 export { contractsOpen, contractDriveWhy, contractPlan, acceptContract, ignoreContract } from './cloudOffer';
+export { driveFact } from './cloudDrives';
+export { cancelMove, moveBlock, moveContract, moveTick } from './cloudMove';
+export { acceptBatch } from './acceptBatch';
+export { acceptData } from './acceptData';
+export { rulesSnap, ruleFailed, setAcceptRule } from './acceptRules';
 export { contractTick, missRead, settleContract } from './cloudTick';
 export { contractsSnap } from './cloudSnap';

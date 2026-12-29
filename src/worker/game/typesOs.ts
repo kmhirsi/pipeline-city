@@ -1,5 +1,7 @@
 // Snapshot shapes of storage, cloud-storage contracts, the OS and its health panel. types.ts re-exports them.
 
+import type { RulesSnap } from '../../features/economy/sim/acceptRules';
+import type { DriveFact } from '../../features/economy/sim/contractFit';
 import type { FileKind, FsRun, MountState } from '../../features/storage/sim/fs';
 import type { StorageCmd } from '../../features/storage/sim/storage';
 
@@ -98,21 +100,38 @@ export interface ContractOfferSnap {
   bytes: number;
   duration: number;
   readEvery: number;
-  /** Lowest storage tier of the drive that may hold it. */
+  /** What a drive must do: the room, the lowest storage tier, the drive time of a read and the ticks that a read may take. */
+  blocks: number;
   minDriveTier: number;
-  /** Dollars per tick held on a plain drive and on mirrored storage; the fee per missed read; the penalty if the data is lost. */
+  readTicks: number;
+  readDeadline: number;
+  /** Reads that may be missed; the next one ends the contract. */
+  maxMisses: number;
+  /** Dollars per tick held on a plain drive and on mirrored storage; the fee per missed read; what too many misses cost, and the penalty if the data is lost. */
   rate: number;
   mirrorRate: number;
   fee: number;
+  breach: number;
   penalty: number;
   /** Ticks until it goes away. */
   expiresIn: number;
+  /** For the machine in view (the page has every machine in `ContractsSnap.drives`): can it hold the data now, why not, and on which drive. */
   canAccept: boolean;
   why: string | null;
-  /** The drive it would go on if accepted now. */
   deviceId: string | null;
-  /** Every drive and whether it could hold it (null = yes). */
-  drives: { deviceId: string; name: string; why: string | null }[];
+}
+
+/** The data of a contract on its way to another drive. */
+interface ContractMoveSnap {
+  machine: number;
+  /** The name of the machine and of the drive. */
+  on: string;
+  drive: string;
+  /** 0 to 1, and the ticks that are left at this speed. */
+  done: number;
+  left: number;
+  /** Why no byte moves now, or null. */
+  wait: string | null;
 }
 
 /** A contract running: the dataset on its drive, its health, the next read and the income. */
@@ -131,6 +150,8 @@ export interface ContractSnap {
   left: number;
   /** `ok`: reads can be served now. `unservable`: the OS is down, the drive is not mounted or its queue is full. `lost`: the data is gone. */
   health: 'ok' | 'unservable' | 'lost';
+  /** Why no read can be served now; null while it can. `queue`: too many reads wait at the drive. */
+  cause: 'off' | 'starting' | 'os' | 'drive' | 'queue' | null;
   /** The machine whose drive holds it; absent means the first one. */
   machine?: number;
   /** Ticks until the next read request, and the reads waiting for the drive. */
@@ -142,12 +163,34 @@ export interface ContractSnap {
   rate: number;
   earned: number;
   fees: number;
+  /** What a drive must do, as in the offer, and the ticks between reads. */
+  readEvery: number;
+  blocks: number;
+  minDriveTier: number;
+  readTicks: number;
+  readDeadline: number;
+  /** What one more missed read costs, what too many of them cost, and what lost data costs. */
+  fee: number;
+  breach: number;
+  penalty: number;
+  /** The last read: how long it took (null: none yet), how long ago it ended, and whether it was missed. Then the ticks until the first read that waits is missed (null: none waits). */
+  lastRead: number | null;
+  readAgo: number | null;
+  late: boolean;
+  readLeft: number | null;
+  /** A rule of the player took it. */
+  auto: boolean;
+  move: ContractMoveSnap | null;
 }
 
 export interface ContractsSnap {
   open: boolean;
   offers: ContractOfferSnap[];
   active: ContractSnap[];
+  /** The drives of every machine, while the page shows them (`showDrives`). */
+  drives?: DriveFact[];
+  /** The rules that accept offers for the player. */
+  rules: RulesSnap;
 }
 
 /** The OS's view of a drive this boot: `unmounted` (no OS up, or the drive is unformatted), then `scanning`, `repairing` and `mounted`. */

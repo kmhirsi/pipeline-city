@@ -1,8 +1,9 @@
 // Game feature: cloud-storage contract offers. Accept, ignore, and choose a drive. Every export is a `Game` method (see game.ts).
 
-import * as boardSim from '../../board/sim';
+import type * as boardSim from '../../board/sim';
 import { Prng } from '@/core/sim/prng';
 import * as contractsSim from './contracts';
+import { closestWhy, drivesFor, whyNot } from './contractFit';
 import { holdPay } from './economy';
 import type { Game } from '@/worker/game/game';
 import { machineTag } from '@/worker/game/internal';
@@ -21,52 +22,11 @@ export function contractDriveWhy(
   offer: contractsSim.ContractOffer,
   d: boardSim.InstalledDevice,
 ): string | null {
-  const s = boardSim.deviceSpec(d),
-    name = this.driveName(d);
-  if (s.kind !== 'storage') {
-    return `${name} is not a drive`;
-  }
-  if (d.burnt === true) {
-    return `${name} is burnt out`;
-  }
-  if (!this.osUp()) {
-    return 'the OS must be up: power the machine on';
-  }
-  const { os } = this;
-  if (os === undefined || os === null) {
-    return 'the OS must be up: power the machine on';
-  }
-  if (os.spec.fsTier < 2) {
-    return `${os.spec.name} cannot store files: Paged OS 2.0 or better`;
-  }
-  if (s.mirror === true && os.spec.fsTier < 4) {
-    return `${name} is a RAID module: it needs Multicore OS 4.0`;
-  }
-  if (!this.driveUp(d.id)) {
-    return `${name} is not mounted`;
-  }
-  if (!this.driveCanHold(d.id, 'dataset')) {
-    return `${name} is not formatted clean`;
-  }
-  if (s.tier < offer.minDriveTier) {
-    return `it needs a SATA SSD or better, ${name} is too slow`;
-  }
-  const reserve = this.osCfg.dataReserve[d.id];
-  if (reserve !== undefined && this.datasetBlocks(d.id) + offer.blocks > reserve) {
-    return `${name} reserves ${reserve} blocks for datasets and ${this.datasetBlocks(d.id)} are in use: raise the reserve in the OS window`;
-  }
-  const held = this.disks.get(d.id);
-  if (held === undefined) {
-    return `${name} is not mounted`;
-  }
-  const free = held.fs.freeBlocks();
-  if (free < offer.blocks) {
-    return `${name} has ${free} free blocks, the dataset needs ${offer.blocks}`;
-  }
-  return null;
+  const fact = this.driveFact(d);
+  return fact ? whyNot(fact, offer) : `${this.driveName(d)} is not a drive`;
 }
 
-/** The drive an offer would go on: `deviceId` if given, else the slowest drive that qualifies (the fast ones stay free). With the reason when there is none. */
+/** The drive of this machine an offer would go on: `deviceId` if given, else the best that qualifies (`contractFit.ts`). With the reason when there is none. */
 export function contractPlan(
   this: Game,
   offer: contractsSim.ContractOffer,
@@ -81,29 +41,12 @@ export function contractPlan(
     const why = this.contractDriveWhy(offer, d);
     return why === null ? { deviceId: d.id, why: null } : { deviceId: null, why };
   }
-  if (drives.length === 0) {
-    return { deviceId: null, why: 'install a storage drive first' };
-  }
-  const ok = drives
-    .filter((d) => this.contractDriveWhy(offer, d) === null)
-    .toSorted((a, b) => boardSim.deviceSpec(a).tier - boardSim.deviceSpec(b).tier);
-  const [best] = ok;
-  if (best !== undefined) {
-    return { deviceId: best.id, why: null };
-  }
-  // The reason of the drive that came closest (the one the player is most likely to fix): the first with a reason that is not about the OS being down.
-  const whys = drives.map((d) => this.contractDriveWhy(offer, d)).filter((w): w is string => w !== null);
-  return {
-    deviceId: null,
-    why:
-      whys.find((w) => /not formatted/u.test(w)) ??
-      whys.find((w) => /free blocks|SSD/u.test(w)) ??
-      whys[0] ??
-      'no drive can hold it',
-  };
+  const facts = drives.flatMap((d) => this.driveFact(d) ?? []),
+    [best] = drivesFor(facts, offer);
+  return best ? { deviceId: best.deviceId, why: null } : { deviceId: null, why: closestWhy(facts, offer) };
 }
 
-/** Accept an offer: the dataset goes onto a drive and the hold begins. */
+/** Accept an offer: the dataset goes onto a drive of this machine and the hold begins. */
 export function acceptContract(this: Game, offerId: number, deviceId?: string): Result<{ contractId: number }> {
   const offer = this.contractOffers.find((o) => o.id === offerId);
   if (!offer) {

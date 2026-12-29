@@ -330,33 +330,7 @@
   content: none;
 }
 
-/* ---------- What the player has taken, and the offers ---------- */
-
-.jw-deals,
-.jw-offers {
-  margin-top: 1.6rem;
-}
-
-.jw-deal {
-  display: grid;
-  grid-template-columns: 1.3rem 15rem minmax(4rem, 1fr) 9.5rem 5.4rem 6.4rem 4.6rem;
-  align-items: center;
-  gap: 0 1rem;
-  box-sizing: border-box;
-  min-height: 3.9rem;
-  padding: 0.5rem 1.1rem;
-  background: var(--k-cell);
-}
-
-.jw-deal + .jw-deal {
-  margin-top: 0.4rem;
-}
-
-.jw-deal strong {
-  font: 600 1.5rem/1 var(--f-cond);
-  text-align: right;
-  color: var(--k-ink);
-}
+/* ---------- Words and buttons that the pages share ---------- */
 
 .jw-says {
   display: inline-flex;
@@ -380,55 +354,6 @@
   align-items: center;
   gap: 0.35rem;
   white-space: nowrap;
-}
-
-.jw-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.8rem;
-}
-
-.jw-card {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  min-height: 12rem;
-  padding: 1.1rem;
-  background: var(--k-cell);
-}
-
-.jw-what {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-}
-
-.jw-pay {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.3rem 0.6rem;
-  margin: auto 0;
-}
-
-.jw-pay strong {
-  font: 600 2.9rem/1 var(--f-cond);
-  color: var(--k-ink);
-}
-
-.jw-drive {
-  margin-bottom: 0.9rem;
-}
-
-.jw-card > footer {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.jw-card .left {
-  margin-left: auto;
 }
 
 .jw-body .k-btn.sm {
@@ -691,11 +616,6 @@
   .jw-say {
     min-height: 3.5rem;
   }
-
-  .jw-deals,
-  .jw-offers {
-    margin-top: 1rem;
-  }
 }
 
 /* ---------- A phone, and a narrow window ---------- */
@@ -785,28 +705,6 @@
 
   .jw-say::before {
     content: none;
-  }
-
-  .jw-cards {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .jw-card {
-    min-height: 11rem;
-  }
-
-  .jw-deal {
-    grid-template-columns: 1.3rem minmax(0, 1fr) auto;
-    gap: 0.5rem 0.8rem;
-  }
-
-  .jw-deal .jw-bar {
-    grid-column: 2 / -1;
-  }
-
-  .jw-deal .jw-says,
-  .jw-deal .left {
-    grid-column: 1 / 3;
   }
 
   .jw-past {

@@ -36,7 +36,7 @@ export function checkSave(s: Readonly<Record<string, unknown>>): asserts s is Re
   checkBill(s['bill']);
   checkDisks(s['disks'], board);
   checkContracts(s['contracts'], checkFleet(s));
-  checkOrders(s['orders']);
+  checkOrders(s);
   checkSite(s);
   checkPlaces(s);
   checkLastCompleted(s['lastCompleted']);

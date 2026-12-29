@@ -3,6 +3,7 @@
 
 import type { Game } from '@/worker/game/game';
 import type { Transfer } from '@/worker/game/internal';
+import { cableHop, ROUTER_HOP } from './traffic';
 import type * as trafficTypes from './traffic';
 
 type Way = trafficTypes.Way;
@@ -10,8 +11,12 @@ type Way = trafficTypes.Way;
 /** Why a link is `saturated` when the router or the plan lets in no more clients (`Link.reason`): the Jobs window reads it. */
 export const SLOTS_BUSY = 'every client slot is busy';
 
-/** What the machine's own link could carry (its port, its drive), and never more than the line. */
-const ownMbps = (g: Game, way: Way): number => (way === 'down' ? g.link.bw.downMbps : g.link.bw.upMbps);
+/** What the machine's own link could carry (its port, its drive), and never more than the line, or than a copy of client data leaves of its cable. */
+const ownMbps = (g: Game, way: Way): number =>
+  Math.min(
+    way === 'down' ? g.link.bw.downMbps : g.link.bw.upMbps,
+    g.link.port.mbps - (g.biz.copies.get(cableHop(g.id, way)) ?? 0),
+  );
 
 /** Transfers of the machine that move bytes that way now. */
 const moving = (g: Game, way: Way): number =>
@@ -20,7 +25,9 @@ const moving = (g: Game, way: Way): number =>
 /** What the router and the plan carry for all machines together. */
 function lineMbps(g: Game, way: Way): number {
   const { router, isp } = g.link;
-  return router && isp ? Math.min(router.mbps, way === 'down' ? isp.downMbps : isp.upMbps) : 0;
+  return router && isp
+    ? Math.min(router.mbps - (g.biz.copies.get(ROUTER_HOP) ?? 0), way === 'down' ? isp.downMbps : isp.upMbps)
+    : 0;
 }
 
 /** The client slots in use, by every machine: the router and the plan count them together. */

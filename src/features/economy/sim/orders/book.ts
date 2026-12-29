@@ -15,6 +15,8 @@ export interface Order extends OrderTerms {
   keys: number[];
   /** The jobs that count so far. */
   done: number;
+  /** A rule of the player took it (`acceptRules.ts`). */
+  auto?: true;
 }
 
 export interface EndedOrder extends Pick<Order, 'id' | 'kind' | 'client' | 'count' | 'done' | 'bonus' | 'limit'> {

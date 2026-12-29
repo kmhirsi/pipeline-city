@@ -9,6 +9,7 @@ import { almanacOpen, toggleAlmanac } from '@/features/jobs/ui/almanacState';
 import { jobsHere } from '@/features/jobs/ui/window/jobsHere';
 import { logOpen, toggleLog } from '@/core/ui/panels/logState';
 import { inventoryOpen, machineTab, shopOpen, toggleInventory, toggleMachine, toggleShop } from '@/core/ui/state';
+import { contractsNeedYou } from '../contracts/contractsState';
 import { waiting } from './own/waiting';
 // (the centre window slot: the effect of this module keeps one window open)
 import { shutWindows, windowOpen } from './windowSlot';
@@ -117,9 +118,10 @@ export function LogButton({ s }: { s: Snapshot }): JSX.Element {
       n={3}
       icon="list"
       label="Jobs"
-      name="Job log"
-      title="Jobs: the jobs under way, the ones that ended and where their time went"
+      name={contractsNeedYou.value ? 'Job log, a contract needs you' : 'Job log'}
+      title={`Jobs: the jobs under way, the contracts, and the jobs that ended${contractsNeedYou.value ? '. A contract needs you' : ''}`}
       on={logOpen.value}
+      pulse={contractsNeedYou.value}
       hud="joblog"
       badge={jobsHere(s)}
       run={toggleLog}

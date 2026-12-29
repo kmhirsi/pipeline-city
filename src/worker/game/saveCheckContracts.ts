@@ -70,13 +70,32 @@ function checkOffer(o: unknown, where: string): void {
   checkTerms(o, where);
 }
 
+/** The last read and who took it: absent in older saves. */
+const hasReadFields = (a: Record<string, unknown>): boolean =>
+  ['lastRead', 'readAt'].every((k) => a[k] === undefined || isNat(a[k])) &&
+  ['late', 'auto'].every((k) => a[k] === undefined || typeof a[k] === 'boolean');
+
+/** The data on its way to another drive; absent while it stays. */
+function checkMove(m: unknown, where: string, machines: ReadonlySet<unknown>): void {
+  if (m === undefined) {
+    return;
+  }
+  if (!isObj(m) || typeof m['deviceId'] !== 'string' || !isNat(m['fileId']) || !isAmount(m['done'])) {
+    throw new Error(`save: ${where}.move must be {deviceId, fileId, done}`);
+  }
+  if (!machines.has(m['machine'] ?? 1)) {
+    throw new Error(`save: ${where}.move.machine is not a machine of this save`);
+  }
+}
+
 function checkRunning(a: unknown, where: string, machines: ReadonlySet<unknown>): void {
-  if (!isObj(a) || !hasContractFields(a) || !hasContractTotals(a)) {
+  if (!isObj(a) || !hasContractFields(a) || !hasContractTotals(a) || !hasReadFields(a)) {
     throw new Error(`save: ${where} must be a running contract`);
   }
   if (!machines.has(a['machine'] ?? 1)) {
     throw new Error(`save: ${where}.machine is not a machine of this save`);
   }
+  checkMove(a['move'], where, machines);
   checkTerms(a, where);
 }
 

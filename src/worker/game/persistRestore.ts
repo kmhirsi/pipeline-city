@@ -137,7 +137,7 @@ export function restoreSave(this: Game, s: saveFormat.Save): void {
   restoreLevel(this, s);
   restoreBill(this, s);
   this.tradeRestore(s.business);
-  this.restoreOrders(s.orders);
+  this.restoreOrders(s);
   restoreNet(this, s);
   machineParts.restoreVideo(this, s);
   restoreFleet(this, s);

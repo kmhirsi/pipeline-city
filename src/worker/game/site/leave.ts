@@ -14,16 +14,18 @@ export type Back = () => void;
 /** Why this machine cannot leave, or null. */
 export function staysWhy(g: Game): string | null {
   const { biz } = g,
-    data = biz.contracts.filter((c) => (c.machine ?? 1) === g.id).length;
+    data = biz.contracts.filter((c) => (c.machine ?? 1) === g.id).length,
+    comes = biz.contracts.some((c) => c.move !== undefined && (c.move.machine ?? 1) === g.id);
   if (g === biz.first) {
     return `${g.name} is your first PC: it stays. You can move it or change its parts`;
   }
   if (biz.room.balancer.machine === g.id) {
     return `the load balancer runs on ${g.name}: put it on another machine first`;
   }
-  return data > 0
-    ? `${g.name} stores the files of ${data === 1 ? 'a client' : `${data} clients`} under contract: wait until ${data === 1 ? 'it ends' : 'they end'}`
-    : null;
+  if (data > 0) {
+    return `${g.name} stores the files of ${data === 1 ? 'a client' : `${data} clients`} under contract: move ${data === 1 ? 'it' : 'them'} to another machine, or wait until ${data === 1 ? 'it ends' : 'they end'}`;
+  }
+  return comes ? `the files of a client are on their way to ${g.name}: cancel that move first` : null;
 }
 
 /** Off, and its jobs go back to the clients: they send them again to the machines that stay. */

@@ -192,7 +192,7 @@ Not built: the log is not written to disk beyond the save (the last 60 only), a 
 
 ## Client orders (a batch or a rush, opt-in)
 
-Under Offers the Jobs window shows the client orders (`src/features/economy/ui/progress/Deals.tsx`, what a card says in `offerCards.ts`), beside the storage offers: many jobs of one kind in a time, or a few that must run fast. The player takes one or none. Model and numbers: `src/features/economy/sim/orders/`; the reasons: [`docs/MID_GAME.md`](../../../docs/MID_GAME.md).
+The Contracts tab of the Jobs window shows the client orders beside the storage offers (see "The Contracts tab"): many jobs of one kind in a time, or a few that must run fast. The player takes one or none. Model and numbers: `src/features/economy/sim/orders/`; the reasons: [`docs/MID_GAME.md`](../../../docs/MID_GAME.md).
 
 - The jobs of an order come beside the arrivals: at most `ORDER.ahead` for each machine, and only while a machine is up and can run them. They pay as others do at the normal price, and they are in the log and the almanac as others are.
 - A job counts when it is done. In a rush its run (`finish - ran`) must also be inside the limit; over it, the job pays `ORDER.rush.slow` of its pay.
@@ -200,18 +200,48 @@ Under Offers the Jobs window shows the client orders (`src/features/economy/ui/p
 
 ## Contracts (cloud-storage, opt-in)
 
-Storage stands under **Offers** in the Jobs window, and under **Contracts** once it is accepted (`Deals.tsx`, `offerCards.ts`). A client offers to leave a dataset on the player's drive for a number of ticks. Nothing arrives in the USB tray or the network queue. The player accepts or ignores each offer. An ignored or unanswered offer just goes away (it lives `offerTtl` ticks): no money, no reputation. Contracts do not exist in the sandbox (its money is constant).
+Storage stands under **Offers** in the Contracts tab, and under **Your contracts** once it is accepted. A client offers to leave a dataset on a drive of the player for a number of ticks. The player chooses the drive, on any machine, and can move the data later. Nothing arrives in the USB tray or the network queue. The player accepts or ignores each offer. An ignored or unanswered offer just goes away (it lives `offerTtl` ticks): no money, no reputation. Contracts do not exist in the sandbox (its money is constant).
 
 Model: `src/features/economy/sim/contracts.ts` (pure: kinds, `rollTerms`, the seeded read schedule, `datasetBytes`). Game methods: `src/features/economy/sim/cloud.ts` (`contractTick`, `acceptContract`, `ignoreContract`, `contractPlan`, `contractsSnap`). The class is `cloud` in `JOB_CLASSES` (`contract: true`, first level 4, the level after the SATA SSD; never in the arrival mix) with two almanac entries: `cloud.archive` (needs `{ kind: "fs", min: 2 }`, an HDD will do) and `cloud.hot` (also `storage` tier 1: SATA SSD or better, smaller data, short read deadline).
 
 - **Need `fs`.** `{ kind: "fs", min, freeBytes? }` is met when the OS is up with a drive mounted clean and its `fsTier >= min`, and a drive has `freeBytes` free. `Caps.fsTier` and `Caps.dataFreeBytes` come from `Game.fsCaps()` (`os.ts`); both are 0 when the machine is off.
-- **Accept.** Needs the OS up, `fsTier >= 2`, a mounted `clean` drive of the right tier (`minDriveTier`) with free blocks. Without a `deviceId` it takes the slowest qualifying drive (the fast ones stay free). The dataset is a `dataset` file in the drive's ledger (`DiskFs`), owner `c<offer id>`. A mirror module needs `fsTier` 4. Each drive's reason is in the offer snapshot.
+- **Accept.** Needs the OS up, `fsTier >= 2`, a mounted `clean` drive of the right tier (`minDriveTier`) with free blocks. Without a `deviceId` it takes the best drive (`drivesFor` in `contractFit.ts`): reads in time first, then the slowest tier that is good enough (the fast ones stay free), then the most room. The page, the rules and the sim ask the same functions, so the drive marked Best is the one that the sim takes. The page gets the drives of every machine (`contracts.drives`) only while it asks for them (`showDrives`, once a second). The dataset is a `dataset` file in the drive's ledger (`DiskFs`), owner `c<offer id>`. A mirror module needs `fsTier` 4. Each drive's reason is in the offer snapshot.
 - **Hold.** Every tick the drive is up (OS up, mounted, on the bus) pays `rate` = `holdPay` (`economy.ts`): per KiB per tick, times `hotMul` for hot data, times `1 + mirrorBonus` on mirrored storage, times the level's pay multiplier. Whole dollars are paid as they add up.
 - **Reads.** Request times come from the contract's own seeded stream (0.5 to 1.5 times `readEvery`). A request is served when `canServe` holds (drive up, data intact, queue not above `queueDepth`); it then waits for the drive (a drive serves one read per tick, `readTicks` of work, in order) and must finish within `readDeadline`. A read that cannot be served or misses its deadline costs `readFee` (hot costs more). Reads count in `Disk.queued`, so many contracts on a shallow HDD queue refuse reads; NVMe holds many more.
 - **Outcomes** (`JobOutcome`, `JobLogEntry.contract`): `completed` (held to the end: bonus `completeBonus` of the earnings, a client-base point), `lost` (the data is gone: bad blocks, burnt or removed drive: `lossPenalty`, reputation as one expired job), `breached` (more than `maxMisses` reads missed: half the penalty, half the reputation hit). Money never goes below 0. Mirrored data survives one member failing. The log entry has id `1000000 + contract id`, `type` the contract kind and `payout` the net money; contract entries are left out of the average and stand under Contracts in the History.
 - **Unservable, not lost.** A powered-off machine, a missing OS or an unmounted drive misses reads (fees, and a breach if it goes on) but never loses data.
 
-Tests: `contracts.test.ts` (model, offers, accept gates, hold, reads, unservable, loss, mirror, snapshot), `offerCards.test.ts` (cards), `endedDeals.test.ts` (the rows of the History). All numbers are placeholders in `ECONOMY.contracts`.
+Tests: `contracts.test.ts` (model, offers, accept gates, hold, reads, unservable, loss, mirror, snapshot), `endedDeals.test.ts` (the rows of the History). All numbers are placeholders in `ECONOMY.contracts`.
+
+### Moving the data
+
+The player moves the data of a contract to another drive, on the same machine or another one (`moveContract`, `cloudMove.ts`). It is free.
+
+- The copy is real: block after block goes from file to file (`copyBlock.ts`). Its speed is half of the slowest drive, cable, uplink or router on the way (`cloudCopy.ts`), half of that again while a read waits, and all copies share it. The copy counts in the traffic of the network, so the downloads are slower while it runs.
+- The old drive serves the client and earns the pay until the copy is whole. Then the new drive has it, and the waiting reads go along.
+- A machine that is off, not ready or not on the network makes the copy wait. It goes on later from the same block.
+- A full drive, a wrong tier, a drained machine, or a contract that would end first: the move is refused, with the reason. A machine that is drained while a copy runs still gets the rest.
+- The new drive is gone: the move stops, and the data stays where it was. The old drive is gone: the contract is lost, as always. The end of a contract removes both files.
+- A machine with data of a client, or with data on its way to it, cannot be sold.
+- The save keeps the copy and how far it is.
+
+### Accept for me
+
+Three rules take offers for the player: cold archive, hot storage and batch orders (`acceptBook.ts`, `acceptRules.ts`, `acceptData.ts`, `acceptBatch.ts`). All are off in a new game and in an older save. A rule can be switched on after the player ended one of its kind well.
+
+- A rule has the least pay and the most at once (batch: the most use of the machines, in percent). The rules look every 20 ticks.
+- Always checked: a drive or a machine that is on can do it; the reads are in time by the last known speed, also when every client of the drive reads at once; no contract is one miss from its end; a quarter of the drive stays free. A batch needs a last run of its kind, the machines need the time for all of its jobs, and by the wait of the last 20 jobs it must end in time. This is no promise: a busy hour later can still make a batch late.
+- The log has the last 8 offers, with what was taken and why one was not. An open one can still be taken by hand.
+- A contract that a rule took and that breaks, or a batch that is missed, switches the rule off, with the reason.
+- Rush orders stay by hand. Jobs from the network need no rule: they come in when a place is free.
+
+### The Contracts tab
+
+`src/features/economy/ui/contracts/`: pure models (`dataRow.ts`, `orderRow.ts`, `offers.ts`, `drives.ts`, `ruleRows.ts`, `expect.ts`, `news.ts`) and the parts that draw them. Every contract and every offer has the same four facts: the target, the value now, the margin, and what a miss costs. The states: Working (a read is served now, on a named machine), Ready (the data is held and paid, the next read has a time), Moving, Starting, Waiting (the queue of the drive is full), At risk (the last read was missed, or the next miss ends it), Stopped (the machine is off, has no OS, or the data is lost). What needs the player stands first, with the one button that helps. An order is at risk when it is more than two jobs behind its time.
+
+The adviser has a rule for a contract at risk and for an order that is behind (`ui/progress/next/dataRisk.ts`). The toasts speak of the first miss, the last one that is allowed, an early end, and what a rule did.
+
+Tests: `cloudMove.test.ts`, `acceptRules.test.ts`, `rows.test.ts`, `offers.test.ts`.
 
 ## Reading the code
 
