@@ -256,28 +256,14 @@ function Disks({ s, act }: { s: Snapshot; act: OsActions }) {
   );
 }
 
-/** Work in progress: your own programs for the OS to run (monitors, schedulers, helpers). */
-function Apps() {
-  return (
-    <section>
-      <h3>Apps</h3>
-      <div class="chip warn">Work in progress</div>
-      <div class="mute sub">
-        Soon you will write small programs of your own here and let the OS run them next to the jobs: a scheduler, a
-        cache, a watchdog.
-      </div>
-    </section>
-  );
-}
-
-/** The page of one tab, or what to do for a machine with no OS. */
+/** The page of one tab, or what to do for a machine with no OS. The Apps tab is the game's alone (`apps/AppsPage.tsx`). */
 export function OsBody({
   tab,
   s,
   act,
   history,
 }: {
-  tab: OsTab;
+  tab: Exclude<OsTab, 'apps'>;
   s: Snapshot;
   act: OsActions;
   history: OsHistory;
@@ -289,8 +275,7 @@ export function OsBody({
     <>
       {tab === 'monitor' && <Monitor s={s} history={history} />}
       {tab === 'procs' && <Procs s={s} />}
-      {tab === 'disks' && <Disks s={s} act={act} />}
-      {tab === 'apps' && <Apps />}
+      {tab === 'disks' && <Disks s={s} act={act} />}{' '}
     </>
   );
 }

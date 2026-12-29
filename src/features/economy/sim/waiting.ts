@@ -91,16 +91,11 @@ function longWaitAt(m: Game): LongWait | null {
   return longWaitOf(so, m.name);
 }
 
-/** The machine whose cable is the narrow place on the way of a job that still comes in: its own, or the one of the load balancer that hands the job on. */
+/** The machine whose cable is the narrow place on the way of a job that still comes in, or null. */
 function cableOf(m: Game): string | null {
-  const { room, machines } = m.biz;
-  const at = new Set([m.id, room.balancer.machine]);
-  const full = machines.find(
-    (x) =>
-      at.has(x.id) &&
-      (['down', 'up'] as const).some((way) => (room.traffic?.hops.get(cableHop(x.id, way))?.held ?? 0) > 0),
-  );
-  return full?.name ?? null;
+  const { traffic } = m.biz.room,
+    full = (['down', 'up'] as const).some((way) => (traffic?.hops.get(cableHop(m.id, way))?.held ?? 0) > 0);
+  return full ? m.name : null;
 }
 
 /** The client who waits the longest for a machine to take his job. */

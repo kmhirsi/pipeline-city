@@ -246,6 +246,8 @@ interface SavedFleet {
   sharing?: Sharing;
   /** The load balancer, once the player has it. */
   balancer?: SavedBalancer;
+  /** The machines that take no clients (`features/network/sim/drain.ts`), until they start. Optional and additive, no version bump: absent means none. */
+  drained?: number[];
 }
 
 /** The same fields; the prices and the pay are real dollars since then (saveMoney.ts). */

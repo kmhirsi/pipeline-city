@@ -36,8 +36,8 @@ export function waitWarnings(g: Game): MachineWarning[] {
     : [{ kind: 'wait', text: `${CLIENT_TYPES[client].name} clients wait too long: ${help}, or raise the price` }];
 }
 
-/** The jobs that this machine has now, how many more fit in its queue, and how many it runs at a time. */
-export function workOf(g: Game): Pick<MachineSummary, 'work' | 'freePlaces' | 'atOnce'> {
+/** The jobs that this machine has now, how many more fit in its queue, how many it runs at a time, and whether it takes no new ones. */
+export function workOf(g: Game): Pick<MachineSummary, 'work' | 'freePlaces' | 'atOnce' | 'drain'> {
   const keys = [...(g.plugged ? [g.plugged] : []), ...g.downloads.map((t) => t.key), ...g.rx, ...g.spool],
     jobs = keys.length > 0 ? g.kernelJobs() : [];
   const work = [...new Set(keys)].map((k): WorkSnap => {
@@ -49,5 +49,6 @@ export function workOf(g: Game): Pick<MachineSummary, 'work' | 'freePlaces' | 'a
     work,
     freePlaces: Math.max(0, (g.os?.queueSlots ?? 0) - g.reserved()),
     atOnce: g.os ? g.osProgramSlots(g.os.spec) : 1,
+    ...(g.draining && { drain: { left: work.length } }),
   };
 }

@@ -1,5 +1,6 @@
 // The OS window's tabs and the load history its graphs draw (the pages are in `OsViews.tsx`).
 
+import { signal } from '@preact/signals';
 import type { IconName } from '../../economy/ui/shop/picker';
 import type { ResRow } from './osui';
 
@@ -10,6 +11,8 @@ export const OS_TABS: { id: OsTab; label: string; icon: IconName }[] = [
   { id: 'disks', label: 'Disk allocation', icon: 'disk' },
   { id: 'apps', label: 'Apps', icon: 'bolt' },
 ];
+/** The tab that the game's OS window shows. */
+export const osTab = signal<OsTab>('monitor');
 
 /** The samples a graph holds. */
 export const HISTORY = 60;

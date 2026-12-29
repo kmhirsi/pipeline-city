@@ -3,12 +3,12 @@
 import type { JSX } from 'preact';
 import { snapshot } from '@/app/store';
 import { PanelHead, PanelTabs } from '@/core/ui/kit/Panel';
-import { statusChip } from '@/core/ui/logic';
 import { machineTab, openMachine } from '@/core/ui/state';
 import * as netui from '@/features/network/ui/netui';
 import { body, machineTabs, traceReady, useEscapeCloses } from './MachineBody';
 import { MachineFoot } from './MachineFoot';
 import { MachineTitle } from './MachineName';
+import { MachineState } from './MachineState';
 import { MachineSwitch } from './MachineSwitch';
 
 export function MachineDrawer(): JSX.Element | null {
@@ -24,7 +24,6 @@ export function MachineDrawer(): JSX.Element | null {
     gone = (open === 'network' && !hasNet) || (open === 'trace' && !hasTrace),
     tab = gone ? 'overview' : open;
   const tabs = machineTabs(hasNet, hasTrace);
-  const state = statusChip(s);
   return (
     <aside
       tabIndex={-1}
@@ -36,11 +35,7 @@ export function MachineDrawer(): JSX.Element | null {
       <PanelHead
         icon="gauge"
         title={<MachineTitle />}
-        sub={
-          <>
-            <i class={`k-led ${state.level}`} aria-hidden="true" /> {state.text}
-          </>
-        }
+        sub={<MachineState s={s} />}
         closeLabel="Close the machine panel"
         onClose={() => {
           openMachine(null);

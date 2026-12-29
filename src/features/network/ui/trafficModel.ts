@@ -11,12 +11,27 @@ import type * as table from './portTableModel';
 /** Whether the player splits the types by hand; else the router shares them, or will as soon as a second machine is on the network. */
 export const byHand = (s: Snapshot): boolean => s.sharing?.mode === 'hand';
 
+/** Who hands the clients out: the router in turn, the load balancer, or the player by type. */
+export type Way = 'router' | 'balancer' | 'hand';
+
+export function wayOf(s: Snapshot): Way {
+  const b = s.rackNet?.balancer ?? null;
+  if (byHand(s)) {
+    return 'hand';
+  }
+  return b === null || b.machine === null || b.off ? 'router' : 'balancer';
+}
+
 /** How the clients find their machine, in the way that is set. */
 export function footLine(s: Snapshot): string {
+  const way = wayOf(s);
   if (s.sharing?.mode === 'wait') {
     return 'The router starts to share as soon as a second machine is on the network.';
   }
-  if (!byHand(s)) {
+  if (way === 'balancer') {
+    return 'While the machine of the load balancer is off, the router shares the clients in turn.';
+  }
+  if (way === 'router') {
     return 'The router sends each client to the next machine that can do the job and has a free place.';
   }
   return (s.rackNet?.balancer?.machine ?? null) === null
@@ -46,6 +61,9 @@ function chipOf(cell: table.PortCell, m: MachineSummary | undefined): Chip {
   const { name, on, lacks } = cell;
   if (m !== undefined && m.offline !== null) {
     return { tone: 'off', name, why: comesUp(m) ? 'starts' : 'not connected' };
+  }
+  if (m?.drain !== undefined) {
+    return { tone: 'off', name, why: 'takes no clients' };
   }
   const [why = ''] = lacks;
   if (!on) {

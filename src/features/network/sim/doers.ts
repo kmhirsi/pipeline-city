@@ -29,8 +29,8 @@ export function classesNow(type: ports.ClientType, level: number): string[] {
   return (now.length > 0 ? now : all).map((c) => c.id);
 }
 
-/** The types of client that come to this machine as things are set now. */
+/** The types of client that the player has for this machine as things are set now (it keeps them while it takes no clients). */
 export const typesTo = (g: Game): ports.ClientType[] =>
   ports.CLIENT_PORTS.map((p) => p.id).filter((id) =>
-    classesNow(id, g.level).some((cls) => g.biz.serversFor(cls).includes(g)),
+    classesNow(id, g.level).some((cls) => g.biz.routeFor(cls).includes(g)),
   );

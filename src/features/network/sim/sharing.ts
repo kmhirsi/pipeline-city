@@ -62,8 +62,8 @@ const refusal = ({ biz }: Game): { ok: false; reason: string } | null => {
     : null;
 };
 
-/** The router shares all clients (`on`), or the player splits them by hand. A split that he made before counts again; without one it starts as suggested. */
-export function setSharing(this: Game, on: boolean): Result {
+/** All clients are shared (`on`), by the load balancer or by the router alone, or the player splits them by hand. A split that he made before counts again; without one it starts as suggested. */
+export function setSharing(this: Game, on: boolean, balancer = !this.biz.room.balancer.off): Result {
   const { room } = this.biz,
     no = refusal(this);
   if (no) {
@@ -73,6 +73,7 @@ export function setSharing(this: Game, on: boolean): Result {
     writeSplit(this);
   }
   room.sharing = on ? 'on' : 'hand';
+  room.balancer.off = room.balancer.machine !== null && !balancer;
   return { ok: true };
 }
 

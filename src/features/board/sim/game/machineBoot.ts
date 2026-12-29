@@ -52,6 +52,8 @@ function startFirstArrivals(g: Game): void {
 
 /** Power-on reset: blank RAM, run the PCH self-test, shadow the ROM into RAM and start the CPU on it. */
 export function coldBoot(this: Game): void {
+  this.draining = false; // (it stopped, so the player is done with it)
+  this.biz.room.balancer.times.forget(this.id);
   this.loseRam();
   this.machine.ram.fill(0);
   this.machine.display.clear();

@@ -11,7 +11,7 @@ export interface LevelGoal {
   need: string;
   /** "Mainstream board, DDR4 128K memory"; empty when the level opens nothing and pays the same. */
   gain: string;
-  /** A thing to buy: its id in the shop (the load balancer is in the port table). Then also its price, and whether the player has the money. */
+  /** A thing to buy: its id in the shop (the load balancer is on the Apps tab). Then also its price, and whether the player has the money. */
   at?: string;
   price?: number;
   ready?: boolean;

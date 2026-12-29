@@ -2,6 +2,7 @@
 
 import { Prng } from '../../core/sim/prng';
 import { restoreBalancer } from '../../features/network/sim/balancerSave';
+import type { Business } from './business';
 import type { Game } from './game';
 import { FIRST_PLACE } from './machineKinds';
 import type { Save } from './save';
@@ -21,4 +22,11 @@ export function restoreFleet(g: Game, s: Save): void {
   // (a save from before the sharing with more than one machine has a split that the player made: it stays)
   biz.room.sharing = s.fleet.sharing ?? ((s.machines ?? []).length > 0 ? 'hand' : 'wait');
   restoreBalancer(biz.room.balancer, s.fleet.balancer);
+}
+
+/** The machines that took no clients still take none, once all of them are back: each one until it starts. */
+export function restoreDrained(biz: Business, s: Save): void {
+  for (const g of biz.machines) {
+    g.draining = s.fleet?.drained?.includes(g.id) === true;
+  }
 }

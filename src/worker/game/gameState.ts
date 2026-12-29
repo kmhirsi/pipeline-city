@@ -36,6 +36,8 @@ export class GameState {
   powered = false;
   /** Base ticks until a machine that is off for a change of parts starts by itself (`partsSwap.ts`); 0: nothing starts it. Not saved: a game loads with its machines off. */
   startsIn = 0;
+  /** It takes no new clients: the player wants to change it (`network/sim/drain.ts`). A start of the machine ends this. Saved with the fleet. */
+  draining = false;
 
   /** The pages the running program has written to outside the OS and its own image, and the key it belongs to (memory.ts). */
   claimed = new Set<number>();

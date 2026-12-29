@@ -9,23 +9,21 @@ export interface SavedBalancer {
   machine: number | null;
   how: balancerTypes.Balancing;
   groups: balancerTypes.Balancer['groups'];
-  /** The machine that got the last client of each type (it says who is next in turn). */
-  last: balancerTypes.Balancer['last'];
+  /** The player has switched it off. Optional and additive: absent means on. (An older save also has `last`, whose turn it was: nobody reads it.) */
+  off?: true;
 }
 
 export function savedBalancer(b: balancerTypes.Balancer): { balancer?: SavedBalancer } {
-  const { owned, machine, how, groups, last } = b;
-  return owned ? { balancer: structuredClone({ machine, how, groups, last }) } : {};
+  const { owned, machine, how, groups, off } = b;
+  return owned ? { balancer: structuredClone({ machine, how, groups, ...(off ? { off } : {}) }) } : {};
 }
 
 export function restoreBalancer(b: balancerTypes.Balancer, saved: SavedBalancer | undefined): void {
   if (saved) {
-    Object.assign(b, structuredClone(saved), { owned: true });
+    const { machine, how, groups, off = false } = structuredClone(saved);
+    Object.assign(b, { owned: true, machine, how, groups, off });
   }
 }
-
-const byType = (x: unknown, isValue: (v: unknown) => boolean): boolean =>
-  isObj(x) && Object.entries(x).every(([type, v]) => CLIENT_PORTS.some((p) => p.id === type) && isValue(v));
 
 /** `ids`: the machines of the business. */
 export function checkBalancer(raw: unknown, ids: ReadonlySet<number>): void {
@@ -35,13 +33,15 @@ export function checkBalancer(raw: unknown, ids: ReadonlySet<number>): void {
   const isMachine = (x: unknown): x is number => isNat(x) && ids.has(x);
   const isGroup = (x: unknown): boolean =>
     Array.isArray(x) && x.length > 1 && new Set(x).size === x.length && x.every((id) => isMachine(id));
+  const hasGroups = (x: unknown): boolean =>
+    isObj(x) && Object.entries(x).every(([type, v]) => CLIENT_PORTS.some((p) => p.id === type) && isGroup(v));
   if (
     !isObj(raw) ||
     (raw['machine'] !== null && !isMachine(raw['machine'])) ||
     !SHARE_WAYS.some((how) => how === raw['how']) ||
-    !byType(raw['groups'], isGroup) ||
-    !byType(raw['last'], isNat)
+    !hasGroups(raw['groups']) ||
+    (raw['off'] !== undefined && raw['off'] !== true)
   ) {
-    throw new Error('save: "fleet.balancer" must be {machine, how, groups, last}, with machines of the business');
+    throw new Error('save: "fleet.balancer" must be {machine, how, groups}, with machines of the business');
   }
 }

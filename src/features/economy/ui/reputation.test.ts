@@ -43,8 +43,9 @@ describe('the reputation read-out', () => {
   });
 
   it('with more than one machine it says who waits, where, and what helps', () => {
-    expect(titleAt(14)).toContain('a Compute client of PC 2. You can share this type between more machines');
-    expect(titleAt(11)).toContain('You can let the router share all clients');
+    // (the load balancer comes at level 11)
+    expect(titleAt(11)).toContain('a Compute client of PC 2. You can share this type between more machines');
+    expect(titleAt(10)).toContain('You can let the router share all clients');
     expect(titleAt(14, undefined, 'on')).toContain('You can make a machine faster or add one');
   });
 

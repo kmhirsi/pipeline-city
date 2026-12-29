@@ -1,28 +1,18 @@
 import { assert, describe, expect, it } from 'vitest';
-import { machineAccount } from '@/core/ui/testdata.fleet';
+import { balancerAccount, machineAccount } from '@/core/ui/testdata.fleet';
 import type * as rackNet from '../sim/rackNetTypes';
 import * as model from './balancerModel';
 
-const balancer = (over: Partial<rackNet.SnapBalancer> = {}): rackNet.SnapBalancer => ({
-  owned: false,
-  price: 6000,
-  machine: null,
-  live: false,
-  how: 'fewest',
-  groups: {},
-  out: [],
-  open: 0,
-  most: 64,
-  share: 0,
-  blocks: {},
-  ...over,
-});
+const balancer = (over: Partial<rackNet.SnapBalancer> = {}): rackNet.SnapBalancer =>
+  balancerAccount({ price: 6000, ...over });
 const PC = machineAccount({ id: 1 });
 const SERVER = machineAccount({ id: 2, kind: 'server', name: 'Server 1' });
 const both = [PC, SERVER];
 
-const line = (over: Partial<rackNet.SnapBalancer>): string =>
-  model.balancerLine(balancer({ owned: true, machine: 2, live: true, ...over }), both).text;
+const line = (over: Partial<rackNet.SnapBalancer>, hand = false): string => {
+  const { word, text } = model.balancerLine(balancer({ owned: true, machine: 2, live: true, ...over }), both, hand);
+  return `${word} ${text}`;
+};
 
 describe('the machine for the load balancer', () => {
   it('is a server that can run it, before a PC', () => {
@@ -53,15 +43,46 @@ describe('the machine for the load balancer', () => {
 
 describe('the line of the load balancer', () => {
   it('tells its work, and what holds it up', () => {
-    expect(line({ groups: { web: [1, 2] }, open: 12, share: 0.041 })).toBe(
-      '12 of 64 connections open. It takes 4% of the processor of Server 1.',
+    const minute = { sent: { 1: 20, 2: 18 }, sooner: 0, saved: 0 };
+    expect(line({ minute })).toBe('Working. Last minute: 38 clients, 20 to PC 1, 18 to Server 1.');
+    expect(line({ open: 16, minute })).toBe('Full. It follows 16 jobs. The router shares the other clients in turn.');
+    expect(line({})).toBe('Working. No new client in the last minute.');
+    expect(line({ off: true, live: false })).toBe('Off. The router shares the clients in turn.');
+    expect(line({}, true)).toContain('Mark two machines or more');
+    expect(line({ groups: { web: [1, 2] } }, true)).toContain('Working.');
+  });
+
+  it('says that the router shares meanwhile, whatever stops it', () => {
+    const { MEANWHILE } = { MEANWHILE: 'The router shares the clients in turn meanwhile.' };
+    expect(line({ live: false })).toBe(`Stopped. Server 1 is not on the network. ${MEANWHILE}`);
+    expect(line({ live: false, blocks: { 2: 'needs OS 2 or later' } })).toBe(
+      `Stopped. Server 1 needs OS 2 or later. ${MEANWHILE}`,
     );
-    expect(line({ groups: { web: [1, 2] }, open: 64 })).toContain('more clients wait outside');
-    expect(line({ live: false })).toContain('Server 1 is not on the network');
     const up = [PC, { ...SERVER, phase: 'booting-os' as const }];
-    const starts = model.balancerLine(balancer({ owned: true, machine: 2 }), up);
-    expect(starts.text).toContain('Server 1 starts');
-    expect(starts.tone).toBe('warn');
-    expect(line({})).toContain('click more than one machine');
+    expect(model.balancerLine(balancer({ owned: true, machine: 2 }), up, false)).toStrictEqual({
+      word: 'Starting.',
+      text: `Server 1 starts. ${MEANWHILE}`,
+      tone: '',
+    });
+  });
+
+  it('says what the player had from it, and what it takes', () => {
+    const b = balancer({ minute: { sent: {}, sooner: 30.6, saved: 1 }, ramBytes: 32 * 1024, share: 0.012 });
+    expect(model.gainLine(b)).toBe(
+      'A client waits about 31 s less than in turn. 1 waiting job of a stopped machine went to the others.',
+    );
+    expect(model.gainLine(balancer())).toBe('');
+    expect(model.costLine(b)).toBe('Uses 32K of memory and 1% of the processor.');
+  });
+
+  it('counts the jobs of each machine', () => {
+    const work = [{ id: 1, type: 'log', at: 'line' as const }],
+      busy = { ...PC, work, freePlaces: 3 },
+      drained = { ...SERVER, drain: { left: 0 } };
+    expect(model.openJobs(balancer(), [busy, drained])).toStrictEqual([
+      { id: 1, name: 'PC 1', jobs: 1, full: 0.25, note: '' },
+      { id: 2, name: 'Server 1', jobs: 0, full: 0, note: 'takes no clients' },
+    ]);
+    expect(model.openJobs(balancer({ out: [2] }), both)[1]?.note).toBe('left out');
   });
 });

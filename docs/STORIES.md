@@ -238,6 +238,14 @@ The player puts an operating system on a drive and reads its job table.
 2. The kernel boots and takes jobs. `src/features/os/sim/os.ts`
 3. The player reads the job table and the spool. `src/features/os/ui/OsPanel.tsx` Frame: The OS window
 
+### Change a part with no lost job
+
+The player empties a machine before he switches it off.
+
+1. The player opens the Apps tab and presses Take no clients. `src/features/os/ui/apps/DrainCard.tsx` Frame: The Apps tab
+2. The waiting jobs go to the other machines, and the ones that run end. `src/features/network/sim/drain.ts`
+3. The machine says that it is safe to switch off. After its next start it takes clients again. `src/features/board/sim/game/machineBoot.ts`
+
 ## The sandbox bar
 
 Part: Sandbox and benchmarks.

@@ -1,5 +1,4 @@
-// Worker-side logic without globals or timers, so it can be unit tested: message handling and the
-// time-to-ticks accumulator. src/sim/worker.ts wires it to postMessage and setInterval.
+// Worker-side logic without globals or timers, so it can be unit tested: message handling and the time-to-ticks accumulator. worker.ts wires it to postMessage and setInterval.
 
 import { Game } from './game/game';
 import type { Business } from './game/business';
@@ -168,12 +167,14 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   rackAdd: (g, msg) => refusable(g, 'rackAdd', g.rackAdd(msg.kind, { rack: msg.rack, unit: msg.unit })),
   rackMove: (g, msg) => refusable(g, 'rackMove', g.rackMove(msg.id, { rack: msg.rack, unit: msg.unit })),
   rackRemove: (g, msg) => refusable(g, 'rackRemove', g.rackRemove(msg.id)),
-  setSharing: (g, msg) => refusable(g, 'setSharing', g.setSharing(msg.on)),
+  setSharing: (g, msg) => refusable(g, 'setSharing', g.setSharing(msg.on, msg.balancer)),
   applySplit: (g) => refusable(g, 'applySplit', g.applySplit()),
   setPort: (g, msg) => refusable(g, 'setPort', g.setPort(msg.client)),
   setGroup: (g, msg) => refusable(g, 'setGroup', g.setGroup(msg.client, msg.machines)),
   installBalancer: (g) => refusable(g, 'installBalancer', g.installBalancer()),
   removeBalancer: (g) => refusable(g, 'removeBalancer', g.removeBalancer()),
+  switchBalancer: (g, msg) => refusable(g, 'switchBalancer', g.switchBalancer(msg.on)),
+  setDrain: (g, msg) => refusable(g, 'setDrain', g.setDrain(msg.on)),
   setBalancing: (g, msg) => refusable(g, 'setBalancing', g.setBalancing(msg.how)),
   buyUplink: (g, msg) => refusable(g, 'buyUplink', g.buyUplink(msg.id, msg.part)),
   remote: (g, msg) => refusable(g, 'remote', g.remote(msg.act)),

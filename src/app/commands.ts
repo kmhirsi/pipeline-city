@@ -92,8 +92,8 @@ export const ignoreContract = command((offerId: number) => ({ type: 'ignoreContr
 /** Take a client order from the job log, or give the running one back. */
 export const acceptOrder = command((id: string) => ({ type: 'acceptOrder', id }));
 export const stopOrder = command(() => ({ type: 'stopOrder' }));
-/** The router shares all clients, or the player splits the types by hand; and the suggested split in one press. */
-export const setSharing = command((on: boolean) => ({ type: 'setSharing', on }));
+/** All clients are shared (`balancer`: by the load balancer, else by the router alone), or the player splits the types by hand; and the suggested split in one press. */
+export const setSharing = command((on: boolean, balancer?: boolean) => ({ type: 'setSharing', on, balancer }));
 export const applySplit = command(() => ({ type: 'applySplit' }));
 /** The router's port table: this type of client goes to this machine. */
 export const setPort = command((client: ClientType, machine: number) => ({ type: 'setPort', client, machine }));
@@ -101,7 +101,10 @@ export const setPort = command((client: ClientType, machine: number) => ({ type:
 export const setGroup = command((client: ClientType, machines: number[]) => ({ type: 'setGroup', client, machines }));
 export const installBalancer = command((machine: number) => ({ type: 'installBalancer', machine }));
 export const removeBalancer = command(() => ({ type: 'removeBalancer' }));
+export const switchBalancer = command((on: boolean) => ({ type: 'switchBalancer', on }));
 export const setBalancing = command((how: Balancing) => ({ type: 'setBalancing', how }));
+/** The machine takes no new clients, or takes them again. */
+export const setDrain = command((machine: number, on: boolean) => ({ type: 'setDrain', machine, on }));
 /** The places of the room (docs/ROOM_PLACES.md): a PC or a rack goes to one, or to Parts (null); then the cords of the PC in view go back in. */
 export const placePc = command((machine: number, place: PlaceId | null) => ({ type: 'placePc', machine, place }));
 export const placeRack = command((rack: RackId, place: PlaceId | null) => ({ type: 'placeRack', rack, place }));

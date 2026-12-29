@@ -3,62 +3,23 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import * as commands from '@/app/commands';
-import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
-import { goTo } from '@/features/jobs/ui/window/goTo';
+import { ShopLink } from '@/features/economy/ui/shop/ShopLink';
+import { openApps } from '@/features/os/ui/apps/openApps';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import type * as rackNet from '../sim/rackNetTypes';
 import * as model from './balancerModel';
+import { BalancerWays } from './BalancerWays';
 import { closePorts } from './portTableState';
 
 interface Props {
   b: rackNet.SnapBalancer;
   s: Snapshot;
   machines: readonly MachineSummary[];
+  /** The player splits the clients by hand. */
+  hand: boolean;
 }
 
-function Ways({ b }: { b: rackNet.SnapBalancer }): JSX.Element {
-  return (
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset brings its own box styles
-    <span class="k-seg" role="radiogroup" aria-label="How it shares">
-      {model.HOW.map(({ how, name, text }) => (
-        <button
-          key={how}
-          type="button"
-          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the kit's segment is a button
-          role="radio"
-          class={b.how === how ? 'on' : ''}
-          data-cue="ui_tab_switch"
-          aria-checked={b.how === how}
-          title={text}
-          onClick={() => {
-            commands.setBalancing(how);
-          }}
-        >
-          {name}
-        </button>
-      ))}
-    </span>
-  );
-}
-
-/** The way to the part that the machine lacks. */
-function Need({ kind, machine }: { kind: PickerKind; machine: number }): JSX.Element {
-  return (
-    <button
-      type="button"
-      class="k-link"
-      data-cue="ui_click"
-      onClick={() => {
-        closePorts();
-        goTo({ goal: { to: 'shop', kind }, machine });
-      }}
-    >
-      Find it in the shop
-    </button>
-  );
-}
-
-function Host({ b, s, machines }: Props): JSX.Element {
+function Host({ b, s, machines }: Omit<Props, 'hand'>): JSX.Element {
   const [pick, setPick] = useState<number | null>(null);
   const id = pick ?? model.proposed(b, machines),
     m = machines.find((x) => x.id === id);
@@ -95,34 +56,48 @@ function Host({ b, s, machines }: Props): JSX.Element {
             {move.label}
           </button>
         )}
-        {b.machine !== null && !move && <Ways b={b} />}
+        {b.machine !== null && !move && <BalancerWays b={b} />}
       </span>
       {move !== null && move.note !== '' && (
         <p class={`pt-note ${move.can ? '' : 'warn'}`}>
-          {move.note} {move.need && <Need kind={move.need} machine={id} />}
+          {move.note} {move.need && <ShopLink kind={move.need} machine={id} before={closePorts} />}
         </p>
       )}
     </>
   );
 }
 
-export function BalancerStrip({ b, s, machines }: Props): JSX.Element {
-  const { text, tone } = model.balancerLine(b, machines);
+export function BalancerStrip({ b, s, machines, hand }: Props): JSX.Element {
+  const { word, text, tone } = model.balancerLine(b, machines, hand);
   return (
     <section class="pt-lb" aria-label="Load balancer">
       <b>Load balancer</b>
       <Host b={b} s={s} machines={machines} />
-      <p class={tone}>
-        {text}{' '}
+      <p>
+        <b class={`app-word ${tone}`}>{word}</b> {text} {model.gainLine(b)}{' '}
+        {b.machine !== null && b.off && (
+          <button
+            type="button"
+            class="k-link"
+            data-cue="ui_click"
+            onClick={() => {
+              commands.switchBalancer(true);
+            }}
+          >
+            Switch on
+          </button>
+        )}{' '}
         {b.machine !== null && (
           <button
             type="button"
             class="k-link"
             data-cue="ui_click"
-            title="Each shared type goes to the first of its machines again"
-            onClick={commands.removeBalancer}
+            onClick={() => {
+              closePorts();
+              openApps(b.machine);
+            }}
           >
-            Take it off
+            Open Apps
           </button>
         )}
       </p>

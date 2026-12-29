@@ -7,6 +7,7 @@ import { TYPE_ICON } from '@/features/business/ui/glyphs';
 import { Glyph } from '@/features/business/ui/parts';
 import type { MachineSummary } from '@/worker/protocol';
 import type { Split } from '../sim/split';
+import { DrainLink } from './DrainButton';
 import type * as model from './portTableModel';
 import { isSuggested } from './trafficModel';
 
@@ -57,6 +58,7 @@ function Machine({ m }: { m: MachineSummary }) {
       <b>{m.name}</b>
       <span class="pt-word">{word}</span>
       <span class="pt-pay">{fmtMoney(m.incomePerMinute)}</span>
+      <DrainLink m={m} />
     </div>
   );
 }

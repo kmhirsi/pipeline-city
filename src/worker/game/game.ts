@@ -75,6 +75,7 @@ import * as volumes from '../../features/storage/sim/volumes';
 import * as serverCare from '../../features/board/sim/game/serverCare';
 import * as serverFeed from '../../features/board/sim/game/serverFeed';
 import * as persist from './persist';
+import { restoreDrained } from './persistFleet';
 import { TRACE_CYCLES } from '../../features/cpu/sim/pipesnap';
 import * as sandbox from '../../features/sandbox/sim/sandbox';
 import * as saveFormat from './save';
@@ -336,6 +337,7 @@ export class Game extends GameState {
       const chassis = boardSim.isServer(board) ? board.caseTier : undefined;
       new Game({ seed: m.seed }, g.biz, { id, kind, name, chassis, place: savedPlace(m) }).restoreMachine(m);
     }
+    restoreDrained(g.biz, s);
     return g;
   }
 

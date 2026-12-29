@@ -192,6 +192,10 @@
   margin-bottom: 0.494rem;
 }
 
+.tr-ways.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 #hud .tr-way {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -440,8 +444,152 @@
   color: var(--c-warn);
 }
 
-.pt-lb p.bad {
-  color: var(--c-bad);
+/* (the state of an app, in the strip and on its card) */
+.app-word {
+  color: var(--k-ink);
+  font-weight: 600;
+}
+
+.app-word.ok {
+  color: var(--c-ok);
+}
+
+.app-word.warn {
+  color: var(--c-warn);
+}
+
+/* ---------- The Apps tab of the OS window ---------- */
+
+.os-body > .apps {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 1.235rem;
+}
+
+.apps > section {
+  display: grid;
+  gap: 0.617rem;
+}
+
+.apps h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--k-ink);
+  font: 600 1.235rem/1.2 var(--f-cond);
+}
+
+.app-count {
+  color: var(--k-ink-3);
+  font: 400 0.926rem/1.3 var(--f-sans);
+}
+
+.app-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.617rem 0.988rem;
+  padding: 0.864rem 0.988rem;
+  border: 1px solid var(--k-line-2);
+  background: var(--k-cell);
+}
+
+.app-card.on {
+  border-color: var(--k-cyan-line);
+  background: var(--k-cyan-bg);
+  box-shadow: inset 0.247rem 0 0 var(--k-cyan);
+}
+
+.app-ico {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 2.963rem;
+  height: 2.963rem;
+  border: 1px solid var(--k-line-2);
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
+
+.app-text {
+  display: grid;
+  gap: 0.432rem;
+  justify-items: start;
+}
+
+.app-text h4 {
+  margin: 0;
+  color: var(--k-ink);
+  font: 600 1.173rem/1.2 var(--f-cond);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.app-text p {
+  max-width: 40rem;
+  margin: 0;
+  color: var(--k-ink-2);
+  font: 400 0.926rem/1.4 var(--f-sans);
+}
+
+.app-text .app-gain {
+  color: var(--k-ink);
+}
+
+.app-text .app-note.warn {
+  color: var(--c-warn);
+}
+
+.app-loads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.37rem 1.605rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--k-ink-2);
+  font: 400 0.926rem/1.3 var(--f-sans);
+}
+
+.app-loads li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.617rem;
+  align-items: center;
+}
+
+.app-loads .tr-bar {
+  width: 6.173rem;
+  margin: 0;
+}
+
+.app-loads .tr-bar i {
+  background: var(--k-cyan);
+}
+
+.app-jobs {
+  color: var(--k-ink);
+  font-weight: 600;
+}
+
+.app-acts {
+  display: grid;
+  gap: 0.617rem;
+  align-content: start;
+  justify-items: end;
+}
+
+.app-price {
+  color: var(--k-ink);
+  font: 500 1.111rem/1.2 var(--f-mono);
+}
+
+/* (takes no clients) */
+.pt-pc .pt-drain {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .pt-host {
@@ -716,6 +864,18 @@
     gap: 0.35rem;
   }
 
+  .app-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  /* (the buttons go under the text) */
+  .app-acts {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
   #hud .k-win-back:has(.ports) {
     padding-top: calc(var(--tabs-h, 7.7rem) + 0.6rem);
     padding-bottom: calc(var(--k-dock-h) + 2.3rem);
@@ -775,6 +935,11 @@
 
   .tr-way svg {
     grid-row: 1;
+  }
+
+  /* (three names have no room for a picture) */
+  .tr-ways.three svg {
+    display: none;
   }
 
   .tr-loads {

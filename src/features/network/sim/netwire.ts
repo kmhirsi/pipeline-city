@@ -87,6 +87,9 @@ export function wireSend(this: Game, p: NicPacket): void {
   this.restores = this.restores.filter((t) => t.key.id !== k.id);
   k.result = resultText(p.words);
   k.doneAt = this.baseTick;
+  if (k.ranAt !== undefined && k.reloaded !== true) {
+    this.biz.room.balancer.times.learn(this.id, k, k.doneAt - k.ranAt);
+  }
   this.closeWindow(k);
   this.uploads.push({ key: k, totalMB: jobSizes(k.cls, k.type, k.scale).upMB, doneMB: 0, waiting: true });
 }
