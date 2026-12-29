@@ -679,6 +679,8 @@ describe('OutsideView.dispose (the canvas it watched)', () => {
     v.frame(12, 1);
     keepEnv(v);
     v.draw(renderer, room, { camera: cam, samples: 4 });
+    // (nothing is asked for an eye that has just come: the next draw has it still)
+    v.draw(renderer, room, { camera: cam, samples: 4 });
     // the quad's draw asks the query: its two hooks
     const quad = materialOf(v.mesh),
       group = new Group();
