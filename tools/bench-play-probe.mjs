@@ -14,14 +14,19 @@ export const store = ({ save, picture }) => {
   );
 };
 
-/** In the page: `__play` holds the record; `drew` says that the canvas was drawn into in this frame. */
+/**
+ * In the page: `__play` holds the record; `drew` says that the canvas was drawn into in this frame, `every` that all of the page's frames count (the shop's
+ * scenes: the room may rest behind it, and the player sees the window).
+ */
 export const record = () => {
-  /** @type {{ rec: Played | null, last: number, drew: boolean, start: () => void, stop: () => Played | null }} */
+  /** @type {{ rec: Played | null, last: number, drew: boolean, every: boolean, start: (every: boolean) => void, stop: () => Played | null }} */
   const play = {
     rec: null,
     last: 0,
     drew: false,
-    start: () => {
+    every: false,
+    start: (every) => {
+      play.every = every;
       play.rec = { frames: [], work: [], long: [] };
       play.last = 0;
     },
@@ -48,17 +53,17 @@ export const record = () => {
 
 /**
  * In the page, after `record`: what each frame took. It wraps `requestAnimationFrame`, so the frames a frame limit skips are not counted: a frame
- * counts when its callbacks drew into the canvas.
+ * counts when its callbacks drew into the canvas, or `every` one does.
  */
 export const watch = () => {
-  /** @type {{ rec: Played | null, last: number, drew: boolean }} */
+  /** @type {{ rec: Played | null, last: number, drew: boolean, every: boolean }} */
   // oxlint-disable-next-line typescript/no-unsafe-assignment -- what `record` put there
   const play = Reflect.get(globalThis, '__play');
   let at = -1,
     work = 0;
   const ask = globalThis.requestAnimationFrame.bind(globalThis);
   const close = () => {
-    if (play.rec && play.drew) {
+    if (play.rec && (play.drew || play.every)) {
       if (play.last > 0) {
         play.rec.frames.push(at - play.last);
         play.rec.work.push(work);

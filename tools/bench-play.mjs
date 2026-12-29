@@ -159,7 +159,8 @@ try {
       continue;
     }
     await pre();
-    await page.evaluate('__play.start()');
+    // (the shop's scenes count every frame of the page: the room rests behind it)
+    await page.evaluate(`__play.start(${name.startsWith('shop')})`);
     await run(MS);
     /** @type {Played} */
     const played = await page.evaluate('__play.stop()');
