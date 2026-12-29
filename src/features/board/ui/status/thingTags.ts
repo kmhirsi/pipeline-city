@@ -69,17 +69,18 @@ export function rackThings(
     });
 }
 
-/** The campaign that runs, for the plate and for its tooltip: how long it has left, and whose clients it brings; or how many run. */
+/** The campaign that runs, for the plate and for its tooltip: whose clients it brings, and how long it has left when it ends by itself; or how many run. */
 function campaign(b: BusinessSnap): { short: string; long: string } | null {
   const [first, ...more] = (b.market?.campaigns ?? []).filter((c) => !c.over);
   if (!first) {
     return null;
   }
-  const left = `${minutes(first.minutesLeft)} left`,
+  const left = first.minutesLeft === null ? '' : `, ${minutes(first.minutesLeft)} left`,
+    { name } = CLIENT_TYPES[first.type],
     all = `${more.length + 1} campaigns`;
   return more.length > 0
     ? { short: all, long: `${all} run` }
-    : { short: `Ad, ${left}`, long: `An ad for ${CLIENT_TYPES[first.type].name.toLowerCase()} clients runs, ${left}` };
+    : { short: `Ad: ${name}${left}`, long: `An ad for ${name.toLowerCase()} clients runs${left}` };
 }
 
 /** The laptop: the profit a minute, and the campaign that runs. Null before the level that brings its first screen. */

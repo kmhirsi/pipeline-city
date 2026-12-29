@@ -1,4 +1,5 @@
-import type { ClientType, PriceLevel, RivalId } from './types';
+import type { Standing } from './market';
+import type { ClientType, PerType, PriceLevel, RivalId } from './types';
 // The shapes of what the laptop shows (`Snapshot.business`). Types only. Money and requests are a minute, times are minutes from now.
 
 export interface TypeSnap {
@@ -29,9 +30,14 @@ export interface TypeSnap {
   atPrice: number[];
   /** What decides whether a premium price holds here (`Standing` in market.ts), as it will be with that price; `part` is as it is now, `soon` as it will be. */
   standing: { known: number; good: number; part: number; soon: number; partAll: number; repAll: number };
-  /** The requests a campaign adds at its full effect, for each budget on offer, and the requests of all other types that it costs. */
-  adds: number[];
-  takes: number[];
+  /** The jobs of this type that the shop delivers a minute, as it goes on now. */
+  jobs: number;
+  /** What each price would do, in the order of `PRICE_LEVELS`; the one that is set changes nothing. */
+  prices: Plan[];
+  /** What each budget would do. While the campaigns that can run at once do run: for each of them, by its id in `replaces`, what a new one in its place would do. */
+  campaigns: CampaignPlan[];
+  /** What the end of the campaign for this type would do; null while none runs. */
+  stop: Plan | null;
   /** Each rival's part of these clients. */
   rivals: { id: RivalId; share: number }[];
 }
@@ -47,17 +53,60 @@ export interface NewsSnap {
   change: number | null;
 }
 
+/** The shop with a change, a minute, once the market has settled. */
+export interface Plan {
+  /** The jobs that it delivers of the type, and of all others. */
+  jobs: number;
+  others: number;
+  /** What all campaigns cost then, and the reputation of the shop. */
+  cost: number;
+  rep: number;
+  /** The part of its time that a machine works, and the part of the requests that find no place. */
+  busy: number;
+  away: number;
+  /** The profit more than now, after all costs, and how far off that can be; null: no job of the type is done yet. */
+  gain: number | null;
+  give: number;
+}
+
+export interface CampaignPlan extends Plan {
+  /** The place of its budget in `MarketSnap.budgets`, and the campaign that it takes the place of. */
+  budget: number;
+  replaces: number | null;
+}
+
+/** The shop as it goes on now, by the same sums as a `Plan`. */
+export interface NowSnap {
+  jobs: number;
+  cost: number;
+  rep: number;
+  busy: number;
+  /** The machines that serve clients. */
+  machines: number;
+}
+
+/** What a campaign really did: means a minute before it and since, of the jobs of its type, the other jobs and the profit. */
+export interface ResultSnap {
+  minutes: number;
+  jobs: [before: number, since: number];
+  others: [before: number, since: number];
+  profit: [before: number, since: number];
+  /** The profit more than before, in all its minutes. */
+  total: number;
+  /** Too early to tell, too close to chance, or clear. */
+  told: 'early' | 'close' | 'clear';
+}
+
 export interface CampaignSnap {
   id: number;
   type: ClientType;
   budget: number;
   over: boolean;
-  minutesLeft: number;
+  /** Only a campaign from an old save ends by itself. */
+  minutesLeft: number | null;
   startedAgo: number;
-  /** The requests a minute it adds now. */
-  adds: number;
   spent: number;
-  brought: number;
+  result: ResultSnap | null;
 }
 
 export interface PurchaseSnap {
@@ -91,6 +140,7 @@ export interface MarketSnap {
   types: TypeSnap[];
   news: NewsSnap[];
   campaigns: CampaignSnap[];
+  now: NowSnap;
   /** The budgets on offer (dollars a minute). */
   budgets: number[];
   /** Whether the player sees the rivals. */
@@ -102,24 +152,15 @@ export interface BusinessSnap {
   market: MarketSnap | null;
 }
 
-/** What a campaign should bring (`forecast.ts`). */
-export interface Forecast {
-  /** A minute: the dollars it costs, the requests it adds at its full effect, and the ones of them the PC can run and has time for. */
-  budget: number;
-  adds: number;
-  served: number;
-  /** The requests of the other types that go elsewhere. */
-  takes: number;
-  /** Requests of this type the PC has time for beside the work that stays (null: not measured yet). */
-  room: number | null;
-  /** In all: its cost, and the pay of the served ones less the pay that goes elsewhere (null without a known pay). */
-  cost: number;
-  income: number | null;
-  verdict: 'cannot' | 'unknown' | 'full' | 'part' | 'fits';
-}
+export type Told = Pick<TypeSnap, 'jobs' | 'prices' | 'campaigns' | 'stop'> & {
+  weights: PerType[];
+  premium: (type: ClientType) => Standing;
+};
 
-/** Which of the budgets and which of the lengths the marketing screen has chosen. */
-export interface CampaignPick {
-  budget: number;
-  length: number;
+/** What the screens ask of the forecast. */
+export interface Forecaster {
+  now: NowSnap;
+  budgets: number[];
+  /** The parts of `TypeSnap` that look ahead. */
+  type: (type: ClientType) => Told;
 }

@@ -1,62 +1,61 @@
-import { expect, test } from 'vitest';
-import { CAMPAIGN } from './config';
-import { forecast, fullMinutes, roomFor } from './forecast';
+import { describe, expect, it } from 'vitest';
+import { must } from '@/core/sim/must';
+import type { Game } from '@/worker/game/game';
 import type { MarketSnap, TypeSnap } from './snapTypes';
+import * as kit from './testkit';
+import type { ClientType } from './types';
 
-const type = (over: Partial<TypeSnap> = {}): TypeSnap => ({
-  id: 'web',
-  level: 4,
-  reached: true,
-  here: true,
-  rep: 50,
-  price: 'normal',
-  town: 4,
-  requests: 1,
-  share: 0.25,
-  trend: 0,
-  pay: 100,
-  jobMinutes: 0.5,
-  can: 1,
-  missing: [],
-  lost: 0,
-  failed: 0,
-  atPrice: [1.3, 1, 0.8],
-  standing: { known: 0, good: 1, part: 0.2, soon: 0.2, partAll: 0.4, repAll: 60 },
-  adds: [0.2, 0.4, 0.6, 0.8],
-  takes: [0, 0, 0, 0],
-  rivals: [],
-  ...over,
-});
-const market = (t: TypeSnap): MarketSnap => ({
-  types: [t],
-  news: [],
-  campaigns: [],
-  budgets: [5, 10, 20, 40],
-  rivals: false,
-});
-const plan = (t: TypeSnap, busy: number) => forecast(market(t), busy, { type: t, budget: 1, length: 1 });
+/** A shop that has done jobs for a while. */
+function shop(): Game {
+  const g = kit.shop(6, { seed: 4 });
+  kit.run(g, 12);
+  return g;
+}
+const marketOf = (g: Game): MarketSnap => must(g.businessSnap()?.market, 'an open market');
+const typeOf = (g: Game, id: ClientType): TypeSnap =>
+  must(
+    marketOf(g).types.find((t) => t.id === id),
+    id,
+  );
 
-test('the free time of the PC decides how many of the new requests it can take', () => {
-  expect(roomFor(type(), 0.5)).toBe(1);
-  expect(plan(type(), 0.5)).toMatchObject({ verdict: 'fits', served: 0.4, cost: 10 * CAMPAIGN.lengths[1] });
-  expect(plan(type(), 0.9)).toMatchObject({ verdict: 'part' });
-  expect(plan(type(), 1)).toMatchObject({ verdict: 'full', served: 0 });
-});
+describe('the forecast of a shop', () => {
+  it('a larger campaign brings more of its clients, takes more of the others, and costs more', () => {
+    const g = shop();
+    const { jobs, campaigns } = typeOf(g, 'web');
+    const [small, medium, large] = campaigns.map((p) => p.jobs);
+    expect(small).toBeGreaterThan(jobs);
+    expect(medium).toBeGreaterThan(must(small, 'plan'));
+    expect(large).toBeGreaterThan(must(medium, 'plan'));
+    expect(campaigns.map((p) => p.cost)).toStrictEqual(marketOf(g).budgets);
+    expect(must(campaigns[2], 'plan').others).toBeLessThan(must(campaigns[0], 'plan').others);
+  });
 
-test('work the PC cannot do brings no money, and an unmeasured type says so', () => {
-  expect(plan(type({ can: 0 }), 0)).toMatchObject({ verdict: 'cannot', served: 0, income: 0 });
-  expect(plan(type({ pay: null, jobMinutes: null }), 0)).toMatchObject({ verdict: 'unknown', income: null });
-});
+  it('the price that is set changes nothing', () => {
+    expect(typeOf(shop(), 'everyday').prices[1]).toMatchObject({ gain: 0, give: 0 });
+  });
 
-test('the work that goes elsewhere costs its pay, and leaves its PC time to the new work', () => {
-  const t = type({ takes: [0, 0.25, 0, 0] });
-  const m: MarketSnap = { ...market(t), types: [t, type({ id: 'data', pay: 160, jobMinutes: 1 })] };
-  const f = forecast(m, 1, { type: t, budget: 1, length: 1 });
-  expect(f).toMatchObject({ verdict: 'fits', takes: 0.25, room: 0.5, served: 0.4 });
-  expect(f.income).toBeCloseTo(0, 6); // 0.4 new ones at $100, and 0.25 of $160 lost
-});
+  it('a type that runs can only be changed or stopped, and its end brings the cost to nothing', () => {
+    const g = shop();
+    g.promote({ type: 'web', budget: 1 });
+    expect(typeOf(g, 'web').stop?.cost).toBe(0);
+    expect(typeOf(g, 'data').stop).toBeNull();
+    expect(marketOf(g).now.cost).toBe(marketOf(g).budgets[1]);
+  });
 
-test('a long campaign is worth its length, a short one loses to the build-up', () => {
-  expect(fullMinutes(200)).toBeCloseTo(200 - CAMPAIGN.build + CAMPAIGN.fade, 3);
-  expect(fullMinutes(1)).toBeLessThan(3);
+  it('a second campaign takes clients from the first', () => {
+    const g = shop();
+    g.promote({ type: 'web', budget: 1 });
+    const alone = typeOf(g, 'web').jobs;
+    g.promote({ type: 'data', budget: 1 });
+    expect(typeOf(g, 'web').jobs).toBeLessThan(alone);
+  });
+
+  it('with both places taken there is a plan for each campaign that can make room', () => {
+    const g = shop();
+    g.promote({ type: 'web', budget: 1 });
+    g.promote({ type: 'data', budget: 1 });
+    const ids = marketOf(g).campaigns.map((c) => c.id);
+    expect([...new Set(typeOf(g, 'everyday').campaigns.map((p) => p.replaces))]).toStrictEqual(ids);
+    expect(typeOf(g, 'web').campaigns.every((p) => p.replaces === null)).toBe(true);
+  });
 });

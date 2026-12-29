@@ -157,7 +157,7 @@ export const ignorer: Player = () => () => {
 const marketOf = (g: Game): MarketSnap => must(g.businessSnap()?.market, 'an open market');
 
 /** Keeps a campaign running for a type. */
-function keepPromoting(g: Game, order: { type: ClientType; budget: number; length: number }): void {
+function keepPromoting(g: Game, order: { type: ClientType; budget: number }): void {
   if (!marketOf(g).campaigns.some((c) => c.type === order.type && !c.over)) {
     g.promote(order);
   }
@@ -168,7 +168,7 @@ export const campaigner =
   (type: Craft): Player =>
   (g) =>
   () => {
-    keepPromoting(g, { type, budget: 1, length: 2 });
+    keepPromoting(g, { type, budget: 1 });
   };
 
 /** The same campaign, and a premium price for the type while the laptop shows that it keeps most of the requests. */
@@ -181,7 +181,7 @@ export const specialist =
       type,
     ).atPrice;
     g.setPrice(type, premium > 0.8 * normal ? 'premium' : 'normal');
-    keepPromoting(g, { type, budget: 1, length: 2 });
+    keepPromoting(g, { type, budget: 1 });
   };
 
 /** Asks a premium of everybody, and does nothing else. */
@@ -193,5 +193,5 @@ export const greedy: Player = (g) => () => {
 
 /** Keeps two campaigns' worth of money on work the PC cannot do. */
 export const blunderer: Player = (g) => () => {
-  keepPromoting(g, { type: weakType(g.level), budget: 2, length: 1 });
+  keepPromoting(g, { type: weakType(g.level), budget: 2 });
 };

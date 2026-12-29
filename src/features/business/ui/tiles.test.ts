@@ -10,7 +10,7 @@ function home(level: number, minutes: number, types: string[] = []): tileTypes.H
   const g = new Game({ seed: 4, preassembled: true, startLevel: level, economy: { startMoney: 5000 } });
   g.advanceBaseTick();
   for (const type of types) {
-    g.promote({ type, budget: 1, length: 1 });
+    g.promote({ type, budget: 1 });
   }
   for (let i = 0; i < minutes * MINUTE; i++) {
     g.advanceBaseTick();

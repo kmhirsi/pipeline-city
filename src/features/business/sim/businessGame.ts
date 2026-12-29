@@ -55,7 +55,8 @@ export function tradeTick(this: Game): void {
 export function tradeJob(
   this: Game,
   k: Pick<Key, 'cls' | 'arrival' | 'deadline'> & Partial<Pick<Key, 'retired'>>,
-  how: { end: JobEnd['end']; pay?: number; late?: boolean; price?: number },
+  how: Pick<JobEnd, 'end'> &
+    Partial<Pick<JobEnd, 'pay' | 'late' | 'waited' | 'ran'>> & { price?: number; usual?: number; payMul?: number },
 ): void {
   if (k.retired === true && how.end !== 'done') {
     return; // its client went online: nobody is let down
@@ -64,7 +65,18 @@ export function tradeJob(
   const pay = how.pay ?? 0;
   const limit = Math.max(1, k.deadline - k.arrival);
   const used = (this.baseTick - k.arrival) / limit;
-  this.trade.jobEnded({ cls, end: how.end, used, late: how.late ?? false, pay, base: pay / (how.price ?? 1) });
+  const ticks = Math.max(1, how.usual ?? 0);
+  this.trade.jobEnded({
+    cls,
+    end: how.end,
+    used,
+    late: how.late ?? false,
+    pay,
+    base: pay / (how.price ?? 1),
+    waited: how.waited ?? 0,
+    ran: how.ran ?? 0,
+    usual: { ticks, pay: this.cfg.payPerTick * ticks * (how.payMul ?? 1) * levelPayMul(this.level) },
+  });
 }
 
 /** A part was bought, or sold (a negative price). */
@@ -99,7 +111,7 @@ export function setPrice(this: Game, type: string, price: string): Answer {
     return { ok: false, reason: no ?? `no price called "${price}"` };
   }
   this.trade.s.types[type].price = price;
-  this.trade.view = null;
+  this.trade.changed();
   return { ok: true };
 }
 
@@ -111,12 +123,12 @@ export function promote(this: Game, order: Omit<Order, 'type'> & { type: string 
   }
   const { trade } = this;
   const shop = trade.shop ?? this.shopNow();
-  trade.view = null;
-  const now = { tick: this.baseTick, norm: trade.norm(shop), money: this.money };
+  trade.changed();
+  const now = { tick: this.baseTick, norm: trade.norm(shop), money: this.money, pay: levelPayMul(this.level) };
   return startCampaign(trade.s, { ...order, type: order.type }, now);
 }
 
 export function stopPromotion(this: Game, id: number): Answer {
-  this.trade.view = null;
+  this.trade.changed();
   return stopCampaign(this.trade.s, id, this.baseTick);
 }

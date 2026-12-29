@@ -155,7 +155,7 @@ describe('host message handling', () => {
     handleMessage(h, { type: 'init', seed: 1, sandbox: true });
     const priced = snap(handleMessage(h, { type: 'setPrice', client: 'everyday', price: 'premium' })).business?.market;
     expect(priced?.types.find((t) => t.id === 'everyday')?.price).toBe('premium');
-    const run = handleMessage(h, { type: 'promote', client: 'everyday', budget: 1, length: 0 });
+    const run = handleMessage(h, { type: 'promote', client: 'everyday', budget: 1 });
     const id = snap(run).business?.market?.campaigns[0]?.id;
     assert.exists(id);
     expect(snap(handleMessage(h, { type: 'stopPromotion', id })).business?.market?.campaigns[0]?.over).toBe(true);

@@ -1,4 +1,4 @@
-// The campaigns that run, or that still have an effect: what each one cost and brought.
+// The places for campaigns, on top of the marketing screen: how many run, why there are no more, and the button that stops one.
 
 import type { JSX } from 'preact';
 import { stopPromotion } from '@/app/store';
@@ -7,67 +7,66 @@ import { CAMPAIGN } from '../sim/config';
 import type { CampaignSnap, MarketSnap } from '../sim/snapTypes';
 import * as fmt from './format';
 import { TYPE_ICON } from './glyphs';
+import { LIMIT, runningNow } from './outcome';
 import { Glyph } from './parts';
 
-function CampaignRow({ c }: { c: CampaignSnap }): JSX.Element {
+/** How long it runs, and when it ends if it does so by itself. */
+const timeOf = (c: CampaignSnap): string =>
+  c.minutesLeft === null ? `${fmt.minutes(c.startedAgo)} so far` : `ends in ${fmt.minutes(c.minutesLeft)}`;
+
+function Running({ c }: { c: CampaignSnap }): JSX.Element {
   const { name } = CLIENT_TYPES[c.type];
-  const net = c.brought - c.spent;
   return (
-    <li class="lap-camp">
-      <span class="lap-who">
-        <Glyph name={TYPE_ICON[c.type]} size={22} />
+    <li class="lap-slot">
+      <Glyph name={TYPE_ICON[c.type]} size={22} />
+      <span>
         <b>{name}</b>
-      </span>
-      <span>
-        <b>{c.over ? 'Ended' : `${fmt.minutes(c.minutesLeft)} left`}</b>
-        <small>{c.over ? 'its effect fades' : `${fmt.dollars(c.budget)} a minute`}</small>
-      </span>
-      <span>
-        <b>{fmt.moreRate(c.adds)}</b>
-        <small>requests a minute</small>
-      </span>
-      <span>
-        <b class={net < 0 ? 'warn' : 'ok'}>{fmt.gain(net)} so far</b>
         <small>
-          brought {fmt.dollars(c.brought)}, cost {fmt.dollars(c.spent)}
+          {fmt.dollars(c.budget)} a min, {timeOf(c)}
         </small>
       </span>
-      {!c.over && (
-        <button
-          type="button"
-          class="k-btn sm"
-          data-cue="ui_click"
-          aria-label={`Stop the ${name} campaign`}
-          onClick={() => {
-            stopPromotion(c.id);
-          }}
-        >
-          Stop
-        </button>
-      )}
+      <button
+        type="button"
+        class="k-btn sm"
+        data-cue="ui_click"
+        aria-label={`Stop the ${name} campaign`}
+        onClick={() => {
+          stopPromotion(c.id);
+        }}
+      >
+        Stop
+      </button>
     </li>
   );
 }
 
-export function Campaigns({ m }: { m: MarketSnap }): JSX.Element {
-  // (an ended campaign stays on the list while its effect fades)
-  const shown = m.campaigns.filter((c) => !c.over || c.adds > 0.01);
-  const two = shown.filter((c) => !c.over).length > 1;
+export function Slots({ m }: { m: MarketSnap }): JSX.Element {
+  const running = runningNow(m);
+  const free = Math.max(0, CAMPAIGN.atOnce - running.length);
   return (
-    <section class="lap-run">
-      <h3>
-        Running now{' '}
-        {two && <small>two at once share the audience: each does {fmt.percent(1 - CAMPAIGN.shared)} less</small>}
-      </h3>
-      {shown.length === 0 ? (
-        <p class="lap-none">No campaign runs. You pay a campaign as it runs, and you can stop it at any time.</p>
-      ) : (
-        <ul>
-          {shown.map((c) => (
-            <CampaignRow key={c.id} c={c} />
-          ))}
-        </ul>
-      )}
+    <section class="lap-slots">
+      <div>
+        <h3>
+          Campaigns: {running.length} of {CAMPAIGN.atOnce} running
+        </h3>
+        <p>{LIMIT}</p>
+      </div>
+      <ul>
+        {running.map((c) => (
+          <Running key={c.id} c={c} />
+        ))}
+        {Array.from({ length: free }, (_, i) => (
+          <li key={`free ${i}`} class="lap-slot free">
+            <Glyph name="plus" size={22} />
+            <span>
+              <b>Free</b>
+              <small>
+                {running.length + i === 0 ? 'Pick below, then press Start' : 'A second one weakens the first'}
+              </small>
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

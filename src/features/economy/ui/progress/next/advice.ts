@@ -1,5 +1,6 @@
 // One piece of advice: a present problem, its cause, and the one thing that the player can do about it now (docs/UI.md "The next step"). Types, and the order. Pure.
 import type { Thing } from '@/app/placeChoices';
+import type { ClientType } from '@/features/business/sim/types';
 import type { Alert } from '@/features/board/sim/alerts/types';
 import type { MachineSummary, Snapshot, ToSim } from '@/worker/protocol';
 
@@ -9,7 +10,8 @@ export type Go =
   | { to: 'whole'; id: string }
   | { to: 'place'; thing: Thing }
   | { to: 'machine' | 'apps'; id: number }
-  | { to: 'parts' | 'room' | 'ports' | 'marketing' };
+  | { to: 'marketing'; client: ClientType; budget: number }
+  | { to: 'parts' | 'room' | 'ports' };
 
 export interface Fix {
   /** What the button says; the price stands beside it. */

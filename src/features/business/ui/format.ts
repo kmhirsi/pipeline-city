@@ -28,6 +28,13 @@ export function short(n: number): string {
 }
 export const shortGain = (n: number): string => (cents(n) > 0 ? `+${short(n)}` : short(n));
 
+/** Dollars of an estimate, as round as it is sure: to ten cents under a dollar, to half dollars under ten, else whole. */
+export function about(n: number): string {
+  const size = Math.abs(n);
+  const step = size < 1 ? 0.1 : 0.5;
+  return dollars(size < 10 ? Math.round(n / step) * step : Math.round(n));
+}
+
 /** Requests a minute: two digits under one, else one. */
 export function rate(n: number): string {
   const size = Math.abs(n);

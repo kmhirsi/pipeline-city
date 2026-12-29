@@ -71,15 +71,17 @@ export const CAMPAIGN = {
   /** What that pull takes from the pull in every other type, for each part of the usual work that the type is. */
   besides: 1,
   /** The budgets on offer, as shares of the same income. */
-  budgets: [0.015, 0.03, 0.06, 0.12],
-  /** The lengths on offer, in minutes. */
-  lengths: [20, 40, 80],
+  budgets: [0.015, 0.03, 0.06],
   /** Minutes the effect takes to build, and to fade once the campaign is over. */
   build: 4,
   fade: 8,
   /** Two at once share the audience: each does this much of what it does alone. */
   atOnce: 2,
   shared: 0.8,
+  /** The minutes before a campaign that its result is held against, the fewest of them that tell something, and the minutes that it needs before it is judged. */
+  before: 30,
+  least: 5,
+  judge: 15,
 } as const;
 
 /** Campaigns are priced on what the shop would earn if it served everyone, but on at most `over` times what it did earn, once it has `minutes` of accounts. */

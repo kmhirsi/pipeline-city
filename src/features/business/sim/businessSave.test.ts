@@ -11,7 +11,7 @@ function trading(): Game {
     g.advanceBaseTick();
   }
   g.setPrice('everyday', 'premium');
-  g.promote({ type: 'everyday', budget: 1, length: 1 });
+  g.promote({ type: 'everyday', budget: 1 });
   for (let i = 0; i < 5 * MINUTE; i++) {
     g.advanceBaseTick();
   }
@@ -55,6 +55,25 @@ describe('the business in a save', () => {
     expect(b.s.campaigns).toHaveLength(1);
     expect(b.s.news).toHaveLength(0);
     expect(b.s.rows[0]?.income).toStrictEqual([1, 0, 0, 0, 0, 0]);
+  });
+
+  it('a campaign with a length and the budget that is gone goes on until its end', () => {
+    const g = trading();
+    const { business } = saveBusiness(g.trade);
+    const old = {
+      id: 7,
+      type: 'web',
+      budget: 12,
+      power: 0.12,
+      start: 60,
+      end: 2400,
+      over: false,
+      spent: 30,
+      brought: 44,
+    };
+    const b = new Trade(1);
+    restoreBusiness(b, { state: { ...business?.state, campaigns: [old] }, rng: 1 });
+    expect(b.s.campaigns[0]).toMatchObject({ budget: 12, power: 0.12, end: 2400, over: false, before: null });
   });
 
   it('a block that is not a block is refused', () => {

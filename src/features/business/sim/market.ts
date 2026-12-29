@@ -119,34 +119,12 @@ export function focusGoals(s: BusinessState, mix: PerType): PerType {
   );
 }
 
-/** How far the screens look ahead, in steps of some minutes. */
-const AHEAD = { steps: 20, minutes: 3 } as const;
-
-/** The market as it will be once a type has had this price and this boost for an hour, with the rest as it is now. A premium's pull follows what the shop is known for, and that follows the requests the pull brings: so it is played in steps. */
-export function lookAhead(
-  s: BusinessState,
-  mix: PerType,
-  at: { type: ClientType; boost: number; price: PriceLevel },
-): { weights: PerType; standing: Standing } {
-  const { type, boost, price } = at;
-  const { minutes } = AHEAD;
-  const mine = { ...s.types[type] };
-  const then = { ...s, types: { ...s.types, [type]: mine } };
-  for (let i = 0; i < AHEAD.steps; i++) {
-    const pull = pullOfPrice(price, standingOf(then, mix, { type, focus: mine.focus }));
-    mine.boost = glide(mine.boost, boost, { minutes, tau: boost > mine.boost ? CAMPAIGN.build : CAMPAIGN.fade });
-    mine.pricePull = glide(mine.pricePull, pull, { minutes, tau: MARKET.priceTau });
-    mine.focus = glide(mine.focus, focusGoals(then, mix)[type], { minutes, tau: KNOWN.tau });
-  }
-  return { weights: factorsOf(then, mix).weights, standing: standingOf(then, mix, { type, focus: mine.focus }) };
-}
-
 /** The pull a campaign adds: less for each extra dollar, and less when it shares the audience with another one. */
 export const boostOf = (power: number, atOnce: number): number =>
   CAMPAIGN.most * (1 - Math.exp(-power / CAMPAIGN.scale)) * (atOnce > 1 ? CAMPAIGN.shared : 1);
 
 /** What the campaigns of a type aim for: the strongest running one, less when two share the audience. */
-export function boostGoal(s: BusinessState, type: ClientType): number {
+function boostGoal(s: BusinessState, type: ClientType): number {
   const running = s.campaigns.filter((c) => !c.over);
   const mine = running.find((c) => c.type === type);
   return mine ? boostOf(mine.power, running.length) : 0;

@@ -18,7 +18,7 @@ function App({ b, app }: { b: BusinessSnap; app: MoneyApp }): JSX.Element {
   if (app === 'accounts' || !b.market) {
     return <Accounts b={b} />;
   }
-  return app === 'market' ? <Market m={b.market} /> : <Marketing b={b} m={b.market} />;
+  return app === 'market' ? <Market m={b.market} /> : <Marketing m={b.market} />;
 }
 
 export function LaptopScreen({ b, app }: { b: BusinessSnap; app: MoneyApp }): JSX.Element {

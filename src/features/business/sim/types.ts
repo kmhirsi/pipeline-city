@@ -19,9 +19,10 @@ export interface Ability {
 
 export interface Order {
   type: ClientType;
-  /** Which of the budgets and which of the lengths. */
+  /** Which of the budgets. */
   budget: number;
-  length: number;
+  /** The campaign (by its id) that stops for it. */
+  replaces?: number;
 }
 
 /** What a command answers. */
@@ -41,9 +42,12 @@ export interface TypeState {
   /** The town's demand against its normal one, and where it goes. */
   demand: number;
   goal: number;
-  /** Ticks of the PC's time a job takes, and its mean pay at a normal price; 0 until one is delivered. */
-  jobTicks: number;
-  jobPay: number;
+  /** The jobs of the type that these means come from, and the means (0 until one is delivered): the time that a job runs and what it pays at a normal price, both
+   * against the almanac's (`usual` in `works.ts`), and the ticks that its client waits, as the shop's reputation counts them. */
+  jobs: number;
+  ran: number;
+  paid: number;
+  wait: number;
 }
 
 /** A rival's moves in one type: its pull against its normal one (`mul` follows `goal`), its price cuts, the end of its campaign. */
@@ -73,12 +77,23 @@ export interface Campaign {
   budget: number;
   power: number;
   start: number;
-  /** The base tick it ends (or ended). */
-  end: number;
+  /** The base tick it ended; null while it runs. One from an old save can have an end ahead. */
+  end: number | null;
   over: boolean;
   spent: number;
-  /** The income it brought so far (an estimate: the part of the type's income that its boost explains). */
-  brought: number;
+  /** The shop in the minutes before it, and in the ones since; `before` is null when there were too few of them. */
+  before: Measure | null;
+  since: Measure;
+}
+
+/** Some minutes of the shop, summed up: the jobs of a type and of the others, the profit and its squares, and the pay factor of the level then. */
+export interface Measure {
+  minutes: number;
+  jobs: number;
+  others: number;
+  profit: number;
+  squares: number;
+  pay: number;
 }
 
 /** One finished minute: the income by type (in the order of `TYPE_IDS`), the running costs, what parts cost, the PC's busy share, the jobs. */
@@ -129,10 +144,11 @@ export interface BusinessState {
   norm: number;
   /** Dollars of fees and campaigns not yet taken (a part of a dollar). */
   owed: { net: number; ads: number };
-  /** The minute under way, the finished ones, and the PC's busy ticks since the last delivery. */
+  /** The minute under way, and the finished ones. */
   minute: Row;
   rows: Row[];
-  busyRun: number;
+  /** Ticks that machines worked, and ticks that the delivered jobs ran, both fading: jobs that run side by side share the time of a machine. */
+  pace: { worked: number; ran: number };
   purchases: Purchase[];
 }
 

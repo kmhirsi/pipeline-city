@@ -5,6 +5,7 @@ import type { Trade } from './trade';
 import { eachType, RIVAL_IDS, TYPE_IDS } from './clientTypes';
 import { CAMPAIGN, LEDGER, MARKET, PRICE_LEVELS, PRICES, REP, RIVAL } from './config';
 import { clamp } from './market';
+import { noMinutes } from './result';
 import { newRow, newState } from './state';
 import type { BusinessState, Campaign, NewsItem, Purchase, Row, SavedBusiness } from './types';
 
@@ -57,14 +58,24 @@ const FRESH_CAMPAIGN: Campaign = {
   budget: 1,
   power: 0,
   start: 0,
-  end: 0,
+  end: null,
   over: true,
   spent: 0,
-  brought: 0,
+  before: null,
+  since: noMinutes(1),
 };
 
-const readCampaign = (raw: Record<string, unknown>): Campaign | null =>
-  isTypeId(raw['type']) ? read(FRESH_CAMPAIGN, raw) : null;
+/** A campaign from before the results were kept has no `before`: its result is not told. */
+function readCampaign(raw: Record<string, unknown>): Campaign | null {
+  const { type, before, since } = raw;
+  return isTypeId(type)
+    ? {
+        ...read(FRESH_CAMPAIGN, raw),
+        before: isRecord(before) ? read(noMinutes(1), before) : null,
+        since: read(noMinutes(1), since),
+      }
+    : null;
+}
 
 const FRESH_NEWS: NewsItem = { id: 0, at: 0, type: 'everyday', text: '', up: true };
 const MOVES: readonly NonNullable<NewsItem['move']>['kind'][] = ['cut', 'ad', 'raise'];

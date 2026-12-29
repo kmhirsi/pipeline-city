@@ -50,7 +50,7 @@ const paidBy = (g: Game, id: number): number =>
 /** A whole short game at level 6 with one campaign, as its save. */
 function play(): string {
   const g = ticks(at(6), 300);
-  g.promote({ type: 'everyday', budget: 2, length: 0 });
+  g.promote({ type: 'everyday', budget: 2 });
   return JSON.stringify(ticks(g, 900).toSave());
 }
 
@@ -60,7 +60,7 @@ function draws(campaign: boolean): number {
   g.progress.poweredOn = true;
   ticks(g, 60);
   if (campaign) {
-    g.promote({ type: 'web', budget: 3, length: 2 });
+    g.promote({ type: 'web', budget: 2 });
   }
   return ticks(g, 600).machine.prng.getState();
 }
@@ -129,13 +129,13 @@ describe('the business in a game', () => {
 
   it('a job that crashes is lost: no income, less reputation in its type, and the accounts count it', () => {
     const g = ticks(at(5), MINUTE);
-    const { rep, jobPay } = g.trade.s.types.data;
+    const { rep, paid } = g.trade.s.types.data;
     g.tradeJob({ cls: 'db', arrival: 0, deadline: 100 }, { end: 'failed' });
     const { minute, types } = g.trade.s;
     expect(minute.failed[1]).toBe(1);
     expect([minute.lost[1], minute.income[1]]).toStrictEqual([0, 0]);
     expect(types.data.rep).toBeLessThan(rep);
-    expect(types.data.jobPay).toBe(jobPay);
+    expect(types.data.paid).toBe(paid);
     ticks(g, MINUTE);
     expect(g.snapshot().business?.accounts.failed).toBeGreaterThan(0);
     expect(shown(g, 'data').failed).toBeGreaterThan(0);
@@ -145,7 +145,7 @@ describe('the business in a game', () => {
     const g = new Game({ seed: 1, sandbox: true, preassembled: true });
     expect(g.snapshot().business?.market?.rivals).toBe(true);
     const { money } = g;
-    expect(g.promote({ type: 'web', budget: 1, length: 1 }).ok).toBe(true);
+    expect(g.promote({ type: 'web', budget: 1 }).ok).toBe(true);
     ticks(g, 3 * MINUTE);
     expect(g.money).toBe(money);
     expect(g.trade.s.campaigns[0]?.spent).toBeGreaterThan(0);
@@ -170,7 +170,7 @@ describe('the business in a game', () => {
 
   it('a type or a screen that is not open yet is refused with its level', () => {
     expect(ticks(at(4), 20).setPrice('web', 'cheap')).toMatchObject({ reason: 'marketing opens at level 5' });
-    expect(ticks(at(5), 20).promote({ type: 'secure', budget: 0, length: 0 })).toMatchObject({
+    expect(ticks(at(5), 20).promote({ type: 'secure', budget: 0 })).toMatchObject({
       reason: 'these clients come from level 9',
     });
   });
@@ -179,7 +179,7 @@ describe('the business in a game', () => {
     const g = ticks(at(5), 60);
     const { money } = g;
     const before = g.trade.weight('cli');
-    g.promote({ type: 'everyday', budget: 3, length: 1 });
+    g.promote({ type: 'everyday', budget: 2 });
     ticks(g, 10 * MINUTE);
     expect(g.snapshot().business?.market?.campaigns[0]?.spent).toBeGreaterThan(0);
     expect(g.trade.weight('cli')).toBeGreaterThan(before * 1.3);
@@ -195,7 +195,7 @@ describe('the business in a game', () => {
       economy: { startMoney: 0.6, baseDemandPerTick: 0, startQueue: [] },
     });
     ticks(g, 60);
-    expect(g.promote({ type: 'everyday', budget: 0, length: 2 }).ok).toBe(true);
+    expect(g.promote({ type: 'everyday', budget: 0 }).ok).toBe(true);
     ticks(g, 60 * MINUTE);
     expect(g.money).toBeGreaterThanOrEqual(0);
     expect(g.trade.s.campaigns.every((c) => c.over)).toBe(true);

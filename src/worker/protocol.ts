@@ -103,9 +103,9 @@ type Command =
   /** Client orders (docs/MID_GAME.md): take an offer, or give the running order back. */
   | { type: 'acceptOrder'; id: string }
   | { type: 'stopOrder' }
-  /** The laptop (features/business): the price for a type of client, a campaign for it (which of the budgets and lengths on offer; one that runs is changed), and its end. */
+  /** The laptop (features/business): the price for a type of client, a campaign for it (which of the budgets on offer; one that runs is changed, and one can take the place of another by its id), and its end. */
   | { type: 'setPrice'; client: string; price: string }
-  | { type: 'promote'; client: string; budget: number; length: number }
+  | { type: 'promote'; client: string; budget: number; replaces?: number }
   | { type: 'stopPromotion'; id: number }
   /** Who hands the clients out: all of them are shared (`on`; `balancer`: by the load balancer, else by the router alone), or the player splits the types by hand; `applySplit` splits them as the snapshot suggests. */
   | { type: 'setSharing'; on: boolean; balancer?: boolean | undefined }

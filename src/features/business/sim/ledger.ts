@@ -1,13 +1,11 @@
 // The accounts: one row a minute, the profit now, and whether the last parts bought have paid for themselves. See ../BUSINESS.md "The accounts".
 
 import { LEDGER, MINUTE } from './config';
-import { newRow } from './state';
+import { measureCampaigns } from './result';
+import { newRow, profitOf } from './state';
 import type { BusinessState, Purchase, Row } from './types';
 
 const sum = (xs: readonly number[]): number => xs.reduce((n, x) => n + x, 0);
-
-/** Income less the running costs. Parts are not in it: they are bought once, and have their own list. */
-export const profitOf = (r: Row): number => sum(r.income) - r.power - r.net - r.ads;
 
 /** The mean profit a minute over the last `minutes` rows, or null with none. */
 export function meanProfit(rows: readonly Row[], minutes: number): number | null {
@@ -45,6 +43,7 @@ function measure(s: BusinessState, profit: number, levelPay: number): void {
 export function closeMinute(s: BusinessState, levelPay: number): void {
   const row = s.minute;
   measure(s, profitOf(row), levelPay);
+  measureCampaigns(s.campaigns, row, levelPay);
   s.rows.push(row);
   if (s.rows.length > LEDGER.rows) {
     s.rows.splice(0, s.rows.length - LEDGER.rows);
@@ -78,4 +77,10 @@ export function addPurchase(
     paid: false,
   });
   s.purchases = s.purchases.slice(-LEDGER.parts);
+}
+
+/** The mean of a number over the last minutes of the accounts. */
+export function lastMean(rows: readonly Row[], of: (r: Row) => number): number {
+  const last = rows.slice(-LEDGER.now);
+  return last.length === 0 ? 0 : sum(last.map((r) => of(r))) / last.length;
 }

@@ -5,7 +5,7 @@ import type { Prng } from '@/core/sim/prng';
 import { TYPE_IDS, typeOfClass } from './clientTypes';
 import * as campaigns from './campaigns';
 import { MINUTE, NORM, PRICES, REP, STEP_TICKS, UNLOCK } from './config';
-import type { BusinessSnap } from './snapTypes';
+import type { BusinessSnap, Forecaster } from './snapTypes';
 import { addPurchase, closeMinute, meanIncome } from './ledger';
 import * as market from './market';
 import { landNews, planNews, rivalsAnswer } from './news';
@@ -38,10 +38,20 @@ export interface JobEnd {
   late: boolean;
   pay: number;
   base: number;
+  /** Ticks from its arrival, as the reputation counts them, and the ones that it ran. */
+  waited: number;
+  ran: number;
+  /** The ticks and the pay that the almanac has for it, at a normal price. */
+  usual: { ticks: number; pay: number };
 }
 
 /** What a job is taken to pay at level 1 until the first one is delivered: about 30 ticks of work. */
 const FIRST_PAY = 6;
+
+/** The least that a new job counts in the means of its type, the power that its wait counts with, and what a minute leaves of the times in `pace`. */
+const LEARN = 0.05;
+const WAIT = 0.75;
+const FADE = 0.95;
 
 /** A running mean that starts at its first value. */
 const ema = (old: number, now: number, weight: number): number => (old === 0 ? now : old + weight * (now - old));
@@ -58,6 +68,8 @@ export class Trade {
   wattSeen: number | null = null;
   /** The laptop's numbers as the last snapshot sent them; null when they must be made again. */
   view: BusinessSnap | null = null;
+  /** The last forecast and when it was made: it plays many futures, so it is made once a minute and after a command. Not saved. */
+  sees: { tick: number; told: Forecaster } | null = null;
 
   /** The machines that worked in this tick, and all of them. Not saved. */
   private working = 0;
@@ -107,6 +119,12 @@ export class Trade {
     return norm === 0 || Math.abs(live / norm - 1) > 0.25 ? live : norm;
   }
 
+  /** The player changed something: the laptop answers at once. */
+  changed(): void {
+    this.view = null;
+    this.sees = null;
+  }
+
   /** One step of the market and the accounts. Returns the dollars to take and what to tell the player. */
   step(shop: Shop): { take: number; notes: string[] } {
     this.shop = shop;
@@ -135,6 +153,9 @@ export class Trade {
       s.types[t].rep = market.meanRep(s.types, shop.mix);
     }
     const { cost, ended } = campaigns.runCampaigns(s, shop.tick, minutes);
+    if (ended.length > 0) {
+      this.changed();
+    }
     s.owed.ads += cost;
     s.minute.ads += cost;
     market.moveMarket(s, shop, minutes);
@@ -157,6 +178,7 @@ export class Trade {
     owed.net -= net;
     owed.ads -= ads;
     if (net + ads > shop.money && campaigns.stopAll(this.s, shop.tick)) {
+      this.changed();
       notes.push('no money left: the campaigns stop');
     }
     return Math.min(net + ads, shop.money);
@@ -171,16 +193,19 @@ export class Trade {
   /** Every base tick, after the machines: the part of them that worked. The minute closes on the minute. */
   tick(now: { tick: number; levelPay: number }): void {
     const { s } = this;
-    const busy = this.working / Math.max(1, this.metered);
+    const { working } = this;
+    const busy = working / Math.max(1, this.metered);
     this.working = 0;
     this.metered = 0;
     if (s.opened === null) {
       return;
     }
     s.minute.busy += busy / MINUTE;
-    s.busyRun += busy;
+    s.pace.worked += working;
     if ((now.tick - s.opened) % MINUTE === 0 && now.tick > s.opened) {
       closeMinute(s, now.levelPay);
+      s.pace.worked *= FADE;
+      s.pace.ran *= FADE;
     }
   }
 
@@ -194,15 +219,12 @@ export class Trade {
     const at = TYPE_IDS.indexOf(type);
     if (job.end === 'done') {
       s.minute.done[at] = (s.minute.done[at] ?? 0) + 1;
-      this.learn(type, job.base);
+      this.learn(type, job);
       this.earn(type, job.pay);
     } else {
       const { lost, failed } = s.minute;
       const list = job.end === 'failed' ? failed : lost;
       list[at] = (list[at] ?? 0) + 1;
-    }
-    if (job.end === 'failed') {
-      s.busyRun = 0; // (its time on the PC is no part of the next job's)
     }
     if (s.marketOpened !== null) {
       const goal = job.end === 'done' ? market.deliveredGoal(job.used, job.late) : REP.goal[job.end];
@@ -210,30 +232,29 @@ export class Trade {
     }
   }
 
-  /** The PC's busy time since the last delivery counts for this job (jobs that run side by side share it). */
-  private learn(type: ClientType, base: number): void {
+  /** What a job of a type takes and pays: the mean of the first jobs, then the last ones count more. */
+  private learn(type: ClientType, { base, waited, ran, usual }: JobEnd): void {
     const { s } = this;
     const t = s.types[type];
-    t.jobTicks = ema(t.jobTicks, Math.max(1, s.busyRun), 0.12);
-    t.jobPay = ema(t.jobPay, base, 0.12);
+    t.jobs++;
+    const weight = Math.max(LEARN, 1 / t.jobs);
+    const mean = (old: number, now: number): number => old + (now - old) * weight;
+    t.ran = mean(t.ran, Math.max(1, ran) / usual.ticks);
+    t.paid = mean(t.paid, base / usual.pay);
+    // (the reputation follows each wait, so one long wait counts for less than its ticks)
+    t.wait = mean(t.wait ** WAIT, Math.max(1, waited) ** WAIT) ** (1 / WAIT);
     s.jobPay = ema(s.jobPay, base, 0.06);
-    s.busyRun = 0;
+    s.pace.ran += Math.max(1, ran);
   }
 
   /** Money from a type of client (a fee is negative). */
   earn(type: ClientType, dollars: number): void {
-    const { s, shop } = this;
+    const { s } = this;
     if (s.opened === null) {
       return;
     }
     const at = TYPE_IDS.indexOf(type);
     s.minute.income[at] = (s.minute.income[at] ?? 0) + dollars;
-    if (shop && s.types[type].boost > 0.01 && dollars > 0) {
-      const at0 = { rep: s.rep, rivals: market.rivalsNow(s, type), demand: s.types[type].demand };
-      const pull = market.pulls(s, shop.mix)[type];
-      const without = market.weightOf({ ...at0, pull: pull / (1 + s.types[type].boost) });
-      campaigns.creditCampaign(s, type, dollars * (1 - without / market.weightOf({ ...at0, pull })));
-    }
   }
 
   /** A part was bought (or sold: a negative price). */

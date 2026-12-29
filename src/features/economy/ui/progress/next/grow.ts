@@ -4,6 +4,7 @@ import { proposed } from '@/features/network/ui/balancerModel';
 import type { LevelGoal } from '../leveluiGoal';
 import { projectOf } from '../leveluiProjects';
 import type { Advice, Ask } from './advice';
+import { moreClients } from './campaignAdvice';
 import { fitFix } from './fitFix';
 import { goesIn } from './goesIn';
 import { ladderFor } from '../../shop/pickerLadder';
@@ -12,8 +13,6 @@ import { offerNow } from './stops';
 
 /** A part that costs this share of the project or less does not hold it up. */
 const SMALL = 1 / 4;
-/** With less work than this the machines have time for more clients. */
-const QUIET = 0.6;
 /** The projects that come whole: the player gives them a place. */
 const WHOLE: ReadonlySet<string> = new Set(['pc2', 'rack1', 'rack2']);
 
@@ -49,32 +48,6 @@ function project(a: Ask, goal: LevelGoal | null): Advice[] {
   const step = goal?.ready === true ? projectFix(a, goal) : null;
   return goal && step
     ? [{ id: `goal:${goal.at}`, weight: 'more', cost: 0.5, machine: null, head: goal.need, ...step }]
-    : [];
-}
-
-/** The machines have time and no job waits: more clients are the way up, once the laptop can call them and the money for it is there. */
-function moreClients({ s, machines }: Ask): Advice[] {
-  const { business } = s,
-    calls = business?.market?.campaigns.some((c) => !c.over) === true,
-    waits = s.net.offers.length + s.tray.length > 0 || machines.some((m) => m.work.some((w) => w.at === 'line')),
-    known = (s.jobLog ?? []).length > 0;
-  return business?.market &&
-    known &&
-    !calls &&
-    !waits &&
-    business.accounts.busy < QUIET &&
-    s.money >= (business.market.budgets[0] ?? Infinity) * 20
-    ? [
-        {
-          id: 'clients',
-          weight: 'more',
-          cost: 0.1,
-          machine: null,
-          head: machines.length > 1 ? 'Your machines have time for more jobs' : 'Your PC has time for more jobs',
-          why: 'A campaign brings more clients. You choose who and for how much.',
-          fix: { label: 'Open Marketing', act: { go: { to: 'marketing' } } },
-        },
-      ]
     : [];
 }
 

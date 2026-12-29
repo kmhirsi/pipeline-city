@@ -25,6 +25,8 @@ export const APP_LEVEL: Readonly<Record<LaptopApp, number>> = {
 export const laptopApp = signal<LaptopApp>('accounts');
 /** The type of client that the marketing and market screens are about. */
 export const laptopType = signal<ClientType>('everyday');
+/** The size of campaign that the marketing screen shows: the middle one at first. */
+export const laptopBudget = signal(1);
 
 /** The page of the servers comes with the first rack: on the level that sells it, or with a rack in the room. */
 const serversReady = (s: Snapshot | null): boolean =>

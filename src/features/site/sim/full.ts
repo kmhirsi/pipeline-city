@@ -1,7 +1,7 @@
 // The last goal of the game (SITE.md "The last goal"): the room does a good part of what a flat full of the best machines could do (`output.ts`), for some minutes, and
 // earns with it. No count of machines and no watts: any mix of PCs and racks gets there, and a better machine counts for more. It is reached once in a game.
 
-import { profitOf } from '../../business/sim/ledger';
+import { profitOf } from '../../business/sim/state';
 import type { Row } from '../../business/sim/types';
 import type { SitePower } from './power';
 

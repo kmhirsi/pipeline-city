@@ -7,6 +7,7 @@ import * as jobLogSim from '../../jobs/sim/joblog';
 import type { Game } from '@/worker/game/game';
 import { machineTag } from '@/worker/game/internal';
 import type * as gameInternal from '@/worker/game/internal';
+import { jobTicks, longJobTicks } from './jobTicks';
 
 /** The program wrote its result onto the plugged key: the key holds it now. */
 export function afterMachine(this: Game): void {
@@ -105,7 +106,16 @@ export function addLog(
   const { k, outcome, pay, late } = opts;
   const done = outcome === 'done';
   if (outcome === 'done' || outcome === 'expired' || outcome === 'declined' || outcome === 'failed') {
-    this.tradeJob(k, { end: outcome, pay, late, price: this.priceOf(k) });
+    this.tradeJob(k, {
+      end: outcome,
+      pay,
+      late,
+      price: this.priceOf(k),
+      waited: this.baseTick - k.arrival - longJobTicks(k),
+      ran: done ? k.doneAt - this.ranOf(k) : 0,
+      usual: jobTicks(k),
+      payMul: k.payMul,
+    });
   }
   this.orderJob(k, outcome);
   this.jobLog.push({

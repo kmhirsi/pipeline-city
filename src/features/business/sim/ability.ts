@@ -1,6 +1,7 @@
 // What part of each type's requests the PC can run, and what the rest needs.
 
 import { needsMet, NO_CAPS } from '../../economy/sim/levels';
+import { JOB_TICKS, jobTicks } from '../../economy/sim/jobTicks';
 import type { JobClassDef } from '../../economy/sim/levelsClasses';
 import type { Caps } from '../../economy/sim/levelsNeed';
 import { classBlocked, JOB_DEX, taskLevel, taskNeeds } from '../../jobs/sim/jobdex';
@@ -8,13 +9,16 @@ import type { Game } from '@/worker/game/game';
 import { eachType, typeOfClass } from './clientTypes';
 import type { Ability, ClientType } from './types';
 
-/** The kinds of job a class sends at `level`, each with its share of the class and what it needs. */
-function kindsOf(c: JobClassDef, level: number): { share: number; needs: JobClassDef['needs'] }[] {
+/** The kinds of job a class sends at `level`, each with its share of the class, what it needs and the time that the almanac gives it. */
+export function kindsOf(
+  c: JobClassDef,
+  level: number,
+): { share: number; needs: JobClassDef['needs']; ticks: number }[] {
   const open = JOB_DEX.filter((e) => e.cls === c.id && e.planned !== true && taskLevel(e) <= level);
   const total = open.reduce((n, e) => n + (e.weight ?? 1), 0);
   return total === 0 || classBlocked(c, level, new Set())
-    ? [{ share: 1, needs: c.needs }]
-    : open.map((e) => ({ share: (e.weight ?? 1) / total, needs: taskNeeds(e) }));
+    ? [{ share: 1, needs: c.needs, ticks: jobTicks({ ...c, type: c.id, cls: c.id }) }]
+    : open.map((e) => ({ share: (e.weight ?? 1) / total, needs: taskNeeds(e), ticks: JOB_TICKS[e.id] ?? 0 }));
 }
 
 /** The part of the jobs of a class (0 to 1) that a machine with these parts can run. */

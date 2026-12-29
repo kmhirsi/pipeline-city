@@ -144,7 +144,7 @@ The player changes a price or pays to bring more requests.
 
 1. The player opens the laptop. `src/features/business/ui/Laptop.tsx` Frame: The laptop
 2. The player reads the market by client type. `src/features/business/ui/Market.tsx` Frame: The Market screen
-3. The player starts a campaign. `src/features/business/ui/Marketing.tsx` Frame: The Marketing screen
+3. The player sees what each price and campaign should change, and starts a campaign. It runs until the player stops it. `src/features/business/ui/Marketing.tsx` Frame: The Marketing screen
 4. The sim applies the price and the campaign to the demand. `src/features/business/sim/market.ts`
 5. The accounts show the result. `src/features/business/ui/Accounts.tsx` Frame: The Accounts screen
 

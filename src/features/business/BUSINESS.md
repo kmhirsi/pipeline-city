@@ -1,6 +1,6 @@
 # Business: the market, marketing and the accounts
 
-The laptop on the desk has four screens: **Marketing**, **Market**, **Accounts** and **Servers**. They state facts and estimates. They never name the best move. The clock keeps running while the laptop is open. Every rate is **a minute** (60 base ticks), and every time is in minutes.
+The laptop on the desk has four screens: **Marketing**, **Market**, **Accounts** and **Servers**. They state facts and estimates, and what a choice should change before the player makes it. An estimate says "about", with a range. The advice comes from the adviser (`economy/ui/progress/next/`), by the same forecast. The clock keeps running while the laptop is open. Every rate is **a minute** (60 base ticks), and every time is in minutes.
 
 | Opens at | What                                                                                |
 | -------- | ----------------------------------------------------------------------------------- |
@@ -15,8 +15,9 @@ The sandbox has every screen from the start. Its money stands still.
 
 - `sim/config.ts`: every number. `sim/types.ts`: the state and the small types. `sim/snapTypes.ts`: what the laptop shows.
 - `sim/trade.ts`: the `Trade` object. It holds the state and never reads the game. The shared `Business` of the machines (`worker/game/business.ts`) owns it. `sim/businessGame.ts`: the `Game` methods that feed it.
-- `sim/market.ts` (share, weights, reputation), `news.ts` (demand and rivals), `campaigns.ts`, `ledger.ts` (the accounts), `ability.ts` (what the PC can run), `forecast.ts` (what a campaign should bring), `businessSnap.ts`, `businessSave.ts`.
-- `ui/`: `laptopState.ts` (`openLaptop(app?)`, `closeLaptop`, `toggleLaptop`), `Laptop.tsx` (the frame), one file for each screen, `facts.ts` (every sentence with a state in it), `tiles.ts` (the figures on the home screen of the 3D laptop), `format.ts` (numbers).
+- `sim/market.ts` (share, weights, reputation), `news.ts` (demand and rivals), `campaigns.ts`, `ledger.ts` (the accounts), `ability.ts` (what the PC can run), `businessSnap.ts` and `marketSnap.ts` (the snapshot), `businessSave.ts`.
+- The forecast: `forecast.ts` (the plans), `ahead.ts` (the market in an hour), `outlook.ts` (the jobs and the pay of a shop with other clients), `works.ts` (the machines), `verdict.ts` (what a plan means in one word; the laptop and the adviser both ask it). `result.ts`: what a campaign really did.
+- `ui/`: `laptopState.ts` (`openLaptop(app?)`, `closeLaptop`, `toggleLaptop`), `Laptop.tsx` (the frame), one file for each screen, `facts.ts` and `outcome.ts` (every sentence with a state in it), `tiles.ts` (the figures on the home screen of the 3D laptop), `format.ts` (numbers).
 - `ui/servers/`: the Servers screen ([`docs/SERVER_RACK.md`](../../../docs/SERVER_RACK.md) "The controller"). `serversModel.ts` and `leadsModel.ts` have its words and places, `serversState.ts` what the player holds and the drag, `RackPicture.tsx` the picture.
 - The types of client and their job classes come from the router's port table (`network/sim/ports.ts`): there is one list.
 
@@ -43,7 +44,7 @@ The business touches the rest of the game only here:
 
 The arrivals still take two draws a tick from the machine's stream. The news has its own stream, made from the game's seed. A game below level 5 has a weight, a demand and a pay factor of exactly 1, and one below level 4 pays no fee: it plays as it did before the market.
 
-Several machines share one market. "The PC has time" counts all of them: their busy part is the mean, and a job's time is its part of all of them. What the PC can run is asked of the machine that the port table sends the type to. A type comes more often for each machine that it has beside the first one: a PC once, a server by its cores (`economy/sim/ownMachine.ts`, `clientShare.ts`): that is in `arrivalMix` and in the flow, under the market, so a campaign or a price works on top of it.
+Several machines share one market. What the PC can run is asked of the machine that the port table sends the type to. A type comes more often for each machine that it has beside the first one: a PC once, a server by its cores (`economy/sim/ownMachine.ts`, `clientShare.ts`): that is in `arrivalMix` and in the flow, under the market, so a campaign or a price works on top of it.
 
 ## The market
 
@@ -88,15 +89,47 @@ The Marketing screen tells under the prices whether a premium holds for this typ
 
 ### Campaigns
 
-A campaign has a type, a budget a minute and a length (20, 40 or 80 minutes). The boost is `6 x (1 - e^(-budget share / 0.025))`: each extra dollar does less. It builds up over about 4 minutes and fades over about 8 after the end. The town takes the shop for a specialist: the pull in every other type is divided by `1 + boost x the type's usual part of the work`. Two run at once at most, and then each does 80 %. A new order for a type that has a campaign changes that campaign.
+A campaign has a type and a budget a minute, and it runs until the player stops it. The boost is `6 x (1 - e^(-budget share / 0.025))`: each extra dollar does less. It builds up over about 4 minutes and fades over about 8 after the end. The town takes the shop for a specialist: the pull in every other type is divided by `1 + boost x the type's usual part of the work`. A new order for a type that has a campaign changes the budget of that campaign.
 
-The four budgets are 1.5, 3, 6 and 12 % of the **norm**: what the shop would earn if it served all its requests, but at most 1.5 times what it did earn in the last hour. The norm moves in steps of 25 %, so the prices hold still on the screen. With no money left the campaigns stop.
+**Two run at once at most.** Then each does 80 %, and each takes clients from the other. The Marketing screen says so at the top, with the two places, also when none runs. With both places taken, a new campaign takes the place of one that the player picks.
+
+The three budgets are 1.5, 3 and 6 % of the **norm**: what the shop would earn if it served all its requests, but at most 1.5 times what it did earn in the last hour. The norm moves in steps of 25 %, so the prices hold still on the screen. With no money left the campaigns stop.
+
+A campaign from an old save keeps its budget and its end (`Campaign.end`), also the fourth budget that is gone. The screen says "ends in" for it. It has no numbers from before its start, so its result is not told.
 
 The player can promote work that the PC cannot do. The screen warns in words and in colour. The requests come, expire, and cost reputation in that type.
 
-"Brought" is an estimate: the part of the type's income that its boost explains.
+**The result** of a campaign (`result.ts`) is the shop since its start against the 30 minutes before it: the jobs of the type, the other jobs, and the profit after all costs. It counts every other change of the same time too. In the first 15 minutes it says "too early". After that it names the money only when the difference is larger than chance, by the spread of the minutes; else it says "too close to tell".
 
-**The forecast** plays the market an hour ahead with the price and the budget that are looked at (`lookAhead`), so it knows that a campaign makes a premium hold. It tells the requests that the campaign adds, the requests of other work that go elsewhere, and the money: the pay of what the PC has time for, less the pay of the work that goes. It takes the town's demand, the reputation and the PC as they are now. Against runs of an hour (levels 5, 7 and 9, three seeds each), the requests it promises are 0.8 to 1.2 of the ones that come on average; one run differs by up to a half.
+### The forecast
+
+Why a campaign often brings less than its clients pay:
+
+- The clients that it turns away paid nearly as much.
+- Longer jobs make every client wait longer. The reputation of the shop falls, and with it all the work.
+- A full machine sends clients away.
+- The rivals answer.
+
+So the forecast plays both futures of the shop, with the change and without it, and tells the difference. The market comes from the real rules, played for an hour on a copy (`ahead.ts`). The shop (`outlook.ts`) is the point where the clients that come, the wait that they cause and the reputation that brings them hold each other. It reads the machines by the types that they serve, so free sharing, the port table and the load balancer count. The forecast is made again once a minute and after each command. It learns from each delivery how long a job runs, waits and pays against the almanac (`TypeState`). A type with no delivery yet is "not known".
+
+**The range** is 15 % of the money that moves between the types. Inside it the verdict is "Not sure": the profit can go up or down. Outside it the sign was right in 123 of 145 cases (levels 5 to 11, up to 16 seeds each).
+
+The mean of the forecasts against played games: dollars a minute of the middle budget, minutes 15 to 90 after the start, 16 seeds (3 to 8 at levels 9 and 10).
+
+| Level | Everyday: told, real | Calculation: told, real | Data: told, real | Web: told, real |
+| ----- | -------------------- | ----------------------- | ---------------- | --------------- |
+| 5     | -0.1, -0.4           | -0.3, +0.1              | -0.8, -2.2       | +0.5, +0.8      |
+| 6     | -1.2, -2.0           | -0.8, -0.4              | -0.6, -1.0       | +0.7, +1.5      |
+| 7     | -2.1, -2.5           | +0.1, +0.5              | +0.4, -0.4       | +1.4, +1.7      |
+| 8     | -0.1, -0.7           | +1.3, +1.7              | -3.5, -3.6       | +3.9, +3.5      |
+| 9     | +1.3, +0.3           | +1.0, +1.2              | +0.4, +0.9       | -1.4, +0.2      |
+| 10    | +4.0, +1.8           | +0.8, -0.1              | -2.0, +0.4       | -3.1, -0.9      |
+
+Secure and Compute lose $2 to $4 at levels 9 and 10, told and real. The profit without a campaign is about $7 a minute at level 5 and $22 from level 6. So the forecast has the size right, and a mean under about $1 has no sure sign. With several PCs that each serve other types the forecast is less sure: at level 11 with two PCs it told +$12 for Web and +$2 came.
+
+What the numbers say: **with a general PC and normal prices only a Web campaign pays at levels 5 to 8, and Calculation a little at 7 and 8.** Everyday and Data lose. At levels 9 and 10 only Everyday and Calculation can pay with such a PC, by $2 a minute at the most. A PC that is built for the work makes the campaign pay (see "The balance study"), and a premium that holds pays more.
+
+`forecast.long.test.ts` (heavy) plays a part of this again: the sign and the size of the mean at levels 5, 6 and 8, and for two campaigns at once.
 
 A premium that is set together with a new Calculation campaign does not hold: the clients leave before the town knows the shop. It holds once the campaign has run for about 20 minutes. The line under the prices says so at each time.
 

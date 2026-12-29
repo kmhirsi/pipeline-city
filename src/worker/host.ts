@@ -161,7 +161,16 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   acceptOrder: (g, msg) => refusable(g, 'acceptOrder', g.acceptOrder(msg.id)),
   stopOrder: (g) => refusable(g, 'stopOrder', g.stopOrder()),
   setPrice: (g, msg) => refusable(g, 'setPrice', g.setPrice(msg.client, msg.price)),
-  promote: (g, msg) => refusable(g, 'promote', g.promote({ type: msg.client, budget: msg.budget, length: msg.length })),
+  promote: (g, msg) =>
+    refusable(
+      g,
+      'promote',
+      g.promote({
+        type: msg.client,
+        budget: msg.budget,
+        ...(msg.replaces !== undefined && { replaces: msg.replaces }),
+      }),
+    ),
   stopPromotion: (g, msg) => refusable(g, 'stopPromotion', g.stopPromotion(msg.id)),
   placePc: (g, msg) => refusable(g, 'placePc', placePc(g, msg.place)),
   plugRoom: (g) => refusable(g, 'plugRoom', plugRoom(g)),

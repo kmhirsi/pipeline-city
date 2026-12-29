@@ -1,51 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import type { AccountsSnap, CampaignSnap, Forecast, MarketSnap, TypeSnap } from '../sim/snapTypes';
-import { accountsFact, factFor, marketFact, marketingFact, needs, premiumFact, typeState, verdict } from './facts';
+import { describe, expect, it, test } from 'vitest';
+import type { AccountsSnap, MarketSnap, TypeSnap } from '../sim/snapTypes';
+import { accountsFact, factFor, marketFact, marketingFact, needs, premiumFact, typeState } from './facts';
+import { campaign, market, plan, type } from './testkit';
 
-const type = (over: Partial<TypeSnap> = {}): TypeSnap => ({
-  id: 'data',
-  level: 2,
-  reached: true,
-  here: true,
-  rep: 50,
-  price: 'normal',
-  town: 4,
-  requests: 1,
-  share: 0.25,
-  trend: 0,
-  pay: 100,
-  jobMinutes: 0.5,
-  can: 1,
-  missing: [],
-  lost: 0,
-  failed: 0,
-  atPrice: [1.3, 1, 0.8],
-  standing: { known: 0, good: 1, part: 0.12, soon: 0.12, partAll: 0.34, repAll: 62 },
-  adds: [0.2, 0.4, 0.6, 0.8],
-  takes: [0, 0, 0, 0],
-  rivals: [],
-  ...over,
-});
-const campaign = (over: Partial<CampaignSnap> = {}): CampaignSnap => ({
-  id: 1,
-  type: 'data',
-  budget: 10,
-  over: false,
-  minutesLeft: 20,
-  startedAgo: 20,
-  adds: 0.4,
-  spent: 200,
-  brought: 300,
-  ...over,
-});
-/** A market with one type in it, made from what differs from a usual one. */
-const market = (over: Partial<TypeSnap> = {}, campaigns: CampaignSnap[] = []): MarketSnap => ({
-  types: [type(over)],
-  news: [],
-  campaigns,
-  budgets: [5, 10, 20, 40],
-  rivals: false,
-});
 const accounts = (over: Partial<AccountsSnap> = {}): AccountsSnap => ({
   profit: 90,
   before: null,
@@ -58,52 +15,35 @@ const accounts = (over: Partial<AccountsSnap> = {}): AccountsSnap => ({
   purchases: [],
   ...over,
 });
-const cast = (over: Partial<Forecast>): Forecast => ({
-  budget: 10,
-  adds: 0.4,
-  served: 0.4,
-  takes: 0,
-  room: 1,
-  cost: 400,
-  income: 900,
-  verdict: 'fits',
-  ...over,
-});
-
-describe('the state of a type of client', () => {
+describe('the time of the machines for more clients of a type', () => {
   it.each([
-    [{ reached: false, level: 9 }, 'Level 9'],
-    [{ here: false }, 'None now'],
-    [{ here: false, id: 'web' as const }, 'No plan'],
-    [{ can: 0 }, 'PC cannot'],
-    [{ jobMinutes: null }, 'No job yet'],
-    [{ jobMinutes: 0.5 }, 'PC has time'],
-    [{ jobMinutes: 30 }, 'PC is full'],
+    [{ can: 0 }, 'Cannot do it'],
+    [{}, 'Yes'],
+    [{ campaigns: [plan(), plan({ busy: 0.96 })] }, 'Just'],
+    [{ campaigns: [plan(), plan({ busy: 0.97, away: 0.2 })] }, 'No'],
   ])('%o reads "%s"', (over, text) => {
-    const t = type(over);
-    expect(typeState(t, market(over), 0.5).text).toBe(text);
-  });
-
-  it('a type with a campaign says that it runs', () => {
-    const m = market({}, [campaign()]);
-    expect(typeState(type(), m, 0.5).text).toBe('Running');
+    expect(typeState(type(over)).text).toBe(text);
   });
 });
+
+/** A market with a campaign that runs for its one type. */
+const running = (over: Partial<TypeSnap>): MarketSnap => market([type(over)], [campaign()]);
 
 describe('the line at the top of a screen', () => {
   it('work that expires comes first, then a campaign that loses money, then the use of the PC', () => {
-    const expiring = market({ can: 0, lost: 0.3 }, [campaign()]);
-    const losing = market({}, [campaign({ brought: 50 })]);
-    const earning = market({}, [campaign()]);
+    const expiring = running({ can: 0, lost: 0.3, stop: plan() });
+    const losing = running({ stop: plan({ gain: 12 }) });
+    const earning = running({ stop: plan({ gain: -12 }) });
     expect(marketingFact(expiring, accounts()).text).toBe(
       '0.30 Data requests a minute expire: your PC cannot run them.',
     );
-    expect(marketingFact(losing, accounts()).text).toBe('The Data campaign has cost $200 and brought $50.');
+    expect(marketingFact(losing, accounts()).text).toBe('The Data campaign likely loses about $12 a minute.');
     expect(marketingFact(earning, accounts()).text).toBe('70% of the PC time was in use in the last minutes.');
   });
 
   it('the market says what the town sends', () => {
-    expect(marketFact(market()).text).toBe('The town sends 4.0 requests a minute. 1.0 of them come to you.');
+    const m = market([type()]);
+    expect(marketFact(m).text).toBe('The town sends 4.0 requests a minute. 1.0 of them come to you.');
   });
 
   it('the accounts say what the costs take, or the loss, or that it is too early', () => {
@@ -145,25 +85,7 @@ describe('the line under the price', () => {
   });
 });
 
-describe('the verdict on a campaign', () => {
-  it('says how much other work goes elsewhere', () => {
-    expect(verdict(type(), cast({ takes: 0.3 })).text).toBe(
-      'Your PC has time for 1.0 more a minute. 0.30 requests a minute of other work go elsewhere.',
-    );
-  });
-
-  it('work the PC cannot do is a clear warning, with what is missing and what it costs', () => {
-    const v = verdict(type({ can: 0, missing: ['a TPM', 'ECC memory'] }), cast({ verdict: 'cannot' }));
-    expect(v).toStrictEqual({
-      tone: 'bad',
-      head: 'Your PC cannot do Data work',
-      text: 'It needs a TPM and ECC memory. These requests expire, and that costs reputation with Data clients.',
-    });
-  });
-
-  it('work the PC can do in part says how much it cannot', () => {
-    const v = verdict(type({ can: 0.75, missing: ['128K RAM'] }), cast({ verdict: 'part' }));
-    expect(v.text).toBe('Your PC has time for 1.0 more a minute. 25% of this work needs 128K RAM.');
-    expect(needs(type({ missing: ['a', 'b', 'c'] }))).toBe('a, b and c');
-  });
+test('what a type needs reads as a list', () => {
+  expect(needs(type({ missing: ['a TPM'] }))).toBe('a TPM');
+  expect(needs(type({ missing: ['a', 'b', 'c'] }))).toBe('a, b and c');
 });

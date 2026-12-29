@@ -47,9 +47,8 @@ const ad = (over: Partial<CampaignSnap> = {}): CampaignSnap => ({
   over: false,
   minutesLeft: 3,
   startedAgo: 20,
-  adds: 0.4,
   spent: 200,
-  brought: 300,
+  result: null,
   ...over,
 });
 const business = (profit: number | null, campaigns: CampaignSnap[] = []): BusinessSnap => ({
@@ -64,7 +63,14 @@ const business = (profit: number | null, campaigns: CampaignSnap[] = []): Busine
     failed: 0,
     purchases: [],
   },
-  market: { types: [], news: [], campaigns, budgets: [], rivals: false },
+  market: {
+    types: [],
+    news: [],
+    campaigns,
+    budgets: [],
+    now: { jobs: 0, cost: 0, rep: 1, busy: 0, machines: 1 },
+    rivals: false,
+  },
 });
 
 describe('the plate of the laptop', () => {
@@ -78,9 +84,11 @@ describe('the plate of the laptop', () => {
     expect(laptopThing(business(null))).toMatchObject({ word: 'No profit yet', tone: 'idle' });
   });
 
-  it('says how long the campaign has left, or how many run', () => {
+  it('says whom the campaign calls, how long an old one has left, or how many run', () => {
+    const steady = [ad({ minutesLeft: null })];
+    expect(laptopThing(business(45, steady))?.name).toBe('Ad: Web');
     const one = laptopThing(business(45, [ad(), ad({ id: 2, over: true })]));
-    expect(one?.name).toBe('Ad, 3 min left');
+    expect(one?.name).toBe('Ad: Web, 3 min left');
     expect(one?.title).toContain('An ad for web clients runs, 3 min left');
     const two = [ad(), ad({ id: 2 })];
     expect(laptopThing(business(45, two))?.name).toBe('2 campaigns');

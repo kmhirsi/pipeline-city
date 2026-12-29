@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { eachType, RIVAL_IDS, TYPE_IDS } from './clientTypes';
+import { lookAhead } from './ahead';
 import { BOUNDS, CAMPAIGN, KNOWN, PRICES, REP } from './config';
 import {
   boostOf,
@@ -7,12 +8,12 @@ import {
   factorsOf,
   feedRep,
   focusGoals,
-  lookAhead,
   moveMarket,
   pulls,
   shareOf,
   standingOf,
 } from './market';
+import { noMinutes } from './result';
 import { newState } from './state';
 import type { BusinessState, Campaign, ClientType } from './types';
 
@@ -25,10 +26,11 @@ const campaign = (type: ClientType): Campaign => ({
   budget: 5,
   power: 0.05,
   start: 0,
-  end: 9e9,
+  end: null,
   over: false,
   spent: 0,
-  brought: 0,
+  before: null,
+  since: noMinutes(1),
 });
 
 /** The market after `minutes` in which nothing else happens, at a reputation of 1. */
@@ -136,7 +138,11 @@ describe('the market', () => {
 
   it('the look ahead tells what the market comes to', () => {
     const s = newState();
-    const ahead = lookAhead(s, MIX, { type: 'web', boost: boostOf(0.05, 1), price: 'premium' });
+    const ahead = lookAhead(
+      s,
+      { mix: MIX, tick: 0, open: 5 },
+      { campaigns: [campaign('web')], price: { type: 'web', level: 'premium' } },
+    );
     s.types.web.price = 'premium';
     s.campaigns.push(campaign('web'));
     settle(s, 60);

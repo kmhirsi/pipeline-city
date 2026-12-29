@@ -3,13 +3,13 @@ import { focusMachine } from '@/app/machinesView';
 import { takeInHand } from '@/app/placeHand';
 import { inventoryOpen, roomPowerOpen } from '@/core/ui/state';
 import { pickAlert } from '@/features/board/ui/alerts/pickAlert';
-import { openLaptop } from '@/features/business/ui/laptopState';
+import { laptopBudget, laptopType, openLaptop } from '@/features/business/ui/laptopState';
 import { openPorts } from '@/features/network/ui/portTableState';
 import { openApps } from '@/features/os/ui/apps/openApps';
 import { buyWhole } from '../../shop/own/waiting';
 import type { Go } from './advice';
 
-const PLACES: Record<Extract<Go, { to: 'parts' | 'room' | 'ports' | 'marketing' }>['to'], () => void> = {
+const PLACES: Record<Extract<Go, { to: 'parts' | 'room' | 'ports' }>['to'], () => void> = {
   parts: () => {
     inventoryOpen.value = true;
   },
@@ -17,9 +17,6 @@ const PLACES: Record<Extract<Go, { to: 'parts' | 'room' | 'ports' | 'marketing' 
     roomPowerOpen.value = true;
   },
   ports: openPorts,
-  marketing: () => {
-    openLaptop('marketing');
-  },
 };
 
 export function goThere(go: Go): void {
@@ -33,6 +30,10 @@ export function goThere(go: Go): void {
     focusMachine(go.id);
   } else if (go.to === 'apps') {
     openApps(go.id);
+  } else if (go.to === 'marketing') {
+    laptopType.value = go.client;
+    laptopBudget.value = go.budget;
+    openLaptop('marketing');
   } else {
     PLACES[go.to]();
   }

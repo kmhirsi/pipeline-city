@@ -142,13 +142,13 @@ export const nameMachine = command((machine: number, name: string) => ({ type: '
 export const copyMachine = command(() => ({ type: 'copyMachine' }));
 /** Starts or stops every machine. */
 export const powerAll = command((on: boolean) => ({ type: 'powerAll', on }));
-/** The laptop: the price for a type of client; start or change a campaign for it (the budget and length are places in the lists on offer); stop one. */
+/** The laptop: the price for a type of client; start or change a campaign for it (the budget is a place in the list on offer; `replaces` is the id of one that stops for it); stop one. */
 export const setPrice = command((client: string, price: string) => ({ type: 'setPrice', client, price }));
-export const promote = command((client: string, budget: number, length: number) => ({
+export const promote = command((client: string, budget: number, replaces?: number) => ({
   type: 'promote',
   client,
   budget,
-  length,
+  ...(replaces !== undefined && { replaces }),
 }));
 export const stopPromotion = command((id: number) => ({ type: 'stopPromotion', id }));
 // Sandbox tools (docs/SANDBOX.md): the sim refuses them outside a sandbox game.

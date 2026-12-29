@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { must } from '@/core/sim/must';
 import { LEDGER, MINUTE } from './config';
-import { addPurchase, closeMinute, gainOf, meanProfit, profitOf } from './ledger';
-import { newRow, newState } from './state';
+import { addPurchase, closeMinute, gainOf, meanProfit } from './ledger';
+import { newRow, profitOf, newState } from './state';
 import type { BusinessState } from './types';
 
 /** Closes minutes that each earn `income` dollars. */
