@@ -1,5 +1,6 @@
 import type * as threeTypes from 'three';
 import type * as boundsTypes from './shadowbounds';
+import { castIn } from './flatdraw';
 import { CasterScan } from './shadowcasters';
 import { Movers } from './shadowmovers';
 import { LightReach, isOwn } from './shadowreach';
@@ -60,7 +61,11 @@ export class ShadowCache {
   private budget = MAX_FULL;
   private readonly painter: sheetTypes.Painter;
 
-  constructor(r: threeTypes.WebGLRenderer) {
+  /** `eye`: the camera of the picture, whose draw has written down what casts (`castIn`). */
+  constructor(
+    r: threeTypes.WebGLRenderer,
+    private readonly eye?: threeTypes.Camera,
+  ) {
     this.still = new StillPictures(r);
     const sm = r.shadowMap;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- three's types ask for a Scene; the shadow pass walks any root (`paintOver`)
@@ -86,7 +91,7 @@ export class ShadowCache {
     const { movers, shares, casters } = this;
     this.budget = MAX_FULL;
     this.reach.prune(this.still);
-    const { fresh, came, lost } = casters.changes(root, movers.set),
+    const { fresh, came, lost } = casters.changes(root, movers.set, this.eye && castIn(root, this.eye)),
       changed = fresh.length > 0 || came.length > 0 || lost.length > 0;
     shares.refill();
     shares.went([...lost, ...movers.keep(casters.always)]);

@@ -16,6 +16,7 @@ exteriorrear
 exteriorside
 eyepath
 eyewatch
+flatdraw
 framemodel
 freelook
 keyplace

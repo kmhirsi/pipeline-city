@@ -46,7 +46,7 @@ export function createStage(ctx: RenderContext, host: HTMLElement): Stage {
   const W = host.clientWidth,
     H = Math.max(1, host.clientHeight);
   const post = new Post({ renderer, scene, camera, w: W, h: H });
-  const shadows = new ShadowCache(renderer);
+  const shadows = new ShadowCache(renderer, camera);
   const bakes = new BakeQueue();
   startBaker();
   const demand = new DrawGate(),

@@ -3,6 +3,7 @@
 // position, turn, scale or parent changed since its last call, and for what is under it. The result is the same as `updateMatrixWorld`.
 // Use: `scene.matrixWorldAutoUpdate = false`, then `syncWorld(scene)` before each draw.
 import { Object3D } from 'three';
+import { enter, leave } from './flatdraw';
 
 /** What `syncWorld` keeps on an object: the position, turn and scale of its last compose (10 numbers), its parent, and when it was last placed. */
 interface Kept {
@@ -90,6 +91,10 @@ function compose(o: Object3D, kept: Kept): void {
   }
 }
 
+/** What is under a hidden object is looked at in one of so many syncs, and in the one that shows it: until then no one sees where it stands. */
+const LOOK = 8;
+let scans = 0;
+
 /** Counts the world matrices that `syncWorld` wrote. */
 let places = 0;
 
@@ -113,7 +118,9 @@ export function syncWorld(o: Object3D, force = false): void {
   if (o.updateMatrixWorld === OWN) {
     syncTree(o, force);
   } else {
+    const was = enter(o);
     o.updateMatrixWorld(force);
+    leave(was);
   }
 }
 
@@ -123,6 +130,7 @@ export function syncWorld(o: Object3D, force = false): void {
  */
 export function keepWorldStill(scene: Object3D): void {
   scene.updateMatrixWorld = (force?: boolean): void => {
+    scans += 1;
     syncTree(scene, force === true);
   };
 }
@@ -156,7 +164,12 @@ function syncTree(o: Object3D, force: boolean): void {
   if (kept._behind === true) {
     kept._behind = false;
   }
+  if (!o.visible && !all && (o.id + scans) % LOOK !== 0) {
+    return;
+  }
+  const was = enter(o);
   for (const c of o.children) {
     syncWorld(c, all);
   }
+  leave(was);
 }

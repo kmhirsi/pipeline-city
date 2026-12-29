@@ -68,14 +68,18 @@ export class CasterScan {
   constructor(private readonly reach: reachTypes.LightReach) {}
 
   /**
-   * Walks `root` (every world matrix set). A spinning part (`userData.spin`, a fan's rotor) always is a mover, so no still picture holds it. Its turn
+   * Walks `root` (every world matrix set), or takes what a walk has written down (`listed`, `flatdraw.ts`). A spinning part (`userData.spin`, a fan's rotor) always is a mover, so no still picture holds it. Its turn
    * is no move (it would be one on every frame): it only makes the lights dirty, so a catch-up redraws. A move of what carries it is one (`carried`). A mesh whose vertices move under a still matrix (`userData.live`, a held cable) changes on
    * every scan. A caster in `movers` (or under one) may go from view: no still picture holds it.
    *
    * A caster that comes into view is a still one until it moves: a PC that gets its machine back shows some 200 parts at once, and as movers they
    * were drawn into every map on every frame until they settled.
    */
-  changes(root: threeTypes.Object3D, movers: ReadonlySet<threeTypes.Object3D>): Changes {
+  changes(
+    root: threeTypes.Object3D,
+    movers: ReadonlySet<threeTypes.Object3D>,
+    listed?: readonly threeTypes.Object3D[],
+  ): Changes {
     this.nextSpins.clear();
     this.nextSeats.clear();
     this.fresh = [];
@@ -85,7 +89,13 @@ export class CasterScan {
     this.shown = 0;
     this.always = [];
     this.reach.newScan();
-    this.walk(root);
+    if (listed) {
+      for (const o of listed) {
+        this.look(o);
+      }
+    } else {
+      this.walk(root);
+    }
     const lost = this.lost(movers),
       { spins, seats, fresh, came } = this;
     this.seats = this.nextSeats;
@@ -106,12 +116,18 @@ export class CasterScan {
   }
 
   private walk(o: threeTypes.Object3D): void {
-    if (!o.visible) {
-      return;
+    if (o.visible && !this.look(o)) {
+      for (const c of o.children) {
+        this.walk(c);
+      }
     }
+  }
+
+  /** Looks at `o`, which shows. Returns whether that does for all that is under it. */
+  private look(o: threeTypes.Object3D): boolean {
     if (o.userData['spin'] === true) {
       this.spin(o);
-      return;
+      return true;
     }
     if (o.userData[MOVER] === true) {
       this.always.push(o);
@@ -119,9 +135,7 @@ export class CasterScan {
     if (isMesh(o) && o.castShadow) {
       this.caster(o);
     }
-    for (const c of o.children) {
-      this.walk(c);
-    }
+    return false;
   }
 
   private spin(o: threeTypes.Object3D): void {

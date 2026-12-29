@@ -138,6 +138,8 @@ Low does not gain (measured with the program order on; Low now has the kept matr
 
 **The walks over the tree (2026-12-25).** `syncWorld` compares 10 numbers an object, not 26: a hook on `Object3D.updateMatrix` tells of a compose between two syncs. The shadow casters' scan does not read a caster that `syncWorld` did not place again. `findById` stops at the object it looks for. On the live scene, with cold caches, `syncWorld` takes 0.58 to 0.22 ms (room) and 0.81 to 0.76 ms (board).
 
+**One walk for a draw (`flatdraw.ts`, 2026-12-29).** The walk of `syncWorld` also writes down what shows and what casts. three's own walk and the shadows' scan read these lists, so a draw walks the tree once, not three times. The drawn list and its order are the same. For three, the list takes the place of the scene's children for one read: its first object gives the children back as soon as three asks whether it shows. What is under a hidden object is brought up to date in one of 8 draws, and in the draw that shows it.
+
 **A bench with no frame limit stalls (2026-12-26).** On the test machine, frames of 100 to 800 ms come also in a still room, with and without the changes above. The main thread waits for the GPU process, and the graphics card has no work. The cause is not found. With no frame limit, more frames a second bring more of these stalls. So compare stalls with the display's frame limit on (`--no-vsync-off`).
 
 **Not done, measured.**
