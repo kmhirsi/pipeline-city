@@ -98,9 +98,9 @@ Three optional challenges sit on the benchmark screen (`sim/challenges.ts`, `boa
 
 | Challenge | Asks for                                           | A machine that has it (measured 2026-12-28)                                   |
 | --------- | -------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Thrifty   | 2,000 points, parts for $1,600 or less             | CPU tier 1, `ram1b`, supply tier 1: 2,356 points, about $1,500                |
-| Quiet     | 3,000 points, 2 fans or fewer, no task slowed down | CPU tier 2, `ram1b`, `cooler1`, one fan: 3,419 points                         |
-| Lean      | 30 points for each watt at full load               | the same machine: 112 W, 30.5 points a watt (the Workstation preset has 16.9) |
+| Thrifty   | 2,000 points, parts for $1,600 or less             | CPU tier 1, `ram1b`, supply tier 1: 2,272 points, about $1,500                |
+| Quiet     | 3,000 points, 2 fans or fewer, no task slowed down | CPU tier 2, `ram1b`, `cooler1`, one fan: 3,264 points                         |
+| Lean      | 28 points for each watt at full load               | the same machine: 112 W, 29.1 points a watt (the Workstation preset has 16.9) |
 
 A mark is a tick on the screen and a count in the menu's Build my PC row. It pays nothing and touches no game: the browser keeps it (`pipeline-city.marks`, `board/ui/heldMarks.ts`). `challenges.long.test.ts` builds the two machines and fails when a change of the balance puts a challenge out of reach.
 

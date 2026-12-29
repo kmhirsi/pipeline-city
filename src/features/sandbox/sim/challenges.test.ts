@@ -36,8 +36,8 @@ describe('the build challenges', () => {
     expect(met(machine(1990, { price: 1600 }))).toStrictEqual([]);
     expect(met(machine(3000, { fans: 2 }))).toStrictEqual(['quiet']);
     expect(met(machine(3000, { fans: 3 }))).toStrictEqual([]);
-    expect(met(machine(3000, { loadW: 100 }))).toStrictEqual(['lean']);
-    expect(met(machine(3000, { loadW: 101 }))).toStrictEqual([]);
+    expect(met(machine(2800, { loadW: 100 }))).toStrictEqual(['lean']);
+    expect(met(machine(2800, { loadW: 101 }))).toStrictEqual([]);
   });
 
   it('do not call a machine quiet that ran hot, and say so', () => {

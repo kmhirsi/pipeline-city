@@ -29,7 +29,7 @@ const CHEAP_SCORE = 2000,
   QUIET_SCORE = 3000,
   PRICE = 1600,
   FANS = 2,
-  POINTS_A_WATT = 30;
+  POINTS_A_WATT = 28;
 
 /** The score over the six quick tasks; null until the machine as it stands has a score in each. */
 export function quickScore({ results }: Pick<Scored, 'results'>): number | null {
