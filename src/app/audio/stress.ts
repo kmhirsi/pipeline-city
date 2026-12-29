@@ -1,4 +1,4 @@
-// The machine's stress (ticket #62): one pure amount, 0..1, read from a snapshot. The music's stress layer follows it (music.ts);
+// The machine's stress (ticket #62): one pure amount, 0..1, read from a snapshot. The music's overload follows it (music.ts);
 // the ?debug cue board shows each term (cueBoard.ts). Pure TS (no Web Audio, no DOM).
 // Terms: the worst device throttle, the board VRM's temperature between its throttle and damage temperatures, the VRM load
 // ratio, and the power ratio (totalW over budgetW). Each raw term is 0 at its threshold and grows past it; a term reaches 1 at

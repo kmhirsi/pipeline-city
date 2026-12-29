@@ -1,20 +1,15 @@
 // `node tools/loop-seams.mjs`: the loop seams of the audio assets (ticket #67), offline. It plays nothing.
-// The loops are the two ambience loops and the 73 music stems (each stem is one loop). Each file is decoded in headless Chrome with
-// `decodeAudioData` at MIX.sampleRate, the decoder the engine uses (engine.ts `load`). A stem gets the engine's stitch first
-// (music.ts `stitchStem`, read from the source through Vite SSR), so the seam is the one that plays.
+// The loops are those of the ambience (the music has none). Each file is decoded in headless Chrome with
+// `decodeAudioData` at MIX.sampleRate, the decoder the engine uses (engineLoad.ts).
 // The seam is the wrap: the last sample the loop plays and the first sample it plays again. A file passes when:
 //   - the seam step (|last - first|) is at most SEAM_FACTOR (4) times the typical step, the median |sample difference| in the
 //     WINDOW (2400 samples, 50 ms) on each side of the seam, the seam pair left out. The floor FLOOR stops a silent file from dividing by 0;
-//   - the decoded length is the manifest count (ambience, exact) or at least the padded length 2 x PAD + loop (stems).
-// Each stem plays the same wrap on every loop, so one seam per file covers the three loops of a stem. The raw seam (before the stitch)
-// is printed as INFO for the stems.
-// A stem's stitch sets the last played sample to (almost) the pre-roll sample before the loop start, so its stitched seam tests
-// the step into the loop start. The raw column (before the stitch) shows the bake's own wrap.
+//   - the decoded length is the manifest count.
 // This checks the asset's seam, not the engine's playback. It does not prove that no click or gap is heard.
 // env: CHROME_PATH (default: the installed Chrome); SEAM_SHIFT (control runs only, e.g. -1000): moves each loop end by that many
 // samples, so the wrap is in the wrong place and every file must FAIL. A control that passes means the check cannot fail.
 // exit: 0 all files pass; 1 a file fails; 3 setup problem (Chrome, Vite SSR)
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
@@ -26,10 +21,10 @@ const FLOOR = 1e-6;
 const SHIFT = Number(process.env['SEAM_SHIFT'] ?? 0);
 
 /** One loop file: where it plays in its decoded buffer, and the length it must have. */
-/** @typedef {{ name: string, path: string, stitch: boolean, start: number, end: number, minLen: number, exact: boolean }} LoopFile */
+/** @typedef {{ name: string, path: string, end: number, length: number }} LoopFile */
 /** @typedef {{ length: number, rate: number, channels: { start: number, v: number[] }[][] }} Decoded */
 
-// ---- the manifest and the stitch, from the source (TS modules, Vite SSR; no copy of the numbers here) ----
+// ---- the manifest, from the source (TS modules, Vite SSR; no copy of the numbers here) ----
 const vite = await createServer({
   root: ROOT,
   configFile: false,
@@ -37,15 +32,13 @@ const vite = await createServer({
   logLevel: 'silent',
   server: { middlewareMode: true, hmr: false, ws: false },
 });
-/** @returns {Promise<{ tokens: typeof import('@/app/audio/mixTokens'), music: typeof import('@/app/audio/music'), ambience: typeof import('@/app/audio/ambience') }>} */
+/** @returns {Promise<{ tokens: typeof import('@/app/audio/mixTokens'), ambience: typeof import('@/app/audio/ambience') }>} */
 async function loadSource() {
   /** @type {typeof import('@/app/audio/mixTokens')} */
   const tokens = await vite.ssrLoadModule('/src/app/audio/mixTokens.ts');
-  /** @type {typeof import('@/app/audio/music')} */
-  const music = await vite.ssrLoadModule('/src/app/audio/music.ts');
   /** @type {typeof import('@/app/audio/ambience')} */
   const ambience = await vite.ssrLoadModule('/src/app/audio/ambience.ts');
-  return { tokens, music, ambience };
+  return { tokens, ambience };
 }
 const source = await loadSource().catch(async (/** @type {unknown} */ error) => {
   console.log('The source did not load through Vite SSR:', error instanceof Error ? error.message : String(error));
@@ -55,37 +48,16 @@ const source = await loadSource().catch(async (/** @type {unknown} */ error) => 
 await vite.close();
 const { MIX } = source.tokens;
 const { LOOP_IDS } = source.ambience;
-const { PAD, stitchStem, MENU_ID } = source.music;
 
-// ---- the files: each loop as [start, end) in its decoded buffer, and the length it must have ----
+// ---- the files: where each loop ends in its decoded buffer, and the length it must have ----
 const AUDIO = path.resolve(ROOT, 'public/audio');
 /** @type {LoopFile[]} */
-const files = [
-  ...LOOP_IDS.map((id) => ({
-    name: `ambience/${id}.ogg`,
-    path: path.resolve(AUDIO, 'ambience', `${id}.ogg`),
-    stitch: false,
-    start: 0,
-    end: MIX.ambience[id].samples + SHIFT,
-    minLen: MIX.ambience[id].samples,
-    exact: true,
-  })),
-  ...readdirSync(path.resolve(AUDIO, 'music/stems'))
-    .filter((f) => f.endsWith('.ogg'))
-    .toSorted()
-    .map((f) => {
-      const loop = f === `${MENU_ID}.ogg` ? MIX.music.menuLoopSamples : MIX.music.loopSamples;
-      return {
-        name: `music/stems/${f}`,
-        path: path.resolve(AUDIO, 'music/stems', f),
-        stitch: true,
-        start: PAD,
-        end: PAD + loop + SHIFT,
-        minLen: 2 * PAD + loop,
-        exact: false,
-      };
-    }),
-];
+const files = LOOP_IDS.map((id) => ({
+  name: `ambience/${id}.ogg`,
+  path: path.resolve(AUDIO, 'ambience', `${id}.ogg`),
+  end: MIX.ambience[id].samples + SHIFT,
+  length: MIX.ambience[id].samples,
+}));
 
 /**
  * Decodes one file in the page and returns only the windows around its two seams.
@@ -95,7 +67,7 @@ const files = [
  */
 async function decode(page, f) {
   const wins = [
-    [f.start - WINDOW, f.start + WINDOW],
+    [0, WINDOW],
     [f.end - WINDOW, f.end + WINDOW],
   ];
   return page.evaluate(
@@ -120,24 +92,20 @@ async function decode(page, f) {
 }
 
 /**
- * The worst seam over the channels, with its ratio before the stitch.
+ * The worst seam over the channels.
  * @param {Decoded} got
  * @param {LoopFile} f
  */
 function worstSeam(got, f) {
-  let worst = { ratio: 0, step: 0, typical: 0, raw: 0 };
+  let worst = { ratio: 0, step: 0, typical: 0 };
   for (const win of got.channels) {
     const x = new Float32Array(got.length);
     for (const w of win) {
       x.set(w.v, w.start);
     }
-    const raw = seamOf(x, f.start, f.end);
-    if (f.stitch) {
-      stitchStem([x], f.end - f.start);
-    }
-    const s = seamOf(x, f.start, f.end);
+    const s = seamOf(x, 0, f.end);
     if (s.ratio > worst.ratio) {
-      worst = { ...s, raw: raw.ratio };
+      worst = s;
     }
   }
   return worst;
@@ -154,10 +122,10 @@ function judge(f, got) {
   if (got.rate !== MIX.sampleRate) {
     problems.push(`rate ${got.rate}`);
   }
-  if (f.exact ? got.length !== f.minLen : got.length < f.minLen) {
-    problems.push(`length ${got.length} (want ${f.exact ? '=' : '>='} ${f.minLen})`);
+  if (got.length !== f.length) {
+    problems.push(`length ${got.length} (want ${f.length})`);
   }
-  let worst = { ratio: 0, step: 0, typical: 0, raw: 0 };
+  let worst = { ratio: 0, step: 0, typical: 0 };
   if (got.length < f.end) {
     problems.push('decoded shorter than the loop');
   } else {
@@ -166,10 +134,10 @@ function judge(f, got) {
       problems.push(`seam ${worst.ratio.toFixed(2)} x typical (max ${SEAM_FACTOR})`);
     }
   }
-  return { name: f.name, length: got.length, want: f.minLen, exact: f.exact, ...worst, problems };
+  return { name: f.name, length: got.length, want: f.length, ...worst, problems };
 }
 
-// ---- decode in Chrome: the page returns only the windows around the two seams (the stitch touches nothing else) ----
+// ---- decode in Chrome: the page returns only the windows around the two seams ----
 const chromePath = process.env['CHROME_PATH'];
 const browser = await chromium
   .launch({
@@ -221,11 +189,10 @@ for (const r of rows) {
   if (r.problems.length > 0) {
     code = 1;
   }
-  const len = r.exact ? `len ${r.length} (exact ${r.want})` : `len ${r.length} (>= ${r.want})`;
+  const len = `len ${r.length} (exact ${r.want})`;
   const seam = `seam ${r.step.toExponential(2)} typical ${r.typical.toExponential(2)} ratio ${r.ratio.toFixed(2)}`;
-  const raw = r.exact ? '' : ` raw ${r.raw.toFixed(2)}`;
   console.log(
-    `${r.problems.length > 0 ? 'FAIL' : 'PASS'}  ${r.name}  ${len}  ${seam}${raw}${r.problems.length > 0 ? `  ${r.problems.join('; ')}` : ''}`,
+    `${r.problems.length > 0 ? 'FAIL' : 'PASS'}  ${r.name}  ${len}  ${seam}${r.problems.length > 0 ? `  ${r.problems.join('; ')}` : ''}`,
   );
 }
 const passed = rows.filter((r) => r.problems.length === 0).length;

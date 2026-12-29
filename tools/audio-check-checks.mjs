@@ -8,9 +8,12 @@ import {
   recordStarts,
   resetTap,
   spamCues,
-  stemDecoded,
+  bandDecoded,
   tapOutput,
 } from './audio-check-page.mjs';
+
+/** The files of the band: six instruments and the room. */
+const BAND_FILES = 7;
 
 /** @typedef {(name: string, ok: boolean, detail: string) => void} Check */
 
@@ -76,7 +79,7 @@ export async function checkGesture(p, check) {
   }
   // the menu stem starts after the unlock, and its decode can take longer than a short wait: poll up to 20 s for a stem
   for (let i = 0; i < 40; i++) {
-    if (await p.evaluate(stemDecoded)) {
+    if (await p.evaluate(bandDecoded)) {
       break;
     }
     await p.waitForTimeout(500);
@@ -91,12 +94,12 @@ export async function checkGesture(p, check) {
 }
 
 /**
- * Each ambience loop decodes to its manifest count; each music stem is at least its padded length.
+ * Each ambience loop decodes to its manifest count, and every file of the band is there.
  * @param {AudioRecord['decodes']} decodes
- * @param {{ amb: Record<string, number>, loop: number, menuLoop: number, pad: number }} counts
+ * @param {Record<string, number>} amb
  * @param {Check} check
  */
-export function checkDecodes(decodes, { amb, loop, menuLoop, pad }, check) {
+export function checkDecodes(decodes, amb, check) {
   /** @type {string[]} */
   const ambLines = [];
   let ambOk = true;
@@ -115,13 +118,8 @@ export function checkDecodes(decodes, { amb, loop, menuLoop, pad }, check) {
   }
   check('decode ambience = manifest (exact)', ambOk, ambLines.join('; '));
 
-  const stems = decodes.filter((d) => d.url.includes('/music/stems/'));
-  const stemBad = stems.filter((d) => d.length < (d.url.includes('/music_menu_') ? menuLoop : loop) + 2 * pad);
-  check(
-    'decode stems >= padded length',
-    stems.length > 0 && stemBad.length === 0,
-    `${String(stems.length)} stem(s) decoded, ${String(stemBad.length)} short (padded: ${String(loop + 2 * pad)} game, ${String(menuLoop + 2 * pad)} menu)`,
-  );
+  const band = new Set(decodes.filter((d) => d.url.includes('/music/band/') && d.length > 0).map((d) => d.url));
+  check('decode the band', band.size === BAND_FILES, `${String(band.size)} of ${String(BAND_FILES)} files decoded`);
 }
 
 /**

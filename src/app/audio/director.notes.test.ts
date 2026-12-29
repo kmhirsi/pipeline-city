@@ -4,7 +4,7 @@
 // note is never rate-shifted (its options carry no rate). The duck class of each note goes to the sink for the engine's duck.
 import { assert, describe, expect, it } from 'vitest';
 import * as audioDirector from './director';
-import { BEAT_S } from './music';
+import { BEAT_S } from './band/plan';
 import type { NoteOpts } from './musicNotes';
 import type { GameEvent } from '../../worker/game/types';
 

@@ -5,7 +5,8 @@
 import { assert, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIX } from './mixTokens';
 import { pickFile } from './keys';
-import { BAR_S, BEAT_S, MENU_ID } from './music';
+import { BEAT_S } from './band/plan';
+import { BAND_FILES } from './band/player';
 
 /** Engine paths are relative to `audio/` (the basePath), e.g. `sfx/payout__F.ogg`. */
 const rel = (p: string): string => p.replace(/^\/?audio\//u, '');
@@ -106,6 +107,14 @@ class FakeCtx {
   // oxlint-disable-next-line class-methods-use-this -- the fake keeps the Web Audio shape: the engine calls it on the context
   createBiquadFilter(): Filter {
     return new Filter();
+  }
+  // oxlint-disable-next-line class-methods-use-this -- the fake keeps the Web Audio shape: the engine calls it on the context
+  createConvolver() {
+    return Object.assign(new Node(), { buffer: null, normalize: true });
+  }
+  // oxlint-disable-next-line class-methods-use-this -- the fake keeps the Web Audio shape: the engine calls it on the context
+  createStereoPanner() {
+    return Object.assign(new Node(), { pan: new Param() });
   }
   async resume(): Promise<void> {
     this.state = 'running';
@@ -210,20 +219,6 @@ const fadeNode = (): Gain => {
   return firstGain;
 };
 const lastTarget = (g: Gain): number | undefined => g.gain.log.at(-1);
-/** A beat clock that answers `secs` for every time, and keeps the times it was asked about. */
-const clockAt = (secs: number) => {
-  const asked: number[] = [];
-  return {
-    asked,
-    clock: {
-      secondsToNextBeat(nowS: number) {
-        asked.push(nowS);
-        return secs;
-      },
-    },
-  };
-};
-
 /** Spies on a console method and keeps its output out of the test log. */
 const silence = (method: 'warn' | 'error') =>
   vi.spyOn(console, method).mockImplementation(() => {
@@ -605,171 +600,120 @@ describe('hidden tab', () => {
   });
 });
 
-// Ticket #55: the music's beat clock (setBeatClock, the hook the music tickets use). A cue with `quantise: 'beat'`
-// starts on the clock's next beat; with no clock (no music running) it starts at once. A cue without the option ignores the clock.
+/** The band plays on the open context: its files are in, and the first bar starts at `START` + 0.06 s. */
+const START = 10;
+async function withMusic(...files: string[]) {
+  const eng = await import('./engine');
+  eng.unlockOnGesture();
+  gesture('keydown');
+  await eng.preload([...BAND_FILES, ...files]);
+  ctx().currentTime = START;
+  eng.engineSink.setMusic({ mood: 'working', keyPc: 5 });
+  return eng;
+}
+const bandSources = (): Source[] =>
+  sourcesOf().filter((s) => s.started && (s.buffer?.path ?? '').startsWith('music/band/'));
+
+// A cue with `quantise: 'beat'` starts on the music's next beat; with no music it starts at once. A cue without the option ignores the beat.
 describe('level-up stinger: the music beat', () => {
   const LEVEL_UP_F = 'sfx/level_up__F.ogg';
-
-  it('with no music running the stinger starts at once', async () => {
-    const eng = await import('./engine');
-    eng.unlockOnGesture();
-    gesture('keydown');
-    await eng.preload([LEVEL_UP_F]);
-    ctx().currentTime = 12;
-    vi.spyOn(performance, 'now').mockReturnValue(5000);
-    eng.setBeatClock(null);
-    eng.playCue('level_up', { quantise: 'beat' });
-    expect(startedAt(LEVEL_UP_F)).toBe(12);
+  /** The first beat of the music, and the second one. */
+  const BEAT_1 = START + 0.06;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   });
-
-  it('when the music stops (its clock is cleared) the stinger starts at once', async () => {
-    const eng = await import('./engine');
-    eng.unlockOnGesture();
-    gesture('keydown');
-    await eng.preload([LEVEL_UP_F]);
-    ctx().currentTime = 12;
-    vi.spyOn(performance, 'now').mockReturnValue(5000);
-    eng.setBeatClock(clockAt(0.75).clock);
-    eng.setBeatClock(null);
-    eng.playCue('level_up', { quantise: 'beat' });
-    expect(startedAt(LEVEL_UP_F)).toBe(12);
-  });
-
-  it('with a music clock the stinger starts on the next beat the clock gives', async () => {
-    const eng = await import('./engine');
-    eng.unlockOnGesture();
-    gesture('keydown');
-    await eng.preload([LEVEL_UP_F]);
-    ctx().currentTime = 12;
-    vi.spyOn(performance, 'now').mockReturnValue(5000);
-    const { asked, clock } = clockAt(0.75);
-    eng.setBeatClock(clock);
-    eng.playCue('level_up', { quantise: 'beat' });
-    expect(asked).toStrictEqual([12]); // the clock is asked from the context's own time
-    expect(startedAt(LEVEL_UP_F)).toBeCloseTo(12.75, 9);
-  });
-
-  it('a clock that says the beat is now starts the stinger at once', async () => {
-    const eng = await import('./engine');
-    eng.unlockOnGesture();
-    gesture('keydown');
-    await eng.preload([LEVEL_UP_F]);
-    ctx().currentTime = 12;
-    vi.spyOn(performance, 'now').mockReturnValue(5000);
-    eng.setBeatClock(clockAt(0).clock);
-    eng.playCue('level_up', { quantise: 'beat' });
-    expect(startedAt(LEVEL_UP_F)).toBe(12);
-  });
-
-  it('a cue without the quantise option ignores the clock and starts at once', async () => {
-    const eng = await import('./engine');
-    eng.unlockOnGesture();
-    gesture('keydown');
-    await eng.preload([LEVEL_UP_F]);
-    ctx().currentTime = 12;
-    vi.spyOn(performance, 'now').mockReturnValue(5000);
-    const { asked, clock } = clockAt(0.75);
-    eng.setBeatClock(clock);
-    eng.playCue('level_up');
-    expect(asked).toStrictEqual([]);
-    expect(startedAt(LEVEL_UP_F)).toBe(12);
-  });
-
-  it('a stinger and another beat-quantised cue in one bar start on the same beat (the music hook)', async () => {
-    const eng = await import('./engine');
-    eng.unlockOnGesture();
-    gesture('keydown');
-    await eng.preload([LEVEL_UP_F, 'sfx/payout__F.ogg']);
-    ctx().currentTime = 12;
-    vi.spyOn(performance, 'now').mockReturnValue(5000);
-    eng.setBeatClock(clockAt(0.5).clock);
-    eng.playCue('payout', { quantise: 'beat' });
-    eng.playCue('level_up', { quantise: 'beat' });
-    expect(startedAt('sfx/payout__F.ogg')).toBeCloseTo(12.5, 9);
-    expect(startedAt(LEVEL_UP_F)).toBe(startedAt('sfx/payout__F.ogg'));
-  });
-});
-
-// Ticket #61: music calls on the grid run through a look-ahead timer. A call runs once its grid time is within 100 ms of the
-// audio clock (the timer ticks every 25 ms), so a bar line seconds away plays nothing until the window reaches it.
-describe('ticket #61: music look-ahead', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('a call with no grid time (now) starts at once', async () => {
+  it('with no music the stinger starts at once', async () => {
     const eng = await import('./engine');
     eng.unlockOnGesture();
     gesture('keydown');
-    await eng.preload([`music/stems/${MENU_ID}.ogg`]);
-    ctx().currentTime = 10;
-    eng.engineSink.startMusic(MENU_ID, 2000, 'now');
-    expect(sourcesOf().find((s) => s.started)?.when).toBe(10);
+    await eng.preload([LEVEL_UP_F]);
+    ctx().currentTime = 12;
+    eng.playCue('level_up', { quantise: 'beat' });
+    expect(startedAt(LEVEL_UP_F)).toBe(12);
   });
 
-  it('a bar call is not started until the look-ahead window reaches its bar line', async () => {
-    vi.useFakeTimers();
-    const eng = await import('./engine');
-    eng.unlockOnGesture();
-    gesture('keydown');
-    await eng.preload([`music/stems/${MENU_ID}.ogg`, 'music/stems/music_bed_F.ogg']);
-    ctx().currentTime = 10;
-    eng.engineSink.startMusic(MENU_ID, 2000, 'now'); // sets the grid: t0 = 10
-    const bar = 10 + BAR_S;
-    eng.engineSink.startMusic('music_bed_F', 2000, 'bar');
-    const BED = 'music/stems/music_bed_F.ogg';
-    expect(startedSource(BED)).toBeUndefined();
-
-    ctx().currentTime = bar - 0.2; // 200 ms ahead: outside the 100 ms window
-    vi.advanceTimersByTime(25);
-    expect(startedSource(BED)).toBeUndefined();
-
-    ctx().currentTime = bar - 0.05; // inside the window: the next tick starts it on its bar line
-    vi.advanceTimersByTime(25);
-    expect(startedAt(BED)).toBeCloseTo(bar, 9);
+  it('with music the stinger, and any other cue on the beat, starts on the next beat', async () => {
+    const eng = await withMusic(LEVEL_UP_F, 'sfx/payout__F.ogg');
+    ctx().currentTime = BEAT_1 + 0.1;
+    eng.playCue('payout', { quantise: 'beat' });
+    eng.playCue('level_up', { quantise: 'beat' });
+    expect(startedAt(LEVEL_UP_F)).toBeCloseTo(BEAT_1 + BEAT_S, 9);
+    expect(startedAt('sfx/payout__F.ogg')).toBe(startedAt(LEVEL_UP_F));
   });
 
-  it('a music call still queued when the tab hides is dropped: it never starts, and the hide reports it', async () => {
-    vi.useFakeTimers();
-    const eng = await import('./engine');
-    eng.unlockOnGesture();
-    gesture('keydown');
-    await eng.preload([`music/stems/${MENU_ID}.ogg`, 'music/stems/music_bed_F.ogg']);
-    ctx().currentTime = 10;
-    eng.engineSink.startMusic(MENU_ID, 2000, 'now');
-    eng.engineSink.startMusic('music_bed_F', 2000, 'bar'); // queued for the bar line, not yet in the window
-    expect(eng.setHidden(true)).toBe(true);
-    ctx().currentTime = 10 + BAR_S + 0.05; // past the bar line, while hidden
-    vi.advanceTimersByTime(100);
-    expect(startedSource('music/stems/music_bed_F.ogg')).toBeUndefined();
-  });
-
-  it('a hide with no music call queued reports nothing dropped', async () => {
-    vi.useFakeTimers();
-    const eng = await import('./engine');
-    eng.unlockOnGesture();
-    gesture('keydown');
-    await eng.preload([`music/stems/${MENU_ID}.ogg`]);
-    ctx().currentTime = 10;
-    eng.engineSink.startMusic(MENU_ID, 2000, 'now');
-    expect(eng.setHidden(true)).toBe(false);
+  it('a cue without the option starts at once', async () => {
+    const eng = await withMusic(LEVEL_UP_F);
+    ctx().currentTime = BEAT_1 + 0.1;
+    eng.playCue('level_up');
+    expect(startedAt(LEVEL_UP_F)).toBe(BEAT_1 + 0.1);
   });
 });
 
-// Ticket #62: the speed's density caps the event notes per beat of the music grid (`perBeat`); the notes past the cap merge.
+describe('the band', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('plays no note before its first files are in, and starts by itself once they are', async () => {
+    const eng = await import('./engine');
+    eng.unlockOnGesture();
+    gesture('keydown');
+    eng.engineSink.setMusic({ mood: 'menu', keyPc: 5 });
+    vi.advanceTimersByTime(1000);
+    expect(bandSources()).toHaveLength(0);
+    await eng.preload(BAND_FILES);
+    vi.advanceTimersByTime(250);
+    expect(bandSources().length).toBeGreaterThan(0);
+  });
+
+  it('plans about a bar ahead: the timer adds bars as the clock moves', async () => {
+    await withMusic();
+    const first = bandSources().length;
+    vi.advanceTimersByTime(250);
+    expect(bandSources()).toHaveLength(first);
+    ctx().currentTime = START + 4;
+    vi.advanceTimersByTime(250);
+    expect(bandSources().length).toBeGreaterThan(first);
+  });
+
+  it('plays nothing while the music slider or Master is at 0', async () => {
+    const { setSlider } = await import('./mix');
+    setSlider('music', 0);
+    await withMusic();
+    expect(bandSources()).toHaveLength(0);
+    setSlider('music', 100);
+    vi.advanceTimersByTime(250);
+    expect(bandSources().length).toBeGreaterThan(0);
+  });
+
+  it('an alarm takes back the notes that have not sounded', async () => {
+    const eng = await withMusic();
+    ctx().currentTime = START + 1;
+    const ahead = bandSources().filter((s) => s.when > START + 1);
+    expect(ahead.length).toBeGreaterThan(0);
+    eng.engineSink.alarmMusic();
+    expect(ahead.every((s) => s.stopped)).toBe(true);
+  });
+});
+
+// The notes of a busy moment: `perBeat` start in one beat at most, and the notes past the cap merge.
 describe('ticket #62: event notes per beat', () => {
   const NOTE_F = 'sfx/level_up__F.ogg';
   /** How many sources started on the note's file. */
   const notesPlayed = (): number => sourcesOf().filter((s) => s.started && s.buffer?.path === NOTE_F).length;
 
-  /** Music on the grid (t0 = 10 s). The clock moves 60 s per call, so the pool's rate limit does not hold the notes. */
+  /** The clock moves 60 s per call, so the pool's rate limit does not hold the notes. */
   async function onGrid() {
     const eng = await import('./engine');
     eng.unlockOnGesture();
     gesture('keydown');
-    await eng.preload([NOTE_F, `music/stems/${MENU_ID}.ogg`]);
+    await eng.preload([NOTE_F]);
     let t = 5000;
     vi.spyOn(performance, 'now').mockImplementation(() => (t += 60_000));
-    ctx().currentTime = 10;
-    eng.engineSink.startMusic(MENU_ID, 2000, 'now'); // sets the grid: t0 = 10
+    ctx().currentTime = 10 * BEAT_S;
     return eng;
   }
 
@@ -786,7 +730,7 @@ describe('ticket #62: event notes per beat', () => {
     for (let i = 0; i < 6; i++) {
       eng.playCue('level_up', { perBeat: 4 });
     }
-    ctx().currentTime = 10 + BEAT_S + 0.01; // beat 1
+    ctx().currentTime = 11 * BEAT_S + 0.01;
     for (let i = 0; i < 6; i++) {
       eng.playCue('level_up', { perBeat: 4 });
     }
@@ -879,102 +823,13 @@ describe('ticket #65: the first hit of a music note plays', () => {
   });
 });
 
-/** Holds the fetch of a file. The returned call lets it go. */
-function hold(path: string): () => void {
-  let release!: () => void;
-  gates.set(
-    path,
-    new Promise<void>((resolve) => {
-      release = resolve;
-    }),
-  );
-  return release;
-}
-const stem = (layer: string, key: string): string => `music/stems/music_${layer}_${key}.ogg`;
-const MENU_FILE = `music/stems/${MENU_ID}.ogg`;
-
-describe('the music needed now loads before the effects', () => {
-  it('the menu loop is the first file at boot', async () => {
+describe('the music loads before the effects', () => {
+  it('the files of the band are the first ones at boot, the piano first', async () => {
     const eng = await import('./engine');
     eng.startLoading();
     await flush();
-    expect(fetched[0]).toBe(MENU_FILE);
+    expect(fetched.slice(0, BAND_FILES.length)).toStrictEqual(BAND_FILES);
+    expect(fetched[0]).toBe('music/band/keysSoft.ogg');
     expect(fetched.length).toBeGreaterThan(100);
-  });
-
-  it('the key of the game goes before the files that wait, the next key after them', async () => {
-    const eng = await import('./engine');
-    const release = hold('sfx/payout__F.ogg');
-    const done = eng.preload(['sfx/payout__F.ogg', 'sfx/payout__Gs.ogg', 'sfx/payout__B.ogg']);
-    await flush();
-    eng.engineSink.decodeKey('C');
-    eng.engineSink.decodeKey('F', true);
-    release();
-    await done;
-    await flush();
-    expect(fetched.indexOf(stem('bed', 'F'))).toBe(1);
-    expect(fetched.indexOf(stem('pausebed', 'F'))).toBeLessThan(fetched.indexOf('sfx/payout__Gs.ogg'));
-    expect(fetched.indexOf(stem('bed', 'C'))).toBeGreaterThan(fetched.indexOf('sfx/payout__B.ogg'));
-    expect(maxInFlight).toBe(1);
-  });
-
-  it('a file that waits moves to the front when the music needs it now', async () => {
-    const eng = await import('./engine');
-    const release = hold('sfx/payout__F.ogg');
-    const done = eng.preload(['sfx/payout__F.ogg', 'sfx/payout__Gs.ogg', MENU_FILE]);
-    await flush();
-    eng.unlockOnGesture();
-    gesture('keydown');
-    eng.engineSink.startMusic(MENU_ID, 2000, 'now');
-    release();
-    await done;
-    expect(fetched).toStrictEqual(['sfx/payout__F.ogg', MENU_FILE, 'sfx/payout__Gs.ogg']);
-  });
-});
-
-describe('a freed key keeps nothing in memory', () => {
-  const LAYERS = ['bed', 'pluck', 'bass', 'pausebed', 'shimmer', 'stress'];
-
-  it('its data layers are freed too', async () => {
-    const eng = await import('./engine');
-    const { ready } = await import('./engineLoad');
-    await eng.preload(LAYERS.map((l) => stem(l, 'F')));
-    expect(ready.size).toBe(LAYERS.length);
-    eng.engineSink.releaseKey('F');
-    expect([...ready.keys()]).toStrictEqual([]);
-  });
-
-  it('a file that still loads, or waits, when its key is freed is not kept', async () => {
-    const eng = await import('./engine');
-    const { ready } = await import('./engineLoad');
-    const release = hold(stem('bed', 'F'));
-    eng.engineSink.decodeKey('F');
-    await flush();
-    eng.engineSink.releaseKey('F');
-    release();
-    await flush();
-    expect([...ready.keys()]).toStrictEqual([]);
-    expect(fetched).toStrictEqual([stem('bed', 'F')]);
-  });
-});
-
-describe('a music start that runs late', () => {
-  afterEach(() => vi.useRealTimers());
-
-  it('begins on the next beat, in phase, when the frame stalled past its bar line', async () => {
-    vi.useFakeTimers();
-    const eng = await import('./engine');
-    eng.unlockOnGesture();
-    gesture('keydown');
-    await eng.preload([MENU_FILE, stem('bed', 'F')]);
-    ctx().currentTime = 10;
-    eng.engineSink.startMusic(MENU_ID, 2000, 'now'); // sets the grid: t0 = 10
-    eng.engineSink.startMusic('music_bed_F', 2000, 'bar');
-    ctx().currentTime = 10 + BAR_S + 0.38; // the frame stalled 0.38 s past the bar line
-    vi.advanceTimersByTime(25);
-    const src = startedSource(stem('bed', 'F'));
-    assert.exists(src);
-    expect(src.when).toBeCloseTo(10 + BAR_S + BEAT_S, 9);
-    expect(src.offset).toBeCloseTo(MIX.music.loopPadSamples / MIX.sampleRate + BAR_S + BEAT_S, 9);
   });
 });

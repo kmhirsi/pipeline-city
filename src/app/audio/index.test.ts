@@ -93,6 +93,14 @@ class FakeCtx {
   createBiquadFilter(): Filter {
     return new Filter();
   }
+  // oxlint-disable-next-line class-methods-use-this -- the fake keeps the Web Audio shape: the engine calls it on the context
+  createConvolver() {
+    return Object.assign(new Node(), { buffer: null, normalize: true });
+  }
+  // oxlint-disable-next-line class-methods-use-this -- the fake keeps the Web Audio shape: the engine calls it on the context
+  createStereoPanner() {
+    return Object.assign(new Node(), { pan: new Param() });
+  }
   async resume(): Promise<void> {
     this.state = 'running';
     await Promise.resolve();

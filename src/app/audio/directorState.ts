@@ -3,7 +3,7 @@ import * as tokens from './mixTokens';
 import { keyName, keyPcForLevel } from './keys';
 import { createNoteTracker } from './events';
 import type * as ambienceLoops from './ambience';
-import * as musicTrack from './music';
+import type * as musicTrack from './music';
 import * as musicNotes from './musicNotes';
 import type { CueSink, Scene, UiInput } from './director';
 import type { RackAmbience } from './rackAmbience';
@@ -42,8 +42,6 @@ export interface DirectorState extends Outputs {
   prevState: SeenState | null;
   /** The last UI input. Kept across a reset: the clock does not stop when the game does. */
   prevUi: UiInput | null;
-  /** The event notes per beat the speed allows (`perBeat` of each note cue). */
-  eventCap: number;
   /** The level the last snapshot showed; null before the first one (after a reset). */
   level: number | null;
   /** The screen the director last heard (`onScene`); a studio plays its own key and hum. */
@@ -68,7 +66,6 @@ export const newState = (out: Outputs, clock: () => number): DirectorState => ({
   prevPending: null,
   prevState: null,
   prevUi: null,
-  eventCap: musicTrack.EVENT_NOTES_PER_BEAT * musicTrack.NEUTRAL_SPEED.density,
   level: null,
   scene: 'boot',
   studioMachine: null,
@@ -108,7 +105,7 @@ export function stinger(st: DirectorState, lvl: number): void {
   st.sink.playCue('level_up', tokens.MIX.levelUp.quantise === 'beat' ? { quantise: 'beat' } : {});
   // The level-up chord (ticket #64) is the first step's key, on the same beat, 6 dB under the SFX. Several levels: one chord.
   const first = Math.min(lvl, (st.level ?? lvl - 1) + 1);
-  st.sink.playStinger?.(`music_levelup_${keyName(keyPcForLevel(first))}`, 'beat', tokens.MIX.music.levelupWithSfxDb);
+  st.sink.playStinger?.(`music_levelup_${keyName(keyPcForLevel(first))}`, tokens.MIX.music.levelupWithSfxDb);
 }
 
 /** The ambience's studio source: the build's machine (off until it is set), the gallery's none (off), else none (the game's). */
@@ -136,10 +133,8 @@ export function enterScene(st: DirectorState, next: Scene): void {
   // Into a studio: its key (F). Out of one: the game's key back (kept from the last snapshot).
   if (studio && !wasStudio) {
     setKey(st, STUDIO_KEY_PC);
-    st.music.onKey(STUDIO_KEY_PC, false);
   } else if (!studio && wasStudio && st.gameKeyPc !== null) {
     setKey(st, st.gameKeyPc);
-    st.music.onKey(st.gameKeyPc, false);
   }
 }
 

@@ -1,126 +1,116 @@
+// What the director asks of the band: the mood and the key, sent once per change.
 import { describe, expect, it } from 'vitest';
-import * as musicTrack from './music';
-import { keyName } from './keys';
+import type { Wish } from './band/plan';
+import { keyPcForLevel } from './keys';
+import { createMusic } from './music';
 
-describe('speedMix', () => {
-  it('keeps the neutral mix at speed 4 and for an unknown speed', () => {
-    expect(musicTrack.speedMix(4)).toStrictEqual(musicTrack.NEUTRAL_SPEED);
-    // oxlint-disable-next-line unicorn/no-useless-undefined -- the signature requires the argument: the unknown speed is the case under test
-    expect(musicTrack.speedMix(undefined)).toStrictEqual(musicTrack.NEUTRAL_SPEED);
-    expect(musicTrack.speedMix(3)).toStrictEqual(musicTrack.NEUTRAL_SPEED);
+const KEY = keyPcForLevel(3);
+
+function setup() {
+  const wishes: Wish[] = [];
+  const calls: string[] = [];
+  const music = createMusic({
+    setMusic(w) {
+      wishes.push(w);
+    },
+    alarmMusic() {
+      calls.push('alarm');
+    },
+    playStinger(id) {
+      calls.push(id);
+    },
+  });
+  return { music, wishes, calls, mood: () => wishes.at(-1)?.mood };
+}
+
+/** The game on screen at level 3, its PC in this phase. */
+function inGame(phase?: string) {
+  const s = setup();
+  s.music.onUnlock();
+  s.music.onKey(KEY);
+  s.music.onPhase(phase);
+  s.music.onScene('game');
+  return s;
+}
+
+describe('music: the screens', () => {
+  it('asks for nothing before the first gesture, nor behind the boot screen', () => {
+    const { music, wishes } = setup();
+    music.onScene('menu');
+    expect(wishes).toStrictEqual([]);
+    music.onScene('boot');
+    music.onUnlock();
+    expect(wishes).toStrictEqual([]);
+    music.onScene('menu');
+    expect(wishes).toStrictEqual([{ mood: 'menu', keyPc: keyPcForLevel(1) }]);
   });
 
-  it('cuts the bass and dims the shimmer at speed 1', () => {
-    expect(musicTrack.speedMix(1)).toStrictEqual({
-      bass: false,
-      bassDb: 0,
-      shimmerDb: -6,
-      density: 1,
-    });
+  it('the menu keeps its key whatever the save behind it, and the game takes the key of its level', () => {
+    const { music, wishes } = setup();
+    music.onUnlock();
+    music.onScene('menu');
+    music.onKey(KEY);
+    expect(wishes).toHaveLength(1);
+    music.onScene('game');
+    expect(wishes.at(-1)).toStrictEqual({ mood: 'off', keyPc: KEY });
   });
 
-  it('lowers the bass and shimmer 3 dB at speed 2', () => {
-    expect(musicTrack.speedMix(2)).toStrictEqual({
-      bass: true,
-      bassDb: -3,
-      shimmerDb: -3,
-      density: 1,
-    });
-  });
-
-  it('brightens and thickens the mix from speed 8 up', () => {
-    expect(musicTrack.speedMix(8)).toStrictEqual({
-      bass: true,
-      bassDb: 0,
-      shimmerDb: 2,
-      density: 2,
-    });
-    for (const s of [12, 16, 64]) {
-      expect(musicTrack.speedMix(s)).toStrictEqual({
-        bass: true,
-        bassDb: 1,
-        shimmerDb: 3,
-        density: 3,
-      });
-    }
-  });
-
-  it('never changes the tempo: the mix has no tempo field', () => {
-    for (const s of [1, 2, 4, 8, 16, 64]) {
-      expect(Object.keys(musicTrack.speedMix(s)).toSorted()).toStrictEqual(['bass', 'bassDb', 'density', 'shimmerDb']);
-    }
+  it('sends a wish once: a snapshot with nothing new sends none', () => {
+    const { music, wishes } = inGame('running');
+    const sent = wishes.length;
+    music.onKey(KEY);
+    music.onPhase('running');
+    music.onStress(0);
+    music.onStopped(false);
+    expect(wishes).toHaveLength(sent);
   });
 });
 
-/** A fake music sink: every call is recorded by name and arguments. */
-function fakeSink() {
-  const calls: { name: string; args: unknown[] }[] = [];
-  const sink = new Proxy(
-    {},
-    {
-      get: (_t, name) =>
-        typeof name === 'string' ? (...args: unknown[]) => void calls.push({ name, args }) : undefined,
-      has: () => true,
-    },
-  );
-  return {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test has no audio engine: the Proxy stands in for the MusicSink and records every call
-    sink: sink as unknown as musicTrack.MusicSink,
-    /** The last gain (dB) sent for an id, or undefined. */
-    lastGain: (id: string): number | undefined => {
-      const v = calls.findLast((c) => c.name === 'setMusicGain' && c.args[0] === id)?.args[1];
-      return typeof v === 'number' ? v : undefined;
-    },
-    /** The arguments of the last low-pass sent for an id, or undefined. */
-    lastLowpass: (id: string): unknown[] | undefined =>
-      calls.findLast((c) => c.name === 'setMusicLowpass' && c.args[0] === id)?.args,
-  };
-}
-
-/** The music in the game on key 0, at `phase` (or before any phase). */
-function inGame(phase?: string) {
-  const f = fakeSink();
-  const m = musicTrack.createMusic(f.sink);
-  m.onUnlock();
-  m.onScene('game');
-  m.onKey(0);
-  if (phase !== undefined) {
-    m.onPhase(phase);
-  }
-  return { ...f, m };
-}
-
-// Ticket #62: a keyed layer's gain is linear: dB = its token dB + 20 log10(target) (music-spec.md §4 and §8). The off-state bed is the 0.5 target: -6 dB.
-describe('ticket #62: linear layer gains', () => {
-  const BED = `music_bed_${keyName(0)}`;
-  const PLUCK = `music_pluck_${keyName(0)}`;
-
-  it('the bed at its full target plays at its token dB: 2 dB', () => {
-    expect(inGame('running').lastGain(BED)).toBe(2);
+describe('music: the state of the PC', () => {
+  it.each([
+    ['off', 'off'],
+    ['posting', 'off'],
+    ['idle-os', 'idle'],
+    ['waiting-for-key', 'idle'],
+    ['running', 'working'],
+    ['writing', 'working'],
+    ['error', 'trouble'],
+  ])('%s sounds like: %s', (phase, mood) => {
+    expect(inGame(phase).mood()).toBe(mood);
   });
 
-  it('with the machine off the bed plays alone, at the same level', () => {
-    const { m, lastGain } = inGame('running');
-    m.onPhase('off');
-    expect(lastGain(BED)).toBe(2);
+  it('a stopped clock is a pause in every phase, and the state comes back after it', () => {
+    const { music, mood } = inGame('running');
+    music.onStopped(true);
+    expect(mood()).toBe('paused');
+    music.onStopped(false);
+    expect(mood()).toBe('working');
   });
 
-  it('boot: the pluck at 0.5 on its 0 dB token is -6 dB', () => {
-    expect(inGame('posting').lastGain(PLUCK)).toBe(-6);
+  it('an overload starts at a stress of 0.3 and ends under 0.1, while the PC works', () => {
+    const { music, mood } = inGame('running');
+    const at = (stress: number) => {
+      music.onStress(stress);
+      return mood();
+    };
+    expect([0.29, 0.3, 0.12, 0.09, 0.2].map((s) => at(s))).toStrictEqual([
+      'working',
+      'overload',
+      'overload',
+      'working',
+      'working',
+    ]);
+    music.onStress(1);
+    music.onPhase('idle-os');
+    expect(mood()).toBe('idle');
   });
 
-  it('idle: the pluck at 0.6 on its 0 dB token is -4.4 dB', () => {
-    expect(inGame('idle-os').lastGain(PLUCK)).toBe(-4.4);
-  });
-
-  it('an unpaid bill muffles the bed with a 3 kHz low-pass over 1 s', () => {
-    const { m, lastLowpass } = inGame('running');
-    m.onFeed({ flowing: false, saturated: false, stress: 0, debt: true });
-    expect(lastLowpass(BED)).toStrictEqual([BED, 3000, 1000, 'bar']);
-  });
-
-  it('MENU_ID is not a keyed layer: the menu never gets a bed gain', () => {
-    const { lastGain } = inGame('running');
-    expect(lastGain(`music_bed_${musicTrack.MENU_ID}`)).toBeUndefined();
+  it('a hard failure stops the band and plays the stinger of the key, in the game alone', () => {
+    const { music, calls } = inGame('error');
+    music.onFault();
+    expect(calls).toStrictEqual(['alarm', 'music_fault_G']);
+    music.onScene('menu');
+    music.onFault();
+    expect(calls).toHaveLength(2);
   });
 });

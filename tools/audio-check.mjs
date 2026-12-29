@@ -1,13 +1,12 @@
 // `node tools/audio-check.mjs [--no-build] [--png <out.png>]`: the audio engine on the compiled game (`vite build`, then `vite preview`, as
 // `tools/shot.mjs --prod` does), in a headless Chrome on the real GPU (ANGLE/D3D11; it stops on SwiftShader). It checks structure, not sound:
-//   - decode lengths: each ambience loop equals its manifest count (`samples`); each music stem is at least its padded length (loop + 2 x loopPadSamples)
+//   - decode lengths: each ambience loop equals its manifest count (`samples`); every file of the band is decoded at the menu
 //   - no sound before the first gesture: no AudioContext and no source start before a click
 //   - unlock: the context runs after the first gesture, and sources start then
 //   - 64x spam: install and cable cues called in a burst through the cue board (`?debug`, the real playCue path, 15 ms cadence, not the
 //     game clock): the voice count (`window.__audioProbe.voices`, filled by engine.ts) never above 24; the master peak (a tap on the output) under 1.0
 //   - no console error and no page error
-// Not in this check (ticket #67): loop seams (offline: `tools/loop-seams.mjs`); memory across three level-ups (vitest: music.levelKey.test.ts).
-// The decoded stem keys at boot are printed as INFO only.
+// Not in this check (ticket #67): loop seams (offline: `tools/loop-seams.mjs`).
 // The manifest counts are read from src/app/audio/mixTokens.ts (generated).
 // The checks are in tools/audio-check-checks.mjs, the page code in tools/audio-check-page.mjs, the server in tools/audio-check-server.mjs.
 // env: PORT (5198), CHROME_PATH (default: the installed Chrome)
@@ -16,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { checkDecodes, checkGesture, checkSpam, instrumentedPage, settleDecodes } from './audio-check-checks.mjs';
-import { decodesSeen, stemKeys } from './audio-check-page.mjs';
+import { decodesSeen } from './audio-check-page.mjs';
 import { serveBuild } from './audio-check-server.mjs';
 import { rendererName } from './shot-page.mjs';
 
@@ -51,14 +50,6 @@ const amb = {
   amb_room_city_loop: field('samples', at('amb_room_city_loop')),
   amb_machine_hum_loop: field('samples', at('amb_machine_hum_loop')),
 };
-const MUSIC = at('music');
-const counts = {
-  amb,
-  loop: field('loopSamples', MUSIC),
-  menuLoop: field('menuLoopSamples', MUSIC),
-  pad: field('loopPadSamples', MUSIC),
-};
-
 const stop = await serveBuild({ port: PORT, url, skipBuild: args.includes('--no-build') });
 
 const chrome = process.env.CHROME_PATH ?? '';
@@ -104,9 +95,9 @@ try {
   // decodes run before any gesture (OfflineAudioContext): wait until they stop
   await settleDecodes(p);
   await checkGesture(p, check);
-  checkDecodes(await p.evaluate(decodesSeen), counts, check);
-  const keysBoot = await p.evaluate(stemKeys);
-  results.push({ info: true, name: 'stem keys decoded at boot', detail: String(keysBoot) });
+  // (the band's files load first, but not all before the click)
+  await settleDecodes(p);
+  checkDecodes(await p.evaluate(decodesSeen), amb, check);
 
   // ---- 64x spam: a second page ----
   await checkSpam(await instrumentedPage(context, errors), url, check);
@@ -144,6 +135,6 @@ if (checks.some((r) => r.ok !== true) && noExitCode()) {
   process.exitCode = 1;
 }
 console.log(
-  'Not in this check: loop seams (tools/loop-seams.mjs); memory across three level-ups (music.levelKey.test.ts).',
+  'Not in this check: loop seams (tools/loop-seams.mjs); the loudness of the music (tools/music-render.mjs).',
 );
 process.exit(process.exitCode ?? (checks.every((r) => r.ok === true) ? 0 : 1));

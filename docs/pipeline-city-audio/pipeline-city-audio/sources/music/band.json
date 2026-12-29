@@ -1,0 +1,82 @@
+{
+ "generated_by": "sources/music/gen_band.py",
+ "scale": 0.5,
+ "room_energy": 5.27506,
+ "files": [
+  {
+   "file": "band/keysSoft.ogg",
+   "seconds": 30.22,
+   "samples": 1450555,
+   "channels": 1,
+   "bytes": 70129,
+   "peak_db": -5.69,
+   "clipped": 0,
+   "gap_db": -180.0,
+   "error_db": -37.8
+  },
+  {
+   "file": "band/keysHard.ogg",
+   "seconds": 30.22,
+   "samples": 1450555,
+   "channels": 1,
+   "bytes": 72118,
+   "peak_db": -4.97,
+   "clipped": 0,
+   "gap_db": -180.0,
+   "error_db": -37.2
+  },
+  {
+   "file": "band/pluck.ogg",
+   "seconds": 15.0,
+   "samples": 720000,
+   "channels": 1,
+   "bytes": 46064,
+   "peak_db": -5.79,
+   "clipped": 0,
+   "gap_db": -180.0,
+   "error_db": -36.1
+  },
+  {
+   "file": "band/vibes.ogg",
+   "seconds": 20.4,
+   "samples": 979200,
+   "channels": 1,
+   "bytes": 49746,
+   "peak_db": -6.6,
+   "clipped": 0,
+   "gap_db": -180.0,
+   "error_db": -36.8
+  },
+  {
+   "file": "band/bass.ogg",
+   "seconds": 22.2,
+   "samples": 1065600,
+   "channels": 1,
+   "bytes": 49438,
+   "peak_db": -4.48,
+   "clipped": 0,
+   "gap_db": -180.0,
+   "error_db": -35.9
+  },
+  {
+   "file": "band/drums.ogg",
+   "seconds": 2.4,
+   "samples": 115200,
+   "channels": 1,
+   "bytes": 24809,
+   "peak_db": -5.64,
+   "clipped": 0,
+   "gap_db": -180.0,
+   "error_db": -14.5
+  },
+  {
+   "file": "band/room.ogg",
+   "seconds": 1.8,
+   "samples": 86400,
+   "channels": 2,
+   "bytes": 29461,
+   "peak_db": -11.59,
+   "clipped": 0
+  }
+ ]
+}

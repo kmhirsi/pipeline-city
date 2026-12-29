@@ -18,7 +18,7 @@ import type { GameEvent, KeyActivity, LinkState, Phase } from '../../worker/game
 export { NOTE_GAP_S } from './directorSnapshot';
 
 export interface CueSink {
-  /** `perBeat`: a note cue; at most that many start in one beat of the music grid (the speed's event density), the rest merge. */
+  /** `perBeat`: a note cue; at most that many start in one beat, the rest merge. */
   playCue: (id: tokens.CueId, opts?: { delayS?: number; quantise?: 'beat'; perBeat?: number }) => void;
   setKeyPc: (pc: number) => void;
 }
@@ -57,7 +57,7 @@ export interface DirectorSnap {
   /** The machine's power and devices: the hum (a fixture may omit them: then no hum plays). */
   powered?: boolean | undefined;
   devices?: readonly ambienceLoops.FanDevice[] | undefined;
-  /** The board's VRM (the stress and its cue-board terms; `board.vrm` is read when `vrm` is absent) and the power bill (the bed's low-pass while unpaid). */
+  /** The board's VRM (the stress and its cue-board terms; `board.vrm` is read when `vrm` is absent) . */
   vrm?: stressModel.StressSnap['vrm'] | undefined;
   board?: stressModel.StressSnap['board'] | undefined;
   /** `cut`: the wall is cut for an unpaid bill (a hard failure, SPEC §6.3). */
@@ -78,11 +78,6 @@ export interface Director {
   onUi: (u: UiInput) => void;
   /** Something on the screen touches, lets go or turns now (`contacts.ts`): heard in the game and in Build my PC. */
   onContact: (c: uiInputs.Contact) => void;
-  /**
-   * The tab hid (true) or came back (false). The music ignores state while hidden and sets it at once on return (ticket #63).
-   * `droppedMusic` (on hide): the engine dropped queued music calls, so the music sends its calls again on return.
-   */
-  onHidden: (hidden: boolean, droppedMusic?: boolean) => void;
   /** No game (snapshot null), load or new game: the next snapshot starts fresh and plays nothing. */
   reset: () => void;
 }
@@ -115,15 +110,10 @@ const hasAmbience = (s: object): s is ambienceLoops.AmbienceSink =>
 
 /** A sink without the music calls (a cue-only fixture) is never asked for them: the music stays silent. */
 const silentMusic: musicTrack.MusicSink = {
-  startMusic: ignore,
-  stopMusic: ignore,
-  setMusicGain: ignore,
-  preloadMusic: ignore,
-  decodeKey: ignore,
-  releaseKey: ignore,
+  setMusic: ignore,
+  alarmMusic: ignore,
 };
-const hasMusic = (s: object): s is musicTrack.MusicSink =>
-  ['startMusic', 'stopMusic', 'setMusicGain', 'preloadMusic', 'decodeKey', 'releaseKey'].every((k) => k in s);
+const hasMusic = (s: object): s is musicTrack.MusicSink => ['setMusic', 'alarmMusic'].every((k) => k in s);
 
 /** A sink without the note calls (a cue-only fixture) gets no music notes. */
 const hasNotes = (s: object): s is musicNotes.MusicNoteSink => ['playNote', 'stopNote'].every((k) => k in s);
@@ -136,7 +126,7 @@ const notePlayer =
   ({ sink, noteSink, noteVoices, clock }: directorState.DirectorState): snapshots.PlayNotes =>
   (spec, at, pc) => {
     for (const step of spec.steps) {
-      const delayS = at + step.beat * musicTrack.BEAT_S;
+      const delayS = at + step.beat * musicNotes.BEAT_S;
       const id = musicNotes.noteId(step.family, musicNotes.noteMidi(pc, step.reg, step.degree));
       // A cue-only sink plays the note as its cue (the engine's VoicePool caps the music bus).
       if (noteSink === null) {
@@ -180,9 +170,6 @@ function inputs(st: directorState.DirectorState): Director & RoomInput {
     onUnlock() {
       st.ambience.onUnlock();
       st.music.onUnlock();
-    },
-    onHidden(h, dropped) {
-      st.music.onHidden(h, dropped === true);
     },
     onUi(u) {
       uiInputs.onUi(st, u);

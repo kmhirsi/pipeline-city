@@ -75,14 +75,9 @@ export function initAudio(
   installUiCues();
   hearTheRoom(director);
   // The hidden tab fades the sound and suspends the context (engine.ts `setHidden`). Only visibility drives it.
-  // The music follows too (ticket #63): it ignores state while hidden and sets it at once on return.
-  const hide = (h: boolean) => {
-    const droppedMusic = setHidden(h);
-    director.onHidden(h, droppedMusic);
-  };
-  hide(document.visibilityState === 'hidden');
+  setHidden(document.visibilityState === 'hidden');
   document.addEventListener('visibilitychange', () => {
-    hide(document.visibilityState === 'hidden');
+    setHidden(document.visibilityState === 'hidden');
   });
   effect(() => {
     applyMix(audioMix.value);

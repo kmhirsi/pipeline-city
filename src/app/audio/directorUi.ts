@@ -1,5 +1,4 @@
 // What the UI's holds and crash play (SPEC §3.2; the clock itself has no cue: the music and the ambience follow it), and what the hands do on the screen (SPEC §3.4). `director.ts` owns the director.
-import * as musicTrack from './music';
 import * as directorState from './directorState';
 import { cueForContact } from './contactCues';
 import type { Contact } from './contacts';
@@ -29,9 +28,7 @@ function changeCues(st: State, before: UiInput, u: UiInput): void {
 export function onUi(st: State, u: UiInput): void {
   st.ambience.onSpeed(u.speed);
   st.racks.onSpeed(u.speed);
-  st.music.onSpeed(u.speed);
   st.music.onStopped(u.speed === 0);
-  st.eventCap = musicTrack.EVENT_NOTES_PER_BEAT * musicTrack.speedMix(u.speed).density;
   const before = st.prevUi;
   st.prevUi = u;
   if (before) {

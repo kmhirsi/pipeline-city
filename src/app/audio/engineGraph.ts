@@ -3,7 +3,7 @@ import type * as tokens from './mixTokens';
 import type * as voicePool from './voices';
 import { audioMix } from './mix';
 import * as volume from './volume';
-import * as musicTrack from './music';
+import { BEAT_S } from './band/plan';
 import * as musicNotes from './musicNotes';
 
 export interface Graph {
@@ -77,7 +77,7 @@ function openNoteBus(ctx: AudioContext, music: GainNode): GainNode {
   const send = ctx.createGain();
   send.gain.value = volume.dB(musicNotes.NOTE_ECHO.levelDb);
   const delay = ctx.createDelay(2);
-  delay.delayTime.value = musicNotes.NOTE_ECHO.delayBeats * musicTrack.BEAT_S;
+  delay.delayTime.value = musicNotes.NOTE_ECHO.delayBeats * BEAT_S;
   const feedback = ctx.createGain();
   feedback.gain.value = musicNotes.NOTE_ECHO.feedback;
   notes.connect(send).connect(delay);

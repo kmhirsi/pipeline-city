@@ -135,11 +135,11 @@ describe('music notes: the mix tokens', () => {
     }
   });
 
-  it('each note sits quieter than a game cue: music bus, trim and family gain stay under the sfx bus (0 dB)', () => {
+  it('each note sits quieter than a game cue: music bus and family gain stay under the sfx bus (0 dB)', () => {
     expect(noteCues().length).toBeGreaterThan(0);
     const sfxDb = MIX.buses.sfx.defaultDb;
     for (const fam of FAMILIES) {
-      const level = MIX.buses.music.defaultDb + MIX.music.cueGainDb[fam] + MIX.music.trimDb;
+      const level = MIX.buses.music.defaultDb + MIX.music.cueGainDb[fam];
       expect(level, `family ${fam}`).toBeLessThan(sfxDb);
     }
   });

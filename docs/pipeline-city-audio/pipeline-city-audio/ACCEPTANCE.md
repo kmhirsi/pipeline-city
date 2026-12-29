@@ -31,15 +31,15 @@ Each check names how to run it and what passes. §1–§2 can be run now on the 
 |---|---|---|
 | 4.1 | Dev cue board (`?debug`): one button per cue id | every cue plays in Chrome, Firefox and Safari 18.4+ |
 | 4.2 | Unlock | no sound and no console error before the first gesture; sound after it (iOS Safari included) |
-| 4.3 | Decoded lengths | log `buffer.length` vs `manifest.samples` for loops and stems: ambience exact, stems ≥ 4800 + loopSamples + 4800 − 128 |
-| 4.4 | Loop seams | room and hum 2 min each, every music stem 3 loops: no click or gap at the loop point |
-| 4.5 | Pause | Space: no cue, music to pausebed over 1 s at the same tempo, hum −4 dB; Space again: back on the next beat |
+| 4.3 | Decoded lengths | log `buffer.length` vs `manifest.samples` for the ambience loops: exact |
+| 4.4 | Loop seams | `node tools/loop-seams.mjs`: every ambience loop passes; the music has no loop |
+| 4.5 | Pause | Space: no cue, from the next beat the piano plays alone and darker, hum −4 dB; Space again: the band is back on the next bar |
 | 4.6 | Hidden tab | switch tabs: fade out ~0.5 s, `ctx.state === 'suspended'` after 2 s; back: fade in ~0.8 s, music in phase |
 | 4.7 | Sliders | each slider changes only its buses; 0 % silent; values survive a reload (`localStorage["pipeline-city.audio"]`); Mute silences all |
 | 4.8 | Voice cap | spam installs and cables at 64x: ≤ 24 voices (log `voices.length`), no clipping on master (meter or `AnalyserNode` peak < 1.0) |
-| 4.9 | Level-up | on a level-up the SFX stinger and `music_levelup_<new>` start on the same bar; the music stinger is 6 dB down; stems crossfade to the new key |
-| 4.10 | Menu music | the menu always plays `music_menu_F`; Continue on a level-5 save crossfades to A stems on the first frame |
-| 4.11 | Memory | Chrome task manager after 3 level-ups: music buffers ≈ 2 keys (~67 MB), not growing |
+| 4.9 | Level-up | on a level-up the SFX stinger and `music_levelup_<new>` start on the same beat; the chord is 6 dB down; the band goes on in the new key from that beat |
+| 4.10 | Menu music | the menu plays in F; Continue on a level-5 save takes the key of A on the next beat |
+| 4.11 | Memory | the band's files decode to 24 MB, the same in every key |
 
 ## 5. Performance
 - Cue scheduling ≤ 0.2 ms per snapshot on the main thread (Performance panel).

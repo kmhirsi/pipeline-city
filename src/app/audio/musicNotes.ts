@@ -5,6 +5,8 @@ import { MIX } from './mixTokens';
 import type { GameEvent } from '../../worker/game/types';
 import { must } from '../../core/sim/must';
 
+export { BEAT_S } from './band/plan';
+
 export type Family = 'pluck' | 'glint' | 'low';
 export type Register = 'build' | 'flow' | 'glint' | 'failure';
 type DuckClass = 'standard' | 'key' | 'failure' | 'milestone';

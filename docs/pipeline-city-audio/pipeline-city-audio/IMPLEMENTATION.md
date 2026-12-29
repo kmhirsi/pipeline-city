@@ -5,14 +5,14 @@ How to build the audio into the repo (TS, Vite, Preact signals, PixiJS, three.js
 ## 1. Files to add
 ```
 public/audio/sfx/*.ogg  ui/*.ogg  ambience/*.ogg        <- already in place (ticket #50)
-public/audio/music/stems/*.ogg  notes/*.ogg  music-spec.json   <- already in place (ticket #50)
+public/audio/music/band/*.ogg  notes/*.ogg  music-spec.json   <- already in place (ticket #50)
 assets/manifest.json stays in docs (build record, not shipped)
 src/app/audio/mixTokens.ts     <- already in place: generated, read-only app data, do not edit
 src/app/audio/engine.ts        context, buses, ducking, loader, playCue, voices      (§2–§4)
 src/app/audio/keys.ts          level -> key, file choice and playbackRate            (§4.2)
 src/app/audio/events.ts        snapshot diff -> cue ids (log rules + state rules)    (§5)
 src/app/audio/ambience.ts      room + hum loops, fan follow                          (§6)
-src/app/audio/music.ts         Afterglow director: clock, stems, states, key change  (§7)
+src/app/audio/music.ts         what the game asks of the band: the mood and the key  (§7)
 src/app/audio/settings.ts      sliders, mute, localStorage                           (§8)
 src/app/audio/index.ts         initAudio(): unlock, visibility, effects              (§9)
 src/app/audio/*.test.ts        log-rule and key tests                                (ACCEPTANCE §3)
@@ -51,7 +51,7 @@ export const ambDuck = ctx.createGain(); ambDuck.connect(bus.ambience);       //
 
 ## 3. Loading and unlock
 - Fetch with `fetch(BASE + path)` → `arrayBuffer()` → `ctx.decodeAudioData()`. Cache `Promise<AudioBuffer>` per path so parallel calls share one fetch.
-- Preload at boot (after `booted`): all UI (26 files, ~0.4 MB), the F root of every pitched cue, fixed SFX, both ambience loops, `music_menu_F`. Load the other roots and the 12 `level_up__*` lazily: on a level change load the new key's root files and `level_up__<next key>`.
+- Preload at boot (after `booted`): all UI (26 files, ~0.4 MB), the F root of every pitched cue, fixed SFX, both ambience loops, the band. Load the other roots and the 12 `level_up__*` lazily: on a level change load the new key's root files and `level_up__<next key>`.
 - A cue whose buffer is not decoded yet is **skipped**, not delayed (a late sound is worse than none).
 - Browsers start the context suspended. Resume on the first `pointerdown` / `keydown` / `touchend` (`MIX.unlock.events`), then remove the listeners. Before unlock, `playCue` does nothing.
 
@@ -240,81 +240,8 @@ export function startLoop(path: string, samples: number, out: AudioNode, fadeMs:
 - Hum: `ambience/amb_machine_hum_loop.ogg`, 576 000 samples, while `snapshot.powered`. Fan follow every snapshot: `x` = mean `devices[i].fan` over devices that have fans (else 0.5); gain `dB(-6 + 6x)`, `playbackRate` `0.92 + 0.20x`, both with `setTargetAtTime(…, 0.8/3)` (`MIX.ambience.amb_machine_hum_loop.fanFollow`).
 - Ambience loops are not transposed and not stitched (they are exactly periodic and decode sample-exact; no padding).
 
-## 7. Music (`music.ts`): the Afterglow director
-Full rules: `public/audio/music/music-spec.json` (fetch once at boot) and `sources/music/music-spec.md`. This section is the code shape.
-
-### 7.1 Files
-- `music/stems/music_{bed|pluck|bass|shimmer|stress|pausebed}_{KEY}.ogg`: 72 loops, 4 bars, **698 182 samples** inside 4 800 samples of padding each side.
-- `music/stems/music_menu_F.ogg`: 8 bars, 1 396 364 samples, same padding.
-- `music/notes/music_note_pluck_{C3..C6}.ogg`, `music/notes/music_note_glint_{C5..C7}.ogg`, `music/notes/music_note_low_{C2..C3}.ogg`: chromatic one-shots (never rate-shifted; `Cs4` = C#4). `music/notes/music_levelup_{KEY}.ogg`, `music_fault_{KEY}.ogg`: one per key.
-- `{KEY}` = `F C G D A E B Fs Cs Gs Ds As`, the same tokens as `MIX.transpose.keyNames` and the SFX `level_up__{KEY}` files.
-
-### 7.2 Clock
-Tempo is fixed: 66 bpm, never changed by speed, stress or pause (`MIX.music.tempoFollowsSpeed = false`, `MIX.pause.musicHold.tempoScale = 1`). Derive the grid from the file: `loopSec = 698182 / 48000`, `beat = loopSec / 16`, `bar = loopSec / 4`. Keep one `t0` (context time when music started); bar `n` starts at `t0 + n × bar`.
-```ts
-export function nextBarTime(): number {
-  if (t0 === null) return ctx.currentTime;
-  const k = Math.ceil((ctx.currentTime + 0.05 - t0) / BAR); return t0 + k * BAR;
-}
-```
-Schedule with a look-ahead timer (25 ms `setInterval`, 100 ms horizon) on `ctx.currentTime`, not `requestAnimationFrame`.
-
-### 7.3 Loop seams: `stitchLoop()` (required)
-Run once per stem after decode, then loop the inner region. Without it, bed and bass seams carry 20–45 dB of extra coding error (music lane checks).
-```ts
-const PAD = 4800;                        // music-spec.json format.loop_padding
-export function stitchLoop(buf: AudioBuffer, loopSamples: number, n = 480): void {
-  // crossfade the last n samples before loopEnd into the pre-roll copy of the same audio,
-  // so the last played sample is stream-continuous with loopStart (mirrors sources/music/mlib.py stitch_loop)
-  const e0 = PAD + loopSamples - n;
-  for (let c = 0; c < buf.numberOfChannels; c++) {
-    const d = buf.getChannelData(c);
-    for (let i = 0; i < n; i++) { const a = i / n; d[e0 + i] = d[e0 + i] * (1 - a) + d[PAD - n + i] * a; }
-  }
-}
-export function startStem(ctx: AudioContext, buf: AudioBuffer, out: AudioNode, when: number, t0: number, loopSamples: number) {
-  const sr = buf.sampleRate, loopSec = loopSamples / sr;
-  const src = ctx.createBufferSource();
-  src.buffer = buf; src.loop = true;
-  src.loopStart = PAD / sr; src.loopEnd = (PAD + loopSamples) / sr;
-  const phase = (((when - t0) % loopSec) + loopSec) % loopSec;
-  src.connect(out); src.start(when, PAD / sr + phase);
-  return src;
-}
-```
-Stitch exactly once per decoded buffer (keep a `WeakSet<AudioBuffer>`); stitching twice smears the seam.
-
-### 7.4 Load only the current and the next key
-A decoded key (6 stems) is ~34 MB of float PCM; current + next is ~67 MB (+11 MB menu). Keep exactly these keys decoded and drop the rest:
-```ts
-const LAYERS = ['bed', 'pluck', 'bass', 'shimmer', 'stress', 'pausebed'] as const;
-const keyBufs = new Map<string, Promise<Record<string, AudioBuffer>>>();    // key token -> stems
-function stemsFor(key: string) {
-  let p = keyBufs.get(key);
-  if (!p) {
-    p = Promise.all(LAYERS.map((l) => load(`music/stems/music_${l}_${key}.ogg`)))
-      .then((bs) => Object.fromEntries(bs.map((b, i) => { stitchOnce(b!, LOOP); return [LAYERS[i], b!]; })));
-    keyBufs.set(key, p);
-  }
-  return p;
-}
-export function keepKeys(curPc: number) {
-  const want = new Set([keyName(curPc), keyName((curPc + 7) % 12)]);
-  for (const k of [...keyBufs.keys()]) if (!want.has(k)) { keyBufs.delete(k); dropFromLoadCache(k); }   // let GC free them
-  for (const k of want) void stemsFor(k);
-}
-```
-`dropFromLoadCache` removes the six `music/stems/*_{key}.ogg` entries from the `load()` cache and `ready`. If the target key is not decoded yet when a key change is due, hold the old key and change on the first bar after decode (music-spec §6.6). On phones consider decoding `stress` and `shimmer` only when their state first turns on.
-
-### 7.5 States, pause, speed
-- Keep the current key's 6 stems playing all the time (gain 0 when off); state changes are gain ramps per layer: entries on the next bar, exits on the next beat. Targets per state: music-spec §4 / `states` in the JSON. Each layer gain = state target × `dB(MIX.music.layerGainDb[layer] + MIX.music.trimDb)`.
-- **Pause (speed 0):** over 1 s, equal-power crossfade bed → pausebed; pluck through a low-pass to `MIX.pause.musicHold.lowpassHz` (850 Hz) at `pluckDb` (−9 dB); bass, shimmer, stress → 0. Tempo unchanged; the darkening is in the pausebed stem, so no extra pad filter and no extra music gain change. Resume on the next beat, 1 s back.
-- **Speed:** changes density and brightness only (`speed.map` in the JSON: speed 1 bass off and shimmer −6 dB … speed ≥ 12 shimmer +3, bass +1, event density ×3; 0.5 s ramps). Note that run speed "1x" is `speed === 4` (`DEFAULT_SPEED`).
-- **Menu:** the menu always plays `music_menu_F` (`MIX.music.menu`), whatever the save's level. On the first game frame (screen 11 / first snapshot after Continue/Start), crossfade 2 s on the next menu bar to the save's key stems. "Main menu" from Paused: game stems fade 1.5 s, `music_menu_F` back in.
-- **Music event notes** (`music_note_*`) follow music-spec §7 "Event → note map"; they go through the music bus with their own echo send. They are *in addition* to the SFX cues and quieter (music bus −8 dB, ducked by the SFX cue). Cap 8 voices, steal oldest.
-
-### 7.6 Hidden tab (music part)
-While hidden, ignore state changes and drop queued notes and stingers. On visible, read the current snapshot, set layer gains straight to target, and set the key directly if the level changed (no stinger). The stems keep their phase because the context is suspended, not stopped.
+## 7. Music
+Built: `src/app/audio/band/` (the score, the conductor and the players), `engineBand.ts` and `music.ts`. `src/app/audio/AUDIO.md`, "Music: the Night shift band", explains it. The design that stood here was for the Afterglow loops, which the game no longer has.
 
 ## 8. Sliders and mute (`settings.ts`)
 ```ts
@@ -371,5 +298,5 @@ Map per SPEC §4.1: activation → `ui_click`, Back/Esc → `ui_back`, value bra
 2. Events: log rules, state rules, speed/pause/crash. Unit tests for the classifier and `newNotes`.
 3. UI sounds in the kit components and screens (SPEC §4).
 4. Ambience + fan follow + hidden-tab fade.
-5. Music director (stems, stitch, keys, states, pause, speed, menu, level-up coordination).
+5. Music (the band, its states, keys, pause, menu, level-up coordination).
 6. Settings rows for the sliders (after AD sign-off).

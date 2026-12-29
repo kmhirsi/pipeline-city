@@ -8,7 +8,7 @@ Three kinds of audio are in this package. All of it may be used, changed and shi
 | Ambience: the room, the machine's fans, the servers' fans, the air conditioner | 4 | `sources/gen_organic.py` | recordings, CC0-1.0 (list below) |
 | SFX: jobs, money, network, faults, OS, speed, the battery supply's beep | 132 | `sources/sfxlib.py`, `sources/gen_sfx.py` | original synthesis, 2026-11-21 |
 | UI | 25 | `sources/gen_ui.py` | original synthesis, 2026-11-21 |
-| Music | 172 | `sources/music/*.py` | original synthesis, 2026-11-21; `sources/music/LICENSES.md` |
+| Music | 106 | `sources/music/*.py` | original synthesis, 2026-11-21 (event notes) and 2026-12-29 (the band); `sources/music/LICENSES.md` |
 
 The synthesis (numpy/scipy oscillators, noise, filters and envelopes) was made for Pipeline City. Tools, none of which ships with the game: Python 3, numpy (BSD), scipy (BSD), matplotlib (PSF-style), soundfile/libsndfile (BSD/LGPL), ffmpeg/libvorbis (LGPL/BSD).
 

@@ -136,7 +136,7 @@ function namedFiles(): Set<string> {
 
   // music-spec.json names paths relative to audio/music/.
   // Key tokens follow the files: the spec's file_key_tokens says "F#" for Fs, but the
-  // files are named "Fs" (music_bed_Fs.ogg), so keys_in_level_order is used as-is.
+  // files are named "Fs" (music_fault_Fs.ogg), so keys_in_level_order is used as-is.
   const keys = music.transposition.keys_in_level_order;
   const add = (file: string, note: string[] = []) => {
     for (const f of expand(file, { KEY: keys, NEW_KEY: keys, NOTE: note })) {
@@ -173,7 +173,7 @@ describe('public audio folder', () => {
     expect(named.has('music/notes/music_note_pluck_C6.ogg')).toBe(true);
     expect(named.has('music/notes/music_note_glint_C7.ogg')).toBe(true);
     expect(named.has('music/notes/music_note_low_C2.ogg')).toBe(true);
-    expect(named.has('music/stems/music_bed_Fs.ogg')).toBe(true);
+    expect(named.has('music/band/keysSoft.ogg')).toBe(true);
     expect(named.has('music/notes/music_fault_As.ogg')).toBe(true);
   });
 });

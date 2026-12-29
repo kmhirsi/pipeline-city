@@ -23,12 +23,12 @@ def expand(ref):
     parts = re.split(r"(\{[^}]*\})", ref)
     opts = [alts(p[1:-1]) if p.startswith("{") else [p] for p in parts]
     return ["".join(c) for c in itertools.product(*opts)]
-REF = re.compile(r"(?:public/)?(?:audio/|assets/)?((?:sfx|ui|ambience|music/stems|music/notes|stems|notes)/[A-Za-z0-9_{},.|#\-]+?\.ogg)")
+REF = re.compile(r"(?:public/)?(?:audio/|assets/)?((?:sfx|ui|ambience|music/band|music/notes|notes)/[A-Za-z0-9_{},.|#\-]+?\.ogg)")
 def refs_in(text):
     out = set()
     for m in REF.finditer(text):
         r = m[1]
-        if r.startswith(("stems/", "notes/")): r = "music/" + r
+        if r.startswith("notes/"): r = "music/" + r
         out.update(expand(r))
     return out
 fail = []

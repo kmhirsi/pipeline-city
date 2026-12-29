@@ -81,7 +81,6 @@ TOKENS = {
   "targets": ["music", "ambience"], "attackMs": 10, "holdMs": 150, "releaseMs": 400,
   "cueDuckDb": {"standard": -2.0, "key": -3.0, "failure": -4.0, "milestone": -4.0}},
  "pause": {"_doc": "speed === 0: the AudioContext keeps running; nothing is suspended.", "fadeMs": 1000,
-  "musicHold": {"_doc": "tempo is fixed at 66 bpm (no nudge from speed or pause). The darkening is built into music_pausebed_{KEY} (equal-power crossfade from the bed); the pluck layer goes through a low-pass at -9 dB. Details: audio/music/music-spec.json -> pause.", "tempoScale": 1.0, "lowpassHz": 850, "pluckDb": -9.0},
   "ambienceGainDb": {"amb_room_city_loop": 0.0, "amb_machine_hum_loop": -4.0, "amb_rack_hum_loop": -4.0, "amb_aircon_loop": -3.0}, "uiDuringPause": "normal", "sfxDuringPause": "normal"},
  "hiddenTab": {"_doc": "document.visibilityState === 'hidden'", "fadeOutMs": 500, "suspendAfterMs": 2000, "fadeInMs": 800},
  "unlock": {"_doc": "browsers start the AudioContext suspended; resume() on the first pointerdown/keydown/touchend.", "events": ["pointerdown", "keydown", "touchend"]},
@@ -102,12 +101,15 @@ TOKENS = {
   "_keyNamesDoc": "indexed by pitch class; the same file tokens as the music lane (s = sharp, URL-safe). Level order: F C G D A E B Fs Cs Gs Ds As"},
  "fileTargets": {"_doc": "max momentary loudness (BS.1770, 400 ms) per file, LUFS; peaks <= -1.2 dBTP", **TARGETS, "ambienceIntegrated": AMBIENCE},
  "logRules": [dict(kind=k, match=m, cue=c) for k, m, c in LOG_RULES],
- "music": {"_doc": "Afterglow music lane. The engine reads the full rules from audio/music/music-spec.json (states, events, clock, key change); these are the values the mixer needs. Speed changes only density and brightness (music-spec.json -> speed).",
-  "spec": "audio/music/music-spec.json", "bus": "music", "tempoBpm": 66, "tempoFollowsSpeed": False, "loopSamples": 698182, "menuLoopSamples": 1396364, "loopPadSamples": 4800,
-  "levelupWithSfxDb": -6.0, "levelupWithSfxDoc": "music_levelup_{KEY} plays at -6 dB whenever the SFX stinger level_up__{KEY} plays on the same bar (both are kept)",
-  "menu": {"file": "audio/music/stems/music_menu_F.ogg", "rule": "the menu always uses music_menu_F; on the first game frame crossfade (2 s, on the next menu bar) to the save's key stems"},
-  "preload": "current key + next key (+7 semitones) decoded; ~34 MB decoded per key",
-  "layerGainDb": None, "cueGainDb": None, "trimDb": None},
+ "music": {"_doc": "The Night shift band (src/app/audio/band/). It plays the score note by note, a bar ahead, so it follows the game on the beat and in every key.",
+  "spec": "audio/music/music-spec.json", "bus": "music", "tempoBpm": 78,
+  "ahead": {"_doc": "how far the notes are planned", "bars": 1},
+  "room": {"_doc": "The room between two pieces: none in the first firstS seconds of music, then minS to maxS. alarmS: the room alone after a critical alarm.", "firstS": 300, "minS": 30, "maxS": 60, "alarmS": 4},
+  "moodDb": {"_doc": "Level of the band per state of the game. Set so that the music alone, at the default sliders, measures (LUFS): menu -23, off -26, idle -25, working -23, overload -24, trouble -27, paused -28 (tools/music-render.mjs).",
+   "menu": 1.1, "off": 1.4, "idle": -1.6, "working": -1.9, "overload": -0.7, "trouble": -1.5, "paused": -1.1, "sample": -1.5},
+  "band": {"_doc": "The desk: a gain per player, the piano's low-pass (clear, and dark while the clock stands), how much of the piano and of the tune goes to the room, and the echo of the tune (linear, in the time of the swing).",
+   "gain": {"keys": 0.24, "tune": 0.3, "bass": 0.4, "drums": 0.7}, "keysHz": 6000, "darkHz": 900, "keysRoom": 0.22, "tuneRoom": 0.3, "echo": 0.3},
+  "levelupWithSfxDb": -6.0, "cueGainDb": None},
  "cues": [],
 }
 
@@ -122,19 +124,22 @@ def main():
                           loop=bool(r.get("loop")), seconds=c.get("seconds", r["seconds"]), samples=c.get("decoded_samples"),
                           maxMomentaryLufs=c.get("max_momentary"), truePeakDbtp=c.get("tp_ffmpeg"), rmsDb=c.get("rms_db"),
                           integratedLufs=c.get("integrated") if r.get("loop") else None, checkIssues=c.get("issues"), master=r["master"], source=r.get("source")))
-    # music lane files (assets/music, copied from the music lane; measured in sources/music/checks.json)
+    # music files: the band (measured by gen_band.py in sources/music/band.json) and the event notes (sources/music/checks.json)
     ms = json.load(open(os.path.join(REPO, "public", "audio", "music", "music-spec.json")))
     mc = {c["file"]: c for c in json.load(open(os.path.join(HERE, "music", "checks.json")))["files"]}
-    TOKENS["music"].update(layerGainDb=ms["mix"]["layer_gain_db"], cueGainDb=ms["mix"]["cue_gain_db"], trimDb=ms["mix"]["music_trim_db"])
+    mb = {c["file"]: c for c in json.load(open(os.path.join(HERE, "music", "band.json")))["files"]}
+    TOKENS["music"].update(cueGainDb=ms["mix"]["cue_gain_db"])
     # ambience loop ends: the decoded sample count of each loop (the app ends each loop there, AUDIO.md)
     for a in TOKENS["ambience"]: TOKENS["ambience"][a]["samples"] = checks[f"assets/ambience/{a}.ogg"]["decoded_samples"]
     assert ms["mix"]["levelup_with_sfx_db"] == TOKENS["music"]["levelupWithSfxDb"]
     TOKENS["voices"]["music"] = ms["voices"]["cue_max"]   # the music bus's note voices (8, the oldest stolen)
     for m in ms["manifest"]:
-        if m["path"].startswith("previews/"): continue          # the music preview lives in previews/, not in assets
-        c = mc.get(m["path"], {}); stem = os.path.basename(m["path"])[:-4]; parts = stem.split("_")
-        files.append(dict(file="assets/music/" + m["path"], repoPath="public/audio/music/" + m["path"], cue="_".join(parts[:-1]) if m["path"].startswith("stems/") or parts[1] in ("levelup", "fault") else "_".join(parts[:3]),
-                          root=parts[-1], variant=None, loop=m["path"].startswith("stems/"), seconds=c.get("seconds"), samples=c.get("samples"),
+        row = dict(file="assets/music/" + m["path"], repoPath="public/audio/music/" + m["path"]); stem = os.path.basename(m["path"])[:-4]; parts = stem.split("_")
+        if m["path"].startswith("band/"):
+            b = mb[m["path"]]; files.append(dict(row, cue=None, instrument=stem, seconds=b["seconds"], samples=b["samples"], truePeakDbtp=b["peak_db"], source="synthesis (sources/music/gen_band.py)")); continue
+        c = mc.get(m["path"], {})
+        files.append(dict(row, cue="_".join(parts[:-1]) if parts[1] in ("levelup", "fault") else "_".join(parts[:3]),
+                          root=parts[-1], variant=None, loop=False, seconds=c.get("seconds"), samples=c.get("samples"),
                           maxMomentaryLufs=None, truePeakDbtp=c.get("ogg_tp_dbtp"), rmsDb=None, integratedLufs=c.get("ogg_lufs"), checkIssues=c.get("issues", []), master="sources/music/masters/" + m["path"].replace(".ogg", ".wav")))
     json.dump(dict(generated_by="sources/build_manifest.py", files=files), open(os.path.join(PKG, "assets", "manifest.json"), "w"), indent=1)
     by = {}

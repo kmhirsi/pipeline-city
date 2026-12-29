@@ -1,30 +1,30 @@
 # Pipeline City: audio handoff (SFX, UI, ambience, music)
 
-This folder is everything needed to add sound to Pipeline City in its repo (`main` at `da577448`): every gameplay sound effect, every menu and HUD UI sound, two ambience loops, the reactive Afterglow music (direction **B**, approved by Khalil 2026-11-21), the mix contract, and the code plan.
+This folder is everything needed to add sound to Pipeline City in its repo (`main` at `da577448`): every gameplay sound effect, every menu and HUD UI sound, two ambience loops, the Night shift band that follows the game (the owner chose its sketch, 2026-12), the mix contract, and the code plan.
 
 You need only the repo and this folder. It is written to be implemented by Khalil with Claude Code.
 
 ## Scope
-- **In:** 517 Ogg Vorbis files (48 kHz): gameplay SFX (326: 198 takes of recorded cues for what the hands do; pitched cues at 4 render roots, a level-up stinger in all 12 keys, unpitched cues once), UI (15 with round-robin variants), ambience (4 seamless loops, recorded), and the Afterglow music (172: 6 loop layers in all 12 keys, a menu loop, chromatic music notes, level-up and fault stingers per key). A Web Audio engine design for TS / Vite / Preact / three.js with code, an event-to-sound map keyed on real repo names, a mix tokens file, previews and measured checks.
+- **In:** 451 Ogg Vorbis files (48 kHz): gameplay SFX (326: 198 takes of recorded cues for what the hands do; pitched cues at 4 render roots, a level-up stinger in all 12 keys, unpitched cues once), UI (15 with round-robin variants), ambience (4 seamless loops, recorded), and the music (106: the band's notes, one file per instrument, chromatic event notes, level-up and fault stingers per key). A Web Audio engine design for TS / Vite / Preact / three.js with code, an event-to-sound map keyed on real repo names, a mix tokens file, previews and measured checks.
 - **Out:** no gameplay changes; no repo changes were made; no UI redesign. One proposed UI addition (audio sliders in Settings → Interface) needs Art Director sign-off (KNOWN-ISSUES §1).
 - **Status:** synthesized or cut from CC0 recordings (LICENSES.md), and measured; the owner approved the recorded cues of the PC and of the rack, the synthesis is not yet judged by ear (KNOWN-ISSUES §3).
 
 ## Listen first
 1. `previews/sfx_preview.ogg`: 30 s game moment (build, boot, jobs, payouts, faults, level-up, pause). Cue list: `previews/sfx_preview_cues.md`.
 2. `previews/ui_preview.ogg`: 21 s of menus (hover, tabs, sliders, toggles, confirm, typing, toasts, pause menu). Cue list: `previews/ui_preview_cues.md`. Both reels are older than the game: they still hold the hover, typing, pause and speed sounds that the game no longer has.
-3. `previews/music_reactive_preview.ogg`: 40 s of the Afterglow music reacting to play, a level-up and a pause. Cue list: `previews/music_reactive_preview_cues.md`.
+3. The music: `node tools/music-render.mjs --out <folder>` in the repo writes each state of the game as a WAV.
 
 ## Reading order
 1. `README.md` (this file).
 2. `SPEC.md`: what plays when. §1 decisions, §3 the full event-to-sound map, §4 UI by screen (matches the AD menu handoff), §5 ambience, §6 music, §7 mix and levels, §8 key transposition.
-3. `IMPLEMENTATION.md`: the audio graph, loading, the cue API, event wiring, ambience, the music director (`stitchLoop`, current + next key), pause, hidden tab, sliders, with TypeScript; then a PR order.
+3. `IMPLEMENTATION.md`: the audio graph, loading, the cue API, event wiring, ambience, pause, hidden tab, sliders, with TypeScript; then a PR order.
 4. `mix-tokens.json` / `mix-tokens.ts`: every number (bus levels, ducking, fades, rate limits, log rules, transpose rule). Code reads these; do not hard-code.
 5. `assets/manifest.json`: every file, its target repo path (`public/audio/...`), cue id, root or variant, length and measured loudness.
 6. `ACCEPTANCE.md`: checks you can run (`python3 sources/check_refs.py` proves the docs and assets agree).
 7. `KNOWN-ISSUES.md`: gaps and open points.
 
 ## Precedence
-`mix-tokens.json` wins over numbers in the prose. SPEC wins over the previews. The previews are illustrations (the SFX reel's quiet pad is a stand-in; the music preview is the real music).
+`mix-tokens.json` wins over numbers in the prose. SPEC wins over the previews. The previews are illustrations (the SFX reel's quiet pad is a stand-in).
 
 ## Folder
 ```
@@ -36,10 +36,10 @@ assets/manifest.json every shipped file: name in this package (assets/ = public/
   sfx/       272 gameplay Ogg files  -> public/audio/sfx/
   ui/        28 UI Ogg files         -> public/audio/ui/
   ambience/  2 seamless loops        -> public/audio/ambience/
-  music/     172 music files + music-spec.json -> public/audio/music/ (stems/, notes/)
-previews/            sfx_preview, ui_preview, music_reactive_preview (.ogg + timestamped cue lists)
+  music/     106 music files + music-spec.json -> public/audio/music/ (band/, notes/)
+previews/            sfx_preview, ui_preview (.ogg + timestamped cue lists)
 sources/             SFX/UI/ambience generators, check_all.py, check_refs.py, build_manifest.py, 24-bit WAV masters
-sources/music/       music generators, masters, checks, music-spec.md (the music lane's notes)
+sources/music/       music generators and their measurements
 reference/           checks/ (checks.json, contact sheets, preview plots), audio-style.md (the style guide this follows)
 ```
 
@@ -53,4 +53,4 @@ cd sources
 ../.venv/bin/python check_all.py && ../.venv/bin/python build_manifest.py   # then `npm run fix` in the repo: it formats the token files
 ../.venv/bin/python gen_previews.py && ../.venv/bin/python plot_previews.py
 ```
-ffmpeg with libvorbis must be on PATH. Synthesis is deterministic (fixed seeds). Music: see `sources/music/README.md` (copy `sources/music/` to `<dir>/sources/` first; KNOWN-ISSUES §13).
+ffmpeg with libvorbis must be on PATH. Synthesis is deterministic (fixed seeds). Music: see `sources/music/README.md`.

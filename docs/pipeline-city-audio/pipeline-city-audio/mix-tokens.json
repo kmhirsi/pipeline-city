@@ -69,12 +69,6 @@
  "pause": {
   "_doc": "speed === 0: the AudioContext keeps running; nothing is suspended.",
   "fadeMs": 1000,
-  "musicHold": {
-   "_doc": "tempo is fixed at 66 bpm (no nudge from speed or pause). The darkening is built into music_pausebed_{KEY} (equal-power crossfade from the bed); the pluck layer goes through a low-pass at -9 dB. Details: audio/music/music-spec.json -> pause.",
-   "tempoScale": 1.0,
-   "lowpassHz": 850,
-   "pluckDb": -9.0
-  },
   "ambienceGainDb": {
    "amb_room_city_loop": 0.0,
    "amb_machine_hum_loop": -4.0,
@@ -400,38 +394,54 @@
   }
  ],
  "music": {
-  "_doc": "Afterglow music lane. The engine reads the full rules from audio/music/music-spec.json (states, events, clock, key change); these are the values the mixer needs. Speed changes only density and brightness (music-spec.json -> speed).",
+  "_doc": "The Night shift band (src/app/audio/band/). It plays the score note by note, a bar ahead, so it follows the game on the beat and in every key.",
   "spec": "audio/music/music-spec.json",
   "bus": "music",
-  "tempoBpm": 66,
-  "tempoFollowsSpeed": false,
-  "loopSamples": 698182,
-  "menuLoopSamples": 1396364,
-  "loopPadSamples": 4800,
+  "tempoBpm": 78,
+  "ahead": {
+   "_doc": "how far the notes are planned",
+   "bars": 1
+  },
+  "room": {
+   "_doc": "The room between two pieces: none in the first firstS seconds of music, then minS to maxS. alarmS: the room alone after a critical alarm.",
+   "firstS": 300,
+   "minS": 30,
+   "maxS": 60,
+   "alarmS": 4
+  },
+  "moodDb": {
+   "_doc": "Level of the band per state of the game. Set so that the music alone, at the default sliders, measures (LUFS): menu -23, off -26, idle -25, working -23, overload -24, trouble -27, paused -28 (tools/music-render.mjs).",
+   "menu": 1.1,
+   "off": 1.4,
+   "idle": -1.6,
+   "working": -1.9,
+   "overload": -0.7,
+   "trouble": -1.5,
+   "paused": -1.1,
+   "sample": -1.5
+  },
+  "band": {
+   "_doc": "The desk: a gain per player, the piano's low-pass (clear, and dark while the clock stands), how much of the piano and of the tune goes to the room, and the echo of the tune (linear, in the time of the swing).",
+   "gain": {
+    "keys": 0.24,
+    "tune": 0.3,
+    "bass": 0.4,
+    "drums": 0.7
+   },
+   "keysHz": 6000,
+   "darkHz": 900,
+   "keysRoom": 0.22,
+   "tuneRoom": 0.3,
+   "echo": 0.3
+  },
   "levelupWithSfxDb": -6.0,
-  "levelupWithSfxDoc": "music_levelup_{KEY} plays at -6 dB whenever the SFX stinger level_up__{KEY} plays on the same bar (both are kept)",
-  "menu": {
-   "file": "audio/music/stems/music_menu_F.ogg",
-   "rule": "the menu always uses music_menu_F; on the first game frame crossfade (2 s, on the next menu bar) to the save's key stems"
-  },
-  "preload": "current key + next key (+7 semitones) decoded; ~34 MB decoded per key",
-  "layerGainDb": {
-   "bed": 2.0,
-   "pluck": 0.0,
-   "bass": -3.0,
-   "shimmer": -7.0,
-   "stress": -6.0,
-   "pausebed": -0.5,
-   "menu": 5.0
-  },
   "cueGainDb": {
    "pluck": 2.0,
    "glint": 0.0,
    "low": 1.0,
    "levelup": 0.0,
    "fault": 0.0
-  },
-  "trimDb": 0.3
+  }
  },
  "cues": [
   {

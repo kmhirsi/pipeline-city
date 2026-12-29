@@ -212,8 +212,11 @@ interface AudioRecord {
   blocks: number;
 }
 declare var __audio: AudioRecord;
-/** `tools/audio-check.mjs` makes it empty before the game runs; `engine.ts` fills it with its voice and stem counts. */
-declare var __audioProbe: { voices?: () => number; stemKeys?: () => number };
+/** `tools/audio-check.mjs` makes it empty before the game runs; `engine.ts` fills it with its voice count. */
+declare var __audioProbe: { voices?: () => number };
+
+/** `music-render-page.ts` sets it: the music of the game, played offline (`tools/music-render.mjs`). */
+declare var __renderMusic: typeof import('./music-render-page').renderMusic;
 
 /** What the probe of `bench-boot-probe.mjs` saw of one boot. */
 interface BootProbe {

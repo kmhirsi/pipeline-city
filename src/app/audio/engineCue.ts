@@ -6,9 +6,10 @@ import * as voicePool from './voices';
 import * as volume from './volume';
 import * as ambienceLoops from './ambience';
 import { live } from './engineGraph';
-import { MENU_ID } from './musicTables';
-import { audioPath, load, loopPath, ready, stemFile } from './engineLoad';
-import { beatAllows } from './engineGrid';
+import { BEAT_S } from './band/plan';
+import { BAND_FILES } from './band/player';
+import { secondsToBeat } from './engineBand';
+import { audioPath, load, loopPath, noteFile, ready } from './engineLoad';
 
 type Graph = NonNullable<typeof live.graph>;
 
@@ -40,7 +41,7 @@ export function startLoading(): void {
     ui = all.filter((c) => c.bus === 'ui').flatMap((c) => bootFiles(c)),
     rest = all.filter((c) => c.bus !== 'ui').map((c) => bootFiles(c));
   const files = [
-    stemFile(MENU_ID),
+    ...BAND_FILES,
     ...ambienceLoops.BOOT_LOOPS.map((id) => loopPath(id)),
     ...ui,
     ...rest.flatMap((f) => f.slice(0, 1)),
@@ -52,7 +53,7 @@ export function startLoading(): void {
   preloadKey(keyPc);
 }
 
-/** The files a key needs for its pitched and level-up cues (the nearest root of each, and the level-up of that key). */
+/** The files a key needs for its pitched and level-up cues (the nearest root of each, and the level-up of that key), and its stinger. */
 function preloadKey(pc: number): void {
   for (const c of tokens.MIX.cues) {
     if (c.transpose === 'fixed') {
@@ -60,6 +61,7 @@ function preloadKey(pc: number): void {
     }
     void load(keyFiles.pickFile(c, pc, new Map()).path);
   }
+  void load(noteFile(`music_fault_${keyFiles.keyName(pc)}`));
 }
 
 /** Load every file of every cue (the ?debug cue board). */
@@ -81,33 +83,38 @@ export function setKeyPc(pc: number): void {
     return;
   }
   preloadKey(pc);
+  const next = (pc + tokens.MIX.transpose.stepSemitones) % 12;
   const stinger = CUE.get('level_up');
   if (stinger) {
-    void load(keyFiles.pickFile(stinger, (pc + tokens.MIX.transpose.stepSemitones) % 12, new Map()).path);
+    void load(keyFiles.pickFile(stinger, next, new Map()).path);
   }
+  void load(noteFile(`music_levelup_${keyFiles.keyName(next)}`));
 }
 
 export interface PlayOpts {
   /** Seconds from now. */
   delayS?: number;
   gainDb?: number;
-  /** `beat`: start on the music clock's next beat (at once with no beat clock). */
+  /** `beat`: start on the music clock's next beat (at once with no music). */
   quantise?: 'beat';
-  /** Event notes: at most this many start in one beat of the music grid. The rest are merged (not played). No grid, no limit. */
+  /** Event notes: at most this many start in one beat (a beat's time). The rest are merged (not played). */
   perBeat?: number;
 }
 
-/** The music's beat clock (the music tickets set it). The level-up stinger and the key change share it. */
-export interface BeatClock {
-  /** Seconds from AudioContext time `nowS` to the next beat (0 or more). */
-  secondsToNextBeat: (nowS: number) => number;
-}
+/** The event starts counted in the current beat (`perBeat`): the beat's index and how many started in it. */
+let beatTally = { beat: -1, n: 0 };
 
-let beatClock: BeatClock | null = null;
-
-/** Set or clear the music's beat clock. Null (no music running): a quantised cue plays at once. */
-export function setBeatClock(c: BeatClock | null): void {
-  beatClock = c;
+/** True when a cue at ctx time `at` may start: fewer than `perBeat` event cues start in its beat. It counts the start. */
+function beatAllows(at: number, perBeat: number): boolean {
+  const beat = Math.floor(at / BEAT_S + 1e-6);
+  if (beat !== beatTally.beat) {
+    beatTally = { beat, n: 0 };
+  }
+  if (beatTally.n >= perBeat) {
+    return false;
+  }
+  beatTally.n++;
+  return true;
 }
 
 /** A cue's source and gain, made by `playCue` and not started yet. */
@@ -149,7 +156,7 @@ function trackVoice({ g, id, cue, src, gain, t }: CueVoice): voicePool.VoiceRec 
 
 /** The start time of a cue: now, plus its delay, plus the wait for the next beat when it asks for one. */
 function cueWhen(ctx: AudioContext, opts: PlayOpts): number {
-  const wait = opts.quantise === 'beat' && beatClock ? Math.max(0, beatClock.secondsToNextBeat(ctx.currentTime)) : 0;
+  const wait = opts.quantise === 'beat' ? secondsToBeat() : 0;
   return ctx.currentTime + Math.max(0, opts.delayS ?? 0) + wait;
 }
 

@@ -6,7 +6,7 @@ export function recordDecodes() {
   /** @type {AudioRecord} */
   const A = { contexts: [], starts: [], decodes: [], peak: 0, blocks: 0 };
   globalThis.__audio = A;
-  globalThis.__audioProbe = {}; // read by engine.ts (its voice and stem counts); absent in a normal game
+  globalThis.__audioProbe = {}; // read by engine.ts (its voice count); absent in a normal game
   /** @type {WeakMap<ArrayBuffer, string>} */
   const urls = new WeakMap();
   // oxlint-disable-next-line typescript/unbound-method -- each call gives its own response as `this`
@@ -123,9 +123,9 @@ export function decodesSeen() {
   return globalThis.__audio.decodes;
 }
 
-/** True once a music stem was decoded. */
-export function stemDecoded() {
-  return globalThis.__audio.decodes.some((d) => d.url.includes('/music/stems/'));
+/** True once a file of the band was decoded. */
+export function bandDecoded() {
+  return globalThis.__audio.decodes.some((d) => d.url.includes('/music/band/'));
 }
 
 export function contextRunning() {
@@ -136,15 +136,6 @@ export function contextRunning() {
 export function heard() {
   const A = globalThis.__audio;
   return { state: A.contexts[0]?.state ?? 'none', contexts: A.contexts.length, starts: A.starts.length };
-}
-
-/** The stem keys that the engine's probe reports. */
-export function stemKeys() {
-  const probe = globalThis.__audioProbe;
-  if (probe.stemKeys === undefined) {
-    throw new TypeError('window.__audioProbe.stemKeys is not a function');
-  }
-  return probe.stemKeys();
 }
 
 /** Starts the output tap's peak and block counts again. */

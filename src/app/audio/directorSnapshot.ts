@@ -1,7 +1,6 @@
 // What a snapshot plays: the key, the ambience and music inputs, the cues of its new notes, the stinger and the state rules.
 import { keyPcForLevel } from './keys';
 import { cueForNote } from './events';
-import type * as musicTrack from './music';
 import * as musicNotes from './musicNotes';
 import * as stressModel from './stress';
 import * as directorState from './directorState';
@@ -15,38 +14,18 @@ export type PlayNotes = (spec: musicNotes.NoteSpec, at: number, pc: number) => v
 
 /** Seconds between the cues of one snapshot: the notes of one tick play in log order, 40 ms apart. */
 export const NOTE_GAP_S = 0.04;
+/** At most this many note cues start in one beat: the rest of a crowd merge. */
+const EVENTS_PER_BEAT = 4;
 
-/**
- * The music's data and stress inputs from one snapshot (ticket #62). Flowing: the link is up or saturated, a transfer runs or
- * a job key ingests (`keyActivity` 'ingesting', or the plugged key's stage). A down link with a transfer or an ingest still flows.
- */
-function musicFeed(s: DirectorSnap): musicTrack.MusicFeed {
-  const link = s.net?.state;
-  const up = link === 'link-up' || link === 'saturated';
-  const transfers = (s.net?.transfers?.length ?? 0) > 0;
-  const { plugged } = s;
-  const ingest =
-    s.keyActivity === 'ingesting' ||
-    (typeof plugged === 'object' && plugged !== null && (plugged as { stage?: unknown }).stage === 'ingesting');
-  return {
-    flowing: up || transfers || ingest,
-    saturated: link === 'saturated',
-    stress: stressModel.stressAmount(s),
-    debt: (s.bill?.unpaid ?? 0) > 0,
-  };
-}
-
-/** The key, the hum and the music's inputs. `fresh`: the snapshot's new notes. */
-function feedSound(st: State, s: DirectorSnap, fresh: readonly GameEvent[]): void {
+/** The key, the hum and the music's inputs. */
+function feedSound(st: State, s: DirectorSnap): void {
   st.gameKeyPc = keyPcForLevel(s.level.level);
   const key = directorState.shownKey(st, st.gameKeyPc);
   directorState.setKey(st, key);
   st.ambience.onSnapshot({ powered: s.powered === true && !st.server, devices: s.devices ?? [] });
-  // The phase first: a key change on the same snapshot then starts the layers of the new phase.
   st.music.onPhase(s.phase);
-  // A level-up note walks the key one fifth per beat; a load, a new game or a sandbox level is one crossfade.
-  st.music.onKey(key, s.sandbox !== true && fresh.some((e) => e.kind === 'level'));
-  st.music.onFeed(musicFeed(s));
+  st.music.onKey(st.gameKeyPc);
+  st.music.onStress(stressModel.stressAmount(s));
   st.sandbox = s.sandbox === true;
 }
 
@@ -76,7 +55,7 @@ function playLog(st: State, fresh: readonly GameEvent[], { swapDone, playNotes }
     if (id) {
       // A state rule of the same family is skipped (one fault, not two).
       played.families.add(e.kind);
-      st.sink.playCue(id, { delayS: at, perBeat: st.eventCap });
+      st.sink.playCue(id, { delayS: at, perBeat: EVENTS_PER_BEAT });
       played.count++;
     }
     // The event's music note plays with its cue (not in place of it), in the level's key. No key yet: none.
@@ -147,7 +126,7 @@ export function onSnapshot(
 ): void {
   lookAt(st, machine);
   const fresh = st.notes.fresh(s.log).filter((e) => heard(e, machine));
-  feedSound(st, s, fresh);
+  feedSound(st, s);
   // A swap finished when the queue shrank. Its `install` notes play one `swap_done` (SPEC §3.2, "Swap done").
   const pending = s.pendingSwaps?.length ?? 0;
   const swapDone = st.prevPending !== null && pending < st.prevPending;

@@ -1,12 +1,11 @@
-// The one-shot music sounds of the audio engine (engine.ts): the fault stinger on the grid, and the music notes (ticket #65).
+// The one-shot music sounds of the audio engine (engine.ts): the stingers on the beat, and the music notes (ticket #65).
 // Both are refused while the tab is hidden; a file not decoded yet is skipped and loads for next time.
 import * as tokens from './mixTokens';
 import * as volume from './volume';
-import type * as musicTrack from './music';
 import type * as musicNotes from './musicNotes';
 import { live, whenEnded } from './engineGraph';
 import { audioPath, load, ready, noteFile } from './engineLoad';
-import { quantTime } from './engineGrid';
+import { secondsToBeat } from './engineBand';
 import { duck } from './engineCue';
 
 /** Fault stingers playing or queued: a hidden tab stops the ones not yet started. */
@@ -29,17 +28,17 @@ function noteBuffer(id: string): AudioBuffer | null {
 }
 
 /**
- * A one-shot stem (the fault stinger) on the grid: `quantTime` gives its start. Refused while hidden, and not started
+ * A one-shot in the key (the fault stinger, the level-up chord) on the next beat. Refused while hidden, and not started
  * before the tab hides again (`setHidden`). Not decoded yet: skipped, and its file loads for next time.
  */
-export function playStinger(id: string, q: musicTrack.Quant, gainDb: number = tokens.MIX.music.cueGainDb.fault): void {
+export function playStinger(id: string, gainDb: number = tokens.MIX.music.cueGainDb.fault): void {
   const g = live.graph;
   const buf = noteBuffer(id);
   if (!g || !buf) {
     return;
   }
   const { ctx } = g;
-  const at = quantTime(g, q);
+  const at = ctx.currentTime + secondsToBeat();
   const src = ctx.createBufferSource();
   src.buffer = buf;
   const gain = ctx.createGain();

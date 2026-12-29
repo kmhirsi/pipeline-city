@@ -6,6 +6,8 @@
 
 ## 0. Decisions (Khalil, 2026-11-21)
 ### 0.1 Chosen direction: B, Afterglow
+**Superseded for the music (2026-12): the owner chose "Night shift" (SPEC §6).** What follows on the music is history; the rules for keys and for cues still hold.
+
 **Approved by Khalil 2026-11-21.** Warm detuned pad as the lead voice, plucked synth with dotted-eighth echoes, **Lydian**, **66 bpm**. Reference clip: `samples/b_afterglow.ogg` (sketch quality, not a final asset).
 - Clock for B: 66 bpm in real time, 12 sub-steps per beat, **bar = 4 beats (3.64 s at run speed, 4.85 s while paused at 75 %)**. This replaces the 80 bpm in §3.1, which was written for A; the speed map in §3.1 still applies as a multiplier.
 - Everything else in §3 (layers, event map, pause hold, mix) applies to B. Where the table names a "bell" or "mallet", read "pluck".

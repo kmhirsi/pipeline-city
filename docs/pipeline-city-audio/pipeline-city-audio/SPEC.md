@@ -23,10 +23,10 @@ Decided here (the three open questions Dev Lead asked me to settle):
 
 Music decisions (merge of the music lane, 2026-11-21):
 4. **Level-up: keep both sounds.** The SFX stinger `level_up__{KEY}` and `music_levelup_{KEY}` play on the same bar in the new key; whenever the SFX stinger plays, the music stinger is at −6 dB (`mix-tokens.json` → `music.levelupWithSfxDb`).
-5. **Music tempo is fixed at 66 bpm.** No tempo change from game speed or pause (`pause.musicHold.tempoScale = 1.0`). The pause darkening is built into `music_pausebed_{KEY}`; there is no extra pad low-pass and no extra music gain change in pause. Speed changes only density and brightness (§6.4).
-6. **Menu music is always `music_menu_F`**; on the first game frame it crossfades (2 s, next menu bar) to the save's key.
-7. **Music bus default stays −8 dB**; that covers the music's −1.0 dBTP worst-case peak with all layers on (KNOWN-ISSUES §5).
-8. **Music keys are rendered in all 12 keys** (no `playbackRate` on loops; it would change their length); only the current and the next key are loaded (~67 MB decoded, KNOWN-ISSUES §4).
+5. **The music is the Night shift band** (owner, 2026-12: sketch B, "the b jazzy sounds are much nicer"). It took the place of the Afterglow loops: electric piano, round bass, brushes and a soft lead, 78 beats a minute, swung. The tempo never changes: game speed and pause change who plays (§6.3).
+6. **Menu music is always in F**; the game's music takes the key of the level on the next beat.
+7. **Music bus default stays −8 dB.**
+8. **The music is a score, not a loop.** The game plays it from one file of notes per instrument, so it has no seam, follows the game on the beat and needs 0.34 MB in place of 15 MB.
 
 ## 2. Palette
 - **The hands are recorded, the game is synthetic** (owner, 2026-12: organic sounds for PC building). Every physical act (a part, a latch, a screw, a plug, the side panel, a key, a letter, the power button, the fans) is a CC0 recording, cut and levelled by `sources/gen_organic.py`; `LICENSES.md` names each one. What is not physical (a job, money, the level, the network, a fault, an OS) stays synthetic: plucked additive tones, sine glints and FM bells.
@@ -280,52 +280,46 @@ A battery supply that carries its load on its cells beeps (`battery_beep`): four
 
 All loops are CC0 recordings (LICENSES.md), exactly periodic (the end is cross-faded into what came before the start); loop them with `loop = true`, `loopStart = 0`, `loopEnd = samples / 48000` (IMPLEMENTATION §6). The hum is the air of a desktop computer; it is not transposed.
 
-## 6. Music (Afterglow)
-Full rules: `assets/music/music-spec.json` (the engine reads it at runtime as `audio/music/music-spec.json`) and `sources/music/music-spec.md` (the explanation). Code: IMPLEMENTATION §7.
+## 6. Music (Night shift)
+The rules and the score are in the game's code: `src/app/audio/band/` (explained in `src/app/audio/AUDIO.md`). `assets/music/music-spec.json` lists the files.
 
-### 6.1 Files (172 Ogg, 17.5 MB)
+### 6.1 Files
 
 | Files under assets/ | What | Count | Length | File level |
 |---|---|---:|---|---|
-| `music/stems/music_bed_{KEY}.ogg` | pad bed, always on in game | 12 | 4 bars = 14.545 s (698 182 samples) + 100 ms padding each side | −20 LUFS |
-| `music/stems/music_pluck_{KEY}.ogg` | soft echoing pluck loop, D4–A5 | 12 | 4 bars | −20 |
-| `music/stems/music_bass_{KEY}.ogg` | soft pulse / bass | 12 | 4 bars | −20 |
-| `music/stems/music_shimmer_{KEY}.ogg` | data-flow shimmer (triplet blips, 16th ticks) | 12 | 4 bars | −20 |
-| `music/stems/music_stress_{KEY}.ogg` | overload layer (detuned double, tremolo) | 12 | 4 bars | −20 |
-| `music/stems/music_pausebed_{KEY}.ogg` | pause hold bed: darker (2.5 kHz), thinner | 12 | 4 bars | −20 |
-| `music/stems/music_menu_F.ogg` | title / menu loop, F Lydian | 1 | 8 bars = 29.091 s (1 396 364 samples) + padding | −20 |
+| `music/band/{keysSoft|keysHard}.ogg` | electric piano, soft and hard touch | 2 | 30 s, a note each four semitones | −4.5 dB peak at most |
+| `music/band/{pluck|vibes}.ogg` | the leads | 2 | 15 and 20 s | same |
+| `music/band/bass.ogg` | round bass | 1 | 22 s | same |
+| `music/band/drums.ogg` | soft drum, brush taps and draws, hats | 1 | 2.4 s | same |
+| `music/band/room.ogg` | the echo of the room (impulse of a convolver) | 1 | 1.8 s, stereo | same |
 | `music/notes/music_note_pluck_{C3..C6}.ogg` | music event pluck, chromatic | 37 | 1.2 s | −20 |
 | `music/notes/music_note_glint_{C5..C7}.ogg` | music event glint, chromatic | 25 | 0.6 s | −20 |
 | `music/notes/music_note_low_{C2..C3}.ogg` | low thud tone, chromatic | 13 | 1.8 s | −20 |
 | `music/notes/music_levelup_{KEY}.ogg` | key-change chord, new key | 12 | 4.5 s | −19.0 to −21.2 (TP-capped) |
 | `music/notes/music_fault_{KEY}.ogg` | crash: low 5th → root + dark swell | 12 | 4.0 s | −18 |
 
-`{KEY}` = `F C G D A E B Fs Cs Gs Ds As`; note tokens `Cs4` = C#4. Every music file is ≤ −1 dBTP; stems decode to exact lengths inside their padding (`sources/music/checks.json`).
+`{KEY}` = `F C G D A E B Fs Cs Gs Ds As`; note tokens `Cs4` = C#4. `sources/music/band.json` has the measurements of the band's files.
 
 ### 6.2 Clock and key
-66 bpm fixed (grid from the file: beat = 698 182 / 48 000 / 16 s), 4/4, 12 sub-steps per beat. Key per level as §8 (`KEYS[(L − 1) mod 12]`). A level change is queued to the next bar: all keyed layers crossfade (equal power, 1.4 s) to the new key; `music_levelup_{NEW}` plays on that bar at −6 dB under the SFX stinger. Several levels in one tick: one fifth per bar, stingers only on the first. Load / new game / sandbox `setLevel`: key change, no stingers.
+78 bpm, 4/4, the second half of a beat falls at 0.66 of it. Key per level as §8. A level change starts the new key on the next beat, with a new chord.
 
-### 6.3 States (music-spec §4)
+### 6.3 Who plays when
 
-| State | Trigger | Layers |
-|---|---|---|
-| menu | screens 01/02, 04, 05, 06, 09 from the menu | `music_menu_F` only |
-| loading → game | first game frame | crossfade 2 s (next menu bar) to the save's key |
-| off | `phase "off"` | bed |
-| boot | `posting mounting loading booting-os` | bed, pluck 0.5 (+ rising plucks with `bootProgress`) |
-| idle | `idle-os halted` | bed, pluck 0.6 |
-| running | `running running-os ingesting flashing writing` | bed, pluck, bass |
-| data (adds) | `net.state` link-up/saturated, transfers, key ingest | + shimmer (saturated +2 dB, LP 4 kHz) |
-| stress (adds) | worst of throttle, temperature, VRM load, power budget | + stress, amount^1.5 |
-| error | `phase "error"`, POST failed | pausebed 0.7 only |
-| hard failure | VRM burnt, `power.tripped`, `bill.cut` | pausebed 0.7 + `music_fault_{KEY}` |
-| debt | `bill.unpaid > 0` | LP 3 kHz on bed + pausebed |
-| pause | `speed === 0` | bed → pausebed (1 s), pluck LP 850 Hz −9 dB, others 0; tempo unchanged |
+| State | Trigger | Players | LUFS, music alone |
+|---|---|---|---:|
+| menu | main menu, Build my PC, Gallery | piano, tune | −23 |
+| off | `phase "off"`, `posting mounting loading booting-os` | piano, one chord a bar | −26 |
+| idle | `idle-os halted waiting-for-key done-remove-key` | piano, bass on 1 and 3 | −25 |
+| working | `running running-os ingesting flashing writing` | piano, bass, brushes, tune | −23 |
+| overload | working, and the worst of throttle, temperature, VRM load and power budget at 0.3 or more | piano, one held bass note, brushes | −24 |
+| trouble | `phase "error"` | piano, one chord a bar, one held bass note | −27 |
+| hard failure | VRM burnt, `power.tripped`, `bill.cut` | the band stops; the room alone for 4 s | |
+| pause | `speed === 0` | piano, one chord a bar, darker | −28 |
 
-Layer entries on the next bar, exits on the next beat.
+Players enter on the next bar and leave on the next beat. A state holds for a bar before the band follows it.
 
 ### 6.4 Speed
-Density and brightness only, 0.5 s ramps: speed 1 bass off, shimmer −6 dB; 2 bass −3, shimmer −3; 4 (= "1x") as designed; 8 shimmer +2, event density ×2; 12 / 16 / 64 shimmer +3, bass +1, density ×3.
+The game's speed does not change the music.
 
 ### 6.5 Music events
 The music adds quiet in-key notes to the same events (music-spec §7): install pluck on the root, payout glint fan, cable rising/falling pair, drop/expire low tones, ecc glint on the #4, fault stinger, and so on. They are part of the music bus (−8 dB, ducked by the SFX cue they accompany), capped at 8 voices. The SFX cues in §3 stay the primary feedback.
@@ -362,12 +356,11 @@ See §1.3 and `mix-tokens.json` (`pause`, `hiddenTab`, `sliders`, `unlock`). Pau
 
 - Each file root is rendered in its own register band (Gs +3, B −6, D −3 semitones from F), so cues stay in their family register in every key.
 - Level-up (`perKeyFile`): play `level_up__{KEY}.ogg` of the **new** key at rate 1 on the music's next bar line (no music running: at once), with `music_levelup_{KEY}` at −6 dB.
-- Music: rendered in all 12 keys (`music_*_{KEY}`), never rate-shifted; notes are chromatic.
+- Music: the score is moved to the key; a note comes from the nearest one in the file, two semitones away at most. The event notes are chromatic.
 - Fixed cues (`fixed`): all UI, ambience, every recorded cue (§3.4). Never transposed.
 - Build my PC studio and the main menu use level 1 (F) unless a save is loaded (then its level).
 
 ## 9. Formats and paths
 - Ogg Vorbis q6, 48 kHz, stereo, one file per cue / root / variant; 24-bit WAV masters in `sources/masters/` (not shipped).
-- Music stems carry 4 800 samples (100 ms) of wrap-around padding each side; loop on `[4800, 4800 + loopSamples)` after `stitchLoop()` (IMPLEMENTATION §7.3).
 - One-shots end with 10 ms of silence (some decoders trim up to 128 samples at the end; ffmpeg's decoder differs from the file's granule length by −128 to +1013 samples, libsndfile matches exactly; see KNOWN-ISSUES §3).
 - Repo paths: `public/audio/{sfx,ui,ambience,music}/<file>.ogg`, loaded with `` `${import.meta.env.BASE_URL}audio/...` `` (the repo's pattern for `stills/`, `models/`, `bake/`; `vite.config.ts` has `base: './'`). Full list: `assets/manifest.json` (`repoPath`; 353 files incl. music). `python3 sources/check_refs.py` proves every file named here exists and every asset is named here (ACCEPTANCE §1.4).
