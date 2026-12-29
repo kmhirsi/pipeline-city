@@ -140,6 +140,18 @@ export function rangeOf(l: Light, out: Sphere): void {
   out.radius = (view.distance || far) * Math.sqrt(1 + (1 + view.aspect * view.aspect) * t * t);
 }
 
+/** Does `l` shine at a target (a sun, a spot)? */
+const isAimed = (l: Light): l is Light & { target: threeTypes.Object3D } => 'target' in l;
+
+/** A fingerprint of what `l`'s map is a picture from: the light's place, its aim and its reach. */
+export function standOf(l: Light): number {
+  const target = isAimed(l) ? printOf(l.target) : 0,
+    camera = l.shadow?.camera,
+    e = camera?.projectionMatrix.elements,
+    reach = e ? e[0] + 3 * e[5] + 7 * e[10] + 0.11 * e[14] : 0;
+  return printOf(l) + 41 * target + reach + 43 * (camera?.layers.mask ?? 0);
+}
+
 /** Is `o` in some scene (its parent chain reaches a `Scene`)? A light under a group that is no longer in a scene is not. */
 export function inAScene(o: threeTypes.Object3D): boolean {
   for (let p: threeTypes.Object3D | null = o; p; p = p.parent) {

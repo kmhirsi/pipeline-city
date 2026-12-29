@@ -28,12 +28,13 @@ const lampOf = (): SpotLight => {
   return l;
 };
 
-/** A panel that is always a mover, a caster and two lights; the cache over a renderer that writes down each draw (`whole` scene, or `movers`) and copy. */
+/** A panel that is always a mover, a caster and two lights; the cache over a renderer that writes down each draw (`whole` scene, `still` picture or `movers`). */
 function rig() {
   const scene = new Scene(),
     panel = box(),
     other = box(),
-    lights = [lampOf(), lampOf()];
+    lights = [lampOf(), lampOf()],
+    maps = lights.map((l) => l.shadow.map);
   alwaysMoves(panel);
   scene.add(panel, other, ...lights);
   const log: string[] = [];
@@ -42,7 +43,9 @@ function rig() {
     gl: { bound: WebGLRenderTarget | null } = { bound: picture };
   const draw = (ls: { shadow?: threeTypes.LightShadow }[], root: threeTypes.Object3D): void => {
     for (const l of ls) {
-      log.push(`${root === scene ? 'whole' : 'movers'} ${lights.findIndex((x) => Object.is(x, l))}`);
+      const i = lights.findIndex((x) => Object.is(x, l)),
+        over = l.shadow?.map === maps[i] ? 'movers' : 'still';
+      log.push(`${root === scene ? 'whole' : over} ${i}`);
       Object.assign(l.shadow ?? {}, { needsUpdate: false });
     }
   };
@@ -93,23 +96,21 @@ describe('an object that is always a mover', () => {
       panel = box(),
       other = box();
     m.keep([panel]);
-    m.join([other], false, 0);
+    expect(m.join([other], 0)).toStrictEqual([other]);
     expect(m.list).toStrictEqual([panel, other]);
-    expect(m.settle(500)).toBe(false);
-    expect(m.settle(1500)).toBe(true);
+    expect(m.settle(500)).toStrictEqual([]);
+    expect(m.settle(1500)).toStrictEqual([other]);
     expect(m.list).toStrictEqual([panel]);
-    expect(m.settle(3000)).toBe(false);
+    expect(m.settle(3000)).toStrictEqual([]);
   });
-  it("joins with what is under it, and its own move leaves the still pictures' epoch", () => {
+  it('joins with what is under it, and its own move adds none', () => {
     const m = new Movers(),
       panel = box(),
       child = box();
     panel.add(child);
     m.keep([panel]);
-    const { epoch } = m;
-    m.join([panel, child], false, 0);
+    expect(m.join([panel, child], 0)).toStrictEqual([]);
     expect(m.list).toStrictEqual([panel]);
-    expect(m.epoch).toBe(epoch);
   });
   it('stays while it is out of view in the scene, and goes when it leaves the scene: no still picture held it', () => {
     const m = new Movers(),
@@ -117,14 +118,12 @@ describe('an object that is always a mover', () => {
       panel = box();
     scene.add(panel);
     m.keep([panel]);
-    const { epoch } = m;
     m.keep([]);
-    expect(m.settle(5000)).toBe(false);
+    expect(m.settle(5000)).toStrictEqual([]);
     expect(m.list).toStrictEqual([panel]);
     scene.remove(panel);
-    expect(m.settle(6000)).toBe(false);
+    expect(m.settle(6000)).toStrictEqual([]);
     expect(m.list).toStrictEqual([]);
-    expect(m.epoch).toBe(epoch);
   });
   it('hides the movers for a draw, and shows them again', () => {
     const m = new Movers(),
@@ -144,12 +143,12 @@ describe('the maps while a panel swings', () => {
     expect(frame(2100)).toStrictEqual([]);
   });
   it("leaves the scene's own target bound when no mover shows, or the frame would go to the canvas and stay black", () => {
-    const { panel, other, frame, picture, gl } = still();
+    const { panel, scene, frame, picture, gl } = still();
     panel.visible = false;
-    other.position.x = 1;
     frame(2100);
-    other.visible = false;
-    expect(frame(2116)).toStrictEqual(['whole 0']);
+    scene.add(box());
+    frame(2116);
+    expect(frame(2132)).toStrictEqual(['still 0', 'still 1']);
     expect(gl.bound).toBe(picture);
   });
   it('draws only the panel for every light from its first step', () => {
@@ -158,20 +157,19 @@ describe('the maps while a panel swings', () => {
     frame(2100);
     expect(frame(2116)).toStrictEqual(['movers 0', 'movers 1']);
   });
-  it('keeps the panel up to date in a deferred light when another caster joins, and draws that light whole next', () => {
+  it('draws the movers over the last picture while the next one is made, one light a frame', () => {
     const { panel, other, frame, cache } = still();
     panel.position.x = 3;
     frame(2100);
-    panel.position.x = 4;
     other.position.x = 1;
     frame(2116);
     panel.position.x = 5;
-    expect(frame(2132)).toStrictEqual(['movers 1', 'whole 0', 'movers 0']);
+    expect(frame(2132)).toStrictEqual(['still 1', 'movers 0', 'movers 1']);
     expect(cache.pending).toBe(true);
-    expect(frame(2148)).toStrictEqual(['movers 0', 'whole 1', 'movers 1']);
+    expect(frame(2148)).toStrictEqual(['still 0', 'movers 0', 'movers 1']);
     expect(cache.pending).toBe(false);
   });
-  it('draws only the movers for a rotor that turned, and the whole map for a light its owner moved', () => {
+  it('draws only the movers for a rotor that turned, and a new picture for a light its owner moved', () => {
     const { scene, lights, frame } = still(),
       rotor = new Group();
     rotor.userData['spin'] = true;
@@ -187,6 +185,6 @@ describe('the maps while a panel swings', () => {
     catchUp(lamp);
     expect(frame(4116)).toStrictEqual(['movers 0']);
     lamp.shadow.needsUpdate = true;
-    expect(frame(4132)).toStrictEqual(['whole 0', 'movers 0']);
+    expect(frame(4132)).toStrictEqual(['still 0', 'movers 0']);
   });
 });

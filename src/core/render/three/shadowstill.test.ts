@@ -45,7 +45,7 @@ test("copies each face of a point light's map into the same face of its still pi
     map = slimMap(bulb, bulb.shadow),
     pictures = new StillPictures(r);
   init(map);
-  const still = pictures.at(bulb, map, 1);
+  const still = pictures.set(bulb, pictures.blank(map)).sheet.rt;
   expect(still).toBeInstanceOf(WebGLCubeRenderTarget);
   expect(still.depthTexture).toBeInstanceOf(CubeDepthTexture);
   expect(still.width).toBe(map.width);
@@ -53,5 +53,6 @@ test("copies each face of a point light's map into the same face of its still pi
   expect(copied).toStrictEqual([0, 1, 2, 3, 4, 5].map((i) => `map ${i} > still ${i}`));
   expect(bound).toStrictEqual({ read: null, draw: null });
   expect(scene).toHaveBeenCalledOnce();
-  expect(pictures.current(bulb, map, 1)).toBe(still);
+  bulb.shadow.map = map;
+  expect(pictures.of(bulb)?.sheet.rt).toBe(still);
 });

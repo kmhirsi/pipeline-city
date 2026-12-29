@@ -1290,6 +1290,10 @@ serirq
 serp
 settingsnav
 shadowbounds
+shadowpictures
+shadowroster
+shadowshares
+shadowsheet
 shadowcasters
 shadowhold
 shadowmap

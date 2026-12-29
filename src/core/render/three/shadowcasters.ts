@@ -24,10 +24,11 @@ export function within(o: threeTypes.Object3D, set: ReadonlySet<threeTypes.Objec
   return false;
 }
 
-/** What a scan found: the casters that moved, and whether a still one came into view or is gone from it. */
+/** What a scan found: the casters that moved, the still ones that came into view, and the ones that are gone from it. */
 export interface Changes {
   fresh: threeTypes.Object3D[];
-  stale: boolean;
+  came: threeTypes.Mesh[];
+  lost: threeTypes.Object3D[];
 }
 
 /** A caster at a scan: its fingerprint, and what that was taken from. */
@@ -47,7 +48,7 @@ const _bounds = new Sphere();
 
 export class CasterScan {
   /** Each caster shown at the last scan. */
-  private readonly seen = new Map<threeTypes.Object3D, Seen>();
+  private readonly seen = new Map<threeTypes.Mesh, Seen>();
   /** Each spinning part's fingerprint at the last scan. */
   private spins = new Map<threeTypes.Object3D, number>();
   private nextSpins = new Map<threeTypes.Object3D, number>();
@@ -56,8 +57,8 @@ export class CasterScan {
   private nextSeats = new Map<threeTypes.Object3D, number>();
   /** This scan's changed casters, its number, and how many casters it saw. */
   private fresh: threeTypes.Object3D[] = [];
-  /** Did a caster come into view in this scan, and the movers the scan was asked with. */
-  private came = false;
+  /** The casters that came into view in this scan, and the movers the scan was asked with. */
+  private came: threeTypes.Mesh[] = [];
   private movers: ReadonlySet<threeTypes.Object3D> = new Set();
   private scans = 0;
   private shown = 0;
@@ -78,20 +79,30 @@ export class CasterScan {
     this.nextSpins.clear();
     this.nextSeats.clear();
     this.fresh = [];
-    this.came = false;
+    this.came = [];
     this.movers = movers;
     this.scans++;
     this.shown = 0;
     this.always = [];
     this.reach.newScan();
     this.walk(root);
-    const stale = this.lost(movers) || this.came,
-      { spins, seats } = this;
+    const lost = this.lost(movers),
+      { spins, seats, fresh, came } = this;
     this.seats = this.nextSeats;
     this.nextSeats = seats;
     this.spins = this.nextSpins;
     this.nextSpins = spins;
-    return { fresh: this.fresh, stale };
+    return { fresh, came, lost };
+  }
+
+  /** Was `m` shown at the last scan? */
+  sees(m: threeTypes.Mesh): boolean {
+    return this.seen.has(m);
+  }
+
+  /** The casters shown at the last scan. */
+  get all(): Iterable<threeTypes.Mesh> {
+    return this.seen.keys();
   }
 
   private walk(o: threeTypes.Object3D): void {
@@ -134,9 +145,9 @@ export class CasterScan {
   }
 
   /** `o` moved, or it came into view (`isNew`): that is a still caster's, but not under a mover (the still pictures are without it). */
-  private changed(o: threeTypes.Object3D, isNew: boolean): void {
+  private changed(o: threeTypes.Mesh, isNew: boolean): void {
     if (isNew && !within(o, this.movers)) {
-      this.came = true;
+      this.came.push(o);
     } else {
       this.fresh.push(o);
     }
@@ -164,22 +175,22 @@ export class CasterScan {
     }
   }
 
-  /** Is a still caster gone from view (hidden or removed)? It is still in the still pictures. */
-  private lost(movers: ReadonlySet<threeTypes.Object3D>): boolean {
+  /** The still casters gone from view (hidden or removed). They are still in the still pictures. */
+  private lost(movers: ReadonlySet<threeTypes.Object3D>): threeTypes.Object3D[] {
+    const lost: threeTypes.Object3D[] = [];
     if (this.shown === this.seen.size) {
-      return false;
+      return lost;
     }
-    let stale = false;
     for (const [o, { scan }] of this.seen) {
       if (scan === this.scans) {
         continue;
       }
       this.seen.delete(o);
       if (!within(o, movers)) {
-        stale = true;
+        lost.push(o);
         this.reach.gone(o);
       }
     }
-    return stale;
+    return lost;
   }
 }

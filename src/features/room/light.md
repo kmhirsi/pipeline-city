@@ -268,7 +268,9 @@ In order. Each is one commit; each is checked with shots against the targets. Th
 
 `ShadowCache` (`src/core/render/three/shadows.ts`) and `Room3D.redrawShadows` draw a map only when its picture can change:
 
-- **A caster moves** (a door, the chair, a new part; `ShadowCache.scan`): every room light redraws on that frame.
+- **A caster moves** (a door, the chair; `ShadowCache.scan`): every room light redraws on that frame: its still picture is copied in, and only what moves is drawn over it.
+- **A caster comes into view**: it is drawn into the still pictures, at most `SHARE` (240) draws a frame (`shadowshares.ts`).
+- **A caster goes, or starts to move**: each picture that holds it is made again beside the last one, a share a frame, one light after the other. The map keeps the last picture until then. A view change hides and shows some 300 casters: whole maps gave frames of 2500 draws, the shares give 1500 at most (2026-12-29, High).
 - **A fan's rotor turns** (`userData.spin`): it is no mover. Each `SHADOW_TURN_MS` (400 ms), one light asks for a catch-up (`catchUp`). Its map redraws only if a caster or a rotor changed since its last draw. A still room draws no map.
 - **A light at intensity 0** (the lanterns and the room's sun spot by day) draws no map, because no one sees it. Its request waits, and the map is drawn on the first frame the light is lit.
 - **The sun moves** with the clock: one map on each step (3 game minutes). The room's sun (`aimSun`) stands still from 20:30 to 6:00 (`sunDir`), so its moon shaft keeps its map through the night.

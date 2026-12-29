@@ -28,13 +28,12 @@ function stage() {
   };
   return { scene, group, a, b, copies, movers, frame };
 }
-const STILL = { fresh: [], stale: false },
-  CAME = { fresh: [], stale: true };
+const STILL = { fresh: [], came: [], lost: [] };
 
 describe('the casters that changed since the last frame', () => {
   it('are none that moved at first, only new still ones, and none while they stand', () => {
-    const { frame } = stage();
-    expect(frame()).toStrictEqual(CAME);
+    const { a, b, copies, frame } = stage();
+    expect(frame()).toStrictEqual({ ...STILL, came: [a, b, copies] });
     expect(frame()).toStrictEqual(STILL);
   });
 
@@ -44,7 +43,7 @@ describe('the casters that changed since the last frame', () => {
     movers.add(group);
     frame();
     a.visible = true;
-    expect(frame()).toStrictEqual({ fresh: [a], stale: false });
+    expect(frame()).toStrictEqual({ ...STILL, fresh: [a] });
   });
 
   it('are the ones that moved, with their parent, their copies or their shape', () => {
@@ -73,13 +72,13 @@ describe('the casters that changed since the last frame', () => {
     const { group, a, b, frame } = stage();
     frame();
     b.visible = false;
-    expect(frame()).toStrictEqual({ fresh: [], stale: true });
+    expect(frame()).toStrictEqual({ ...STILL, lost: [b] });
     expect(frame()).toStrictEqual(STILL);
     group.remove(a);
     b.visible = true;
-    expect(frame()).toStrictEqual(CAME);
+    expect(frame()).toStrictEqual({ ...STILL, came: [b], lost: [a] });
     b.position.x = 1;
-    expect(frame()).toStrictEqual({ fresh: [b], stale: false });
+    expect(frame()).toStrictEqual({ ...STILL, fresh: [b] });
   });
 
   it('are the one whose vertices move, on every frame', () => {

@@ -7,10 +7,13 @@ import type * as boundsTypes from './shadowbounds';
 
 const OWN_MAP = 'shadowOwnMap';
 
-/** `l`'s owner says when its map is drawn (the city's sun: its casters are in the scene on that draw only), so `askAll` leaves it alone. */
+/** `l`'s owner says when its map is drawn (the city's sun: its casters are in the scene on that draw only): it is drawn as asked, and has no still picture. */
 export function drawsOwnMap(l: threeTypes.Light): void {
   l.userData[OWN_MAP] = true;
 }
+
+/** Is `l`'s map drawn as it is, whenever it is asked for? */
+export const isOwn = (l: threeTypes.Light): boolean => l.userData[OWN_MAP] === true;
 
 /** A light the cache has drawn for: its range, its map's layers, and whether a caster in both changed since its map's last draw. */
 export interface Lit {
@@ -20,6 +23,8 @@ export interface Lit {
   dirty: boolean;
   /** When the budget deferred its map's draw (the older, the smaller); Infinity: not deferred. */
   since: number;
+  /** Its map is asked for by the cache, not by the light's owner (who moved it). */
+  asked: boolean;
 }
 
 export class LightReach {
@@ -37,7 +42,7 @@ export class LightReach {
   of(l: boundsTypes.Light): Lit {
     let r = this.lit.get(l);
     if (!r) {
-      r = { l, range: new Sphere(), layers: -1, dirty: true, since: Infinity };
+      r = { l, range: new Sphere(), layers: -1, dirty: true, since: Infinity, asked: false };
       this.lit.set(l, r);
       this.lights.push(r);
     }
@@ -66,17 +71,6 @@ export class LightReach {
     }
   }
 
-  /** Every map drawn so far is owed a redraw (not one its owner redraws: it has no still picture). */
-  askAll(): void {
-    for (const r of this.lights) {
-      const sh = r.l.shadow;
-      if (sh?.map && !sh.autoUpdate && r.l.userData[OWN_MAP] !== true) {
-        sh.needsUpdate = true;
-        this.defer(r);
-      }
-    }
-  }
-
   /** A new scan: its first change measures the lights' ranges again. */
   newScan(): void {
     this.ranged = false;
@@ -92,6 +86,11 @@ export class LightReach {
     } else {
       this.bounds.set(o, to.clone());
     }
+  }
+
+  /** The world bounds of `o` at its last change. */
+  boundsAt(o: threeTypes.Object3D): Sphere | undefined {
+    return this.bounds.get(o);
   }
 
   /** The still caster `o` is gone from view: the lights that reached it are dirty. */
