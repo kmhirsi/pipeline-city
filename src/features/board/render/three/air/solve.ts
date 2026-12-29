@@ -149,6 +149,11 @@ export class AirField {
     return this.ready;
   }
 
+  /** The memory of its arrays (`sent.ts`). */
+  buffers(): ArrayBufferLike[] {
+    return [this.u, this.op.diag, ...this.bases, ...this.phis].flatMap((a) => (a ? [a.buffer] : []));
+  }
+
   /** The right-hand side of one fan alone, at full speed. */
   private rhs(f: AirFanDef): Float64Array {
     const b = new Float64Array(this.grid.cells);

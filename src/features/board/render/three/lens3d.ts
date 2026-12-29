@@ -51,6 +51,8 @@ export class Lens3D {
   frame({ cam, H, s, dt, dpr, machine = null, room, aside }: LensFrame): void {
     if (airflowLens.peek() && s && machine) {
       this.air.frame(cam, H * dpr, { snap: s, machine, dt });
+    } else if (s && machine) {
+      this.air.ahead(s, machine);
     } else {
       this.air.hide();
     }
