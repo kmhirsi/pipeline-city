@@ -615,7 +615,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'net',
     '{} is on the network: the router shares all clients now',
     'PC 2 is on the network: the router shares all clients now',
-    'ui_notify',
+    null,
   ],
   [
     'network/sim/balancerTick.ts',
