@@ -7,11 +7,14 @@ const FRAMES = 40;
 const LATE = 0.2;
 /**
  * The wait before a faster pace is tried again (ms): the first, and the longest. It doubles at each try that fails within `HELD_MS`, and starts
- * over after a pace that held: what is slow then (a room that loads, a part that is built) soon ends.
+ * over after a pace that held, and as soon as the page's own work, which took the pace, fits it again (`drew`): what is slow then (a room that
+ * loads, a view that is built) soon ends, and the player must not wait minutes for the pace.
  */
 const TRY_MS = 3000,
   TRY_MOST_MS = 160_000,
   HELD_MS = 30_000;
+/** The page's own work fits a pace that leaves it this share of a frame. */
+const FITS = 0.8;
 /** No pace is slower than this for being late (ms a frame). */
 const SLOWEST_MS = 34;
 
@@ -36,6 +39,9 @@ export class FrameGate {
   private wait = TRY_MS;
   /** When the faster pace in use was tried. */
   private triedAt = -Infinity;
+  /** The page's own work since the last reading (ms), and whether that work took the pace. */
+  private work = 0;
+  private busy = false;
 
   /** May this frame draw? */
   ready(now: number, fps: number): boolean {
@@ -62,6 +68,11 @@ export class FrameGate {
     return true;
   }
 
+  /** The page worked `ms` on the frame that `ready` let through. */
+  drew(ms: number): void {
+    this.work += ms;
+  }
+
   /** The limit before the screen's rate is known. */
   private limited(now: number, gone: number): boolean {
     if (gone < 1000 / this.fps - 1) {
@@ -75,6 +86,7 @@ export class FrameGate {
     this.extra = extra;
     this.frames = 0;
     this.late = 0;
+    this.work = 0;
   }
 
   /** Counts a drawn frame, and changes the step when too many came late or when it is time to try a faster one. */
@@ -84,7 +96,9 @@ export class FrameGate {
     if (this.frames < FRAMES) {
       return;
     }
-    const slow = this.late > FRAMES * LATE;
+    const slow = this.late > FRAMES * LATE,
+      work = this.work / FRAMES,
+      fits = (ms: number): boolean => work <= ms * FITS;
     if (slow && (count + 1) * screen <= SLOWEST_MS) {
       this.start(this.extra + 1);
       // (the try failed at once: the next one waits longer)
@@ -92,6 +106,12 @@ export class FrameGate {
       this.wait = failed ? Math.min(this.wait * 2, TRY_MOST_MS) : TRY_MS;
       this.triedAt = -Infinity;
       this.tryAt = now + this.wait;
+      this.busy = !fits(count * screen);
+    } else if (!slow && this.busy && fits((count - 1) * screen)) {
+      this.busy = false;
+      this.wait = TRY_MS;
+      this.tryAt = Math.min(this.tryAt, now + TRY_MS);
+      this.start(this.extra);
     } else if (!slow && this.extra > 0 && now >= this.tryAt) {
       this.start(this.extra - 1);
       this.triedAt = now;

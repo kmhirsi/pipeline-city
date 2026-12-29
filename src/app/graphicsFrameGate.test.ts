@@ -15,13 +15,24 @@ function steps(at: { hz: number; fps: number; s: number; workMs?: (t: number) =>
     }
     out.push({ t, n: Math.round((t - last) / ms) });
     last = t;
-    free = t + (at.workMs?.(t) ?? 0);
+    const work = at.workMs?.(t) ?? 0;
+    gate.drew(work);
+    free = t + work;
   }
   return out;
 }
 
 const kinds = (list: { t: number; n: number }[], from = 1000): number[] =>
   [...new Set(list.filter((x) => x.t > from).map((x) => x.n))].toSorted((a, b) => a - b);
+/** 11 ms a frame and 16 ms in every third for 50 s, then 5 ms. */
+function thirds(): (t: number) => number {
+  let frame = 0;
+  return (t) => {
+    frame += 1;
+    const heavy = frame % 3 === 0 ? 16 : 11;
+    return t < 50_000 ? heavy : 5;
+  };
+}
 /** The work of a frame at `t` (ms): 8 ms for 5 s and light after it, 8 ms from the first second to the sixth, a hitch of 60 ms each
  * half second, 20 ms at the start and again after a minute. */
 const heavyFirst = (t: number): number => (t < 5000 ? 8 : 2),
@@ -75,4 +86,10 @@ test('keeps the step through a few late frames', () => {
   const list = steps({ hz: 160, fps: 120, s: 8, workMs: hitches }),
     one = list.filter((x) => x.n === 1).length;
   expect(one).toBeGreaterThan(900);
+});
+
+test('is at the full step soon after a long heavy time: its own work took the step, and fits it again', () => {
+  // (50 s with 16 ms in every third frame: the tries that failed meanwhile have made the wait 48 s)
+  const list = steps({ hz: 160, fps: 60, s: 70, workMs: thirds() });
+  expect(kinds(list, 56_000)).toStrictEqual([2]);
 });

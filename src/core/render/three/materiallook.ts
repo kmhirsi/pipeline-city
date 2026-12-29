@@ -4,6 +4,7 @@
 // copied here (`take`); any other change is left to three.
 
 import type * as threeTypes from 'three';
+import { PC_LIGHT } from './pclight';
 import type * as partTypes from './threeparts';
 
 /** The fields of the materials the game draws often (basic, Lambert, standard); a kind without one leaves it out. */
@@ -131,7 +132,7 @@ let now = new Float64Array(OWN);
 /** A uniform of a program, with the value the material keeps for it. */
 export type Sent = readonly [uniform: partTypes.Uniform, value: { value: unknown }];
 
-/** The uniforms that hold the lights (three sends them once a program and render): all but the area lights' two textures and a spot light's. */
+/** The lights' uniforms, which three sends once a program and render (but the area lights' textures and a spot light's), and the PCs' light (`pclight.ts`). */
 const LIGHTS = new Set<string | number>([
   'ambientLightColor',
   'lightProbe',
@@ -150,6 +151,7 @@ const LIGHTS = new Set<string | number>([
   'pointShadowMatrix',
   'hemisphereLights',
   'rectAreaLights',
+  ...PC_LIGHT,
 ]);
 
 const set = (u: { value: unknown } | undefined, v: number | undefined): void => {

@@ -119,10 +119,9 @@ after(
       #endif`,
 );
 
+const UNIFORMS = { uPcCount: { value: COUNT }, uPcBox: { value: BOXES }, uPcLight: { value: LIGHT } };
+/** The names of these uniforms: all materials share their values. */
+export const PC_LIGHT = Object.keys(UNIFORMS);
 for (const name of ['standard', 'physical']) {
-  Object.assign(ShaderLib[name]?.uniforms ?? {}, {
-    uPcCount: { value: COUNT },
-    uPcBox: { value: BOXES },
-    uPcLight: { value: LIGHT },
-  });
+  Object.assign(ShaderLib[name]?.uniforms ?? {}, UNIFORMS);
 }

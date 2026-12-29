@@ -207,6 +207,30 @@ describe('what a material gave its uniforms', () => {
     expect(uniforms.emissive.value.r).toBe(3);
   });
 
+  it('sends what all materials share with the lights, once for a program, and not with each material', () => {
+    const sent: string[] = [],
+      seq = ['opacity', 'uPcBox', 'uPcLight', 'pointLights'].map((id) => ({
+        id,
+        setValue: () => {
+          sent.push(id);
+        },
+      })),
+      uniforms = Object.fromEntries(seq.map(({ id }) => [id, { value: 1 }])),
+      currentProgram: partTypes.Program = {
+        program: {},
+        getUniforms: () => ({ seq, map: {} }),
+        getAttributes: () => ({}),
+      },
+      look = new MaterialLook(new MeshStandardMaterial(), { uniforms, currentProgram }),
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the uniforms here take any
+      gl = {} as unknown as WebGL2RenderingContext,
+      units = { resetTextureUnits: () => 0, getTextureUnits: () => 0, setTextureUnits: () => 0 };
+    look.send(gl, units, 1);
+    expect(sent).toStrictEqual(['opacity']);
+    look.sendLights(gl, units);
+    expect(sent).toStrictEqual(['opacity', 'uPcBox', 'uPcLight', 'pointLights']);
+  });
+
   it('takes a kind with fewer fields after one with more', () => {
     const lit = new MeshStandardMaterial({ emissive: 0xff_ff_ff }),
       flat = new MeshBasicMaterial({ color: 0 }),

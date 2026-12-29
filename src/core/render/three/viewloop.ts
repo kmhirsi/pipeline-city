@@ -55,9 +55,11 @@ export function runFrames(loop: Loop): () => void {
     if (!gate.ready(now, effective.peek().fps)) {
       return;
     }
-    const dt = frameDt(now, last);
+    const t0 = performance.now(),
+      dt = frameDt(now, last);
     last = now;
     drawFrame(loop, moved, { now, dt });
+    gate.drew(performance.now() - t0);
   };
   raf = requestAnimationFrame(frame);
   return () => {
