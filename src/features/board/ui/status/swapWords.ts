@@ -30,10 +30,16 @@ function headOf({ jobs, writes }: NonNullable<Snapshot['swapWait']>): string {
   return writes ? 'Swapping after this write' : 'Swapping next';
 }
 
-type Now = Pick<Snapshot, 'pendingSwaps' | 'swapWait' | 'startsIn' | 'inventory'>;
+/** The same for a machine that waits to be set up. */
+const waitOf = (wait: NonNullable<Snapshot['swapWait']>): string => headOf(wait).replace('Swapping', 'Set up');
+
+type Now = Pick<Snapshot, 'pendingSwaps' | 'swapWait' | 'startsIn' | 'inventory' | 'setUp'>;
 
 /** Null: no part waits and the machine is not off for one. */
-export function swapWords({ pendingSwaps, swapWait, startsIn, inventory }: Now, paused: boolean): SwapWords | null {
+export function swapWords(
+  { pendingSwaps, swapWait, startsIn, inventory, setUp }: Now,
+  paused: boolean,
+): SwapWords | null {
   if (startsIn !== undefined) {
     return {
       head: 'Changing parts',
@@ -42,10 +48,13 @@ export function swapWords({ pendingSwaps, swapWait, startsIn, inventory }: Now, 
     };
   }
   const [first, ...more] = pendingSwaps;
-  if (first === undefined || swapWait === undefined) {
+  if (swapWait === undefined || (first === undefined && setUp === undefined)) {
     return null;
   }
-  const part = inventory.find((i) => i.id === first.invId)?.name,
+  if (setUp !== undefined) {
+    return { head: waitOf(swapWait), text: 'One restart is planned.', now: costOf(swapWait) };
+  }
+  const part = inventory.find((i) => i.id === first?.invId)?.name,
     text =
       more.length > 0 || part === undefined
         ? `${counted(pendingSwaps.length, 'part')} ready`

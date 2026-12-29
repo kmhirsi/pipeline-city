@@ -3,7 +3,24 @@ import type { JSX } from 'preact';
 import { nameInView } from '@/app/machinesView';
 import { cancelSwap, hurrySwap, snapshot, speed } from '@/app/store';
 import { Icon } from '@/core/ui/kit/Icons';
+import { waitingThing } from '@/features/os/ui/setup/setupModel';
+import { openSetup } from '@/features/os/ui/setup/setupOpen';
+import type { SetupThing } from '@/features/os/ui/setup/setupTypes';
 import { swapWords } from './swapWords';
+
+const ChangeLink = ({ thing }: { thing: SetupThing }): JSX.Element => (
+  <button
+    type="button"
+    class="k-link"
+    data-cue="ui_click"
+    title="Choose again how it is set up"
+    onClick={() => {
+      openSetup(thing);
+    }}
+  >
+    Change
+  </button>
+);
 
 export function SwapNote(): JSX.Element | null {
   const s = snapshot.value,
@@ -11,7 +28,8 @@ export function SwapNote(): JSX.Element | null {
   if (!said) {
     return null;
   }
-  const { head, text, now } = said;
+  const { head, text, now } = said,
+    thing = waitingThing(s);
   return (
     <div
       class="swap-note k-toast k-plate"
@@ -32,14 +50,15 @@ export function SwapNote(): JSX.Element | null {
               hurrySwap();
             }}
           >
-            Swap now
+            {thing === null ? 'Swap now' : 'Restart now'}
           </button>
           <span class="sn-cost">({now})</span>
+          {thing !== null && <ChangeLink thing={thing} />}
           <button
             type="button"
             class="k-link"
             data-cue="ui_back"
-            title="Nothing is changed: the part stays in Parts"
+            title="Nothing is changed: the parts stay in Parts"
             onClick={() => {
               cancelSwap();
             }}

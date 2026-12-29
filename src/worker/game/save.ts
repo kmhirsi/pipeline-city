@@ -11,6 +11,7 @@ import { inRealDollars } from './saveMoney';
 import { withoutMonitors } from './saveMonitor';
 import type { Save, SavedKey, SaveV1, SaveV2, SaveV3, SaveV4, SaveV5, SaveV6 } from './saveTypes';
 
+export { restoreWaiting, savedWaiting } from './persistWaiting';
 export { PROGRESS_KEYS, newProgress, type Progress } from './saveProgress';
 export type { Save, SavedDisk, SavedKey, SavedMachine, SavedNet, SavedPlugged } from './saveTypes';
 

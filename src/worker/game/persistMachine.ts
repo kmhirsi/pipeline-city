@@ -58,6 +58,12 @@ export function restoreVideo(g: Game, s: Saved<'video'>): void {
   }
 }
 
+/** The first block of the files of clients on the OS drive: an OS that came to a drive with files has less room for waiting jobs. */
+function firstFile(disks: Saved<'disks'>['disks'], deviceId: string): number | undefined {
+  const files = disks?.find((d) => d.deviceId === deviceId)?.files.filter((f) => f.kind === 'dataset') ?? [];
+  return files.length === 0 ? undefined : Math.min(...files.flatMap((f) => f.extents.map(([first]) => first)));
+}
+
 /** The OS menu's settings, the OS and the drives. */
 export function restoreOs(g: Game, s: Saved<'osConfig' | 'os' | 'disks'>): void {
   g.osCfg = {
@@ -71,7 +77,7 @@ export function restoreOs(g: Game, s: Saved<'osConfig' | 'os' | 'disks'>): void 
     if (!spec) {
       throw new Error(`save: unknown OS "${s.os.spec}"`);
     }
-    g.formatOs({ os: spec, deviceId: s.os.deviceId, count: false });
+    g.formatOs({ os: spec, deviceId: s.os.deviceId, count: false, upTo: firstFile(s.disks, s.os.deviceId) });
   }
   if (s.disks) {
     g.restoreDisks(s.disks);

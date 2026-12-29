@@ -18,14 +18,16 @@ export function goesIn(s: Snapshot, { specId, warn, state, invId }: LadderStep):
   if (state === 'installed') {
     return true;
   }
-  if (state === 'crate' && s.inventory.find((i) => i.id === invId)?.installable !== true) {
+  // (an OS in place of another one goes in by the "Set up" sheet)
+  const isSystem = getOsSpec(specId) !== undefined;
+  if (state === 'crate' && !isSystem && s.inventory.find((i) => i.id === invId)?.installable !== true) {
     return false;
   }
   const tier = BOARD.exec(specId)?.groups?.['tier'];
   if (tier !== undefined) {
     return s.caseTier >= caseFor(Number(tier));
   }
-  if (getOsSpec(specId) !== undefined && s.storage.length === 0) {
+  if (isSystem && s.storage.length === 0) {
     return false;
   }
   // (a used part is no step: it wears out before it has paid)

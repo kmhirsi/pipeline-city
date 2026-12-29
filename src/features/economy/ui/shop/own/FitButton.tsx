@@ -2,7 +2,7 @@
 // oxlint-disable-next-line import/no-unassigned-import -- the styles of the buy box, the counts, the news and the tiles' buttons
 import './own.css';
 import type { JSX } from 'preact';
-import { fitParts } from '@/app/store';
+import { fitOrAsk } from '@/features/os/ui/setup/fitOrAsk';
 import { fitWord, fitWordShort } from './own';
 import type * as own from './own';
 import { keepFromTile } from './keepFromTile';
@@ -27,7 +27,7 @@ export function FitButton({ plan, kind }: { plan: own.FitPlan; kind: string }): 
       onPointerDown={keepFromTile}
       onClick={(e) => {
         keepFromTile(e);
-        fitParts(plan.parts);
+        fitOrAsk(plan.parts);
       }}
     >
       {kind === 'k-btn' ? fitWord(plan) : fitWordShort(plan)}

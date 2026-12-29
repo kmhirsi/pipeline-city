@@ -63,6 +63,7 @@ import { pacerFor } from '../../features/board/sim/game/pace';
 import * as memory from '../../features/memory/sim/memory';
 import * as network from '../../features/network/sim/network';
 import * as os from '../../features/os/sim/os';
+import type { SetUpOrder } from '../../features/os/sim/setupOrder';
 import * as parts from '../../features/board/sim/game/parts';
 import * as partsCables from '../../features/board/sim/game/partsCables';
 import * as partsInstall from '../../features/board/sim/game/partsInstall';
@@ -172,6 +173,8 @@ export class Game extends GameState {
   bootRead0 = 0;
   /** An install waiting for the running job to finish (not saved). `plug`: a button ordered it, so its fan plugs itself (`fitParts`). */
   pendingSwaps: { invId: string; slotId: string; plug?: boolean }[] = [];
+  /** What to do with the drives and the OS in the same restart (`features/os/sim/setup.ts`). */
+  setUpWaits: SetUpOrder | null = null;
   /** Ticks the finished key has sat in the port since the halt (auto-eject, see `autoEject`). */
   autoEjectWait = 0;
   /** Base ticks of cold-boot hardware delay left before the CPU starts (the machine is powered but not running yet). */

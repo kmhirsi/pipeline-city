@@ -15,6 +15,7 @@ import {
   ramShort,
 } from './tutorialQueries';
 import {
+  installFirst,
   installTargets,
   levelMeter,
   nextGoal,
@@ -53,8 +54,8 @@ const OS_STEPS: StepDef[] = [
     title: 'Install the drive',
     flag: 'storageInstalled',
     text: "The drive's speed decides how quickly the machine wakes up later.",
-    todo: 'Drag the drive onto a free drive bay.',
-    targets: whileSwapQueued(installTargets('storage')),
+    todo: 'Drag the drive onto the lit drive bay.',
+    targets: whileSwapQueued(installFirst('storage')),
   },
   {
     id: 'buyRam',

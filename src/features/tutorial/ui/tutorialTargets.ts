@@ -49,6 +49,14 @@ export const installTargets =
     return [...items.map((i) => `inv:${i.id}`), ...items.flatMap((i) => i.freeSlots)];
   };
 
+/** The same with one place only, the first free one: the ones behind it are out of sight (the second bay of a drive cage). */
+export const installFirst =
+  (kind: string): Targets =>
+  (s) => {
+    const items = invOf(s, kind);
+    return [...items.map((i) => `inv:${i.id}`), ...(items[0]?.freeSlots.slice(0, 1) ?? [])];
+  };
+
 /** Items to drag out of the inventory, the free slots they fit and the fitted parts they replace. */
 export const swapTargets = (items: Snapshot['inventory']): string[] =>
   items.flatMap((i) => [`inv:${i.id}`, ...i.freeSlots, ...i.swapSlots]);

@@ -44,6 +44,14 @@ const swapPlan = (s: Snapshot, parts: FitPart[], at: { spec: string; out: string
 /** How far a part is gone: -1 a good one, 0 to 1 one that wears out, 2 a dead one. */
 const wearOf = ({ burnt, worn = -1 }: DeviceSnap): number => (burnt ? 2 : worn);
 
+/** An OS takes the place of the one that is there: the press opens the "Set up" sheet (`features/os/ui/setup`). */
+function systemPlan(s: Snapshot, items: readonly InventorySnap[]): FitPlan | null {
+  const item = items.find((i) => i.kind === 'os' && i.id !== s.setUp?.os?.invId && i.spec !== s.os?.spec);
+  return item && s.os && s.storage.length > 0
+    ? swapPlan(s, [{ invId: item.id }], { spec: item.spec, out: s.os.spec })
+    : null;
+}
+
 /** Where these equal parts go: all the free places first; when there is none, one of them takes the place of a dead or worn part, else of the lowest other one.
  * Null: nothing to do. */
 export function fitPlan(s: Snapshot, items: readonly InventorySnap[]): FitPlan | null {
@@ -51,7 +59,7 @@ export function fitPlan(s: Snapshot, items: readonly InventorySnap[]): FitPlan |
     ready = items.filter((x) => x.installable && !queued.has(x.id)),
     [first] = ready;
   if (first === undefined) {
-    return null;
+    return systemPlan(s, items);
   }
   if (WHOLE.has(first.kind)) {
     const out = wholeNow(s, first.kind),

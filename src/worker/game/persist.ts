@@ -189,6 +189,7 @@ const savedOther = (g: Game): saveFormat.SavedMachine => ({
   ...savedVideo(g),
   ...savedOsConfig(g),
   ...savedServer(g),
+  ...saveFormat.savedWaiting(g),
   ...(g.kind === 'pc' && g.place !== SECOND_PLACE ? { place: g.place } : {}),
 });
 
@@ -235,6 +236,7 @@ export function toSave(this: Game): Save {
     ...saveOrders(first.orders),
     ...savedVideo(first),
     ...savedOsConfig(first),
+    ...saveFormat.savedWaiting(first),
     ...savedBill(first),
     ...savedFleet(first),
     ...savedSite(first.biz.site),

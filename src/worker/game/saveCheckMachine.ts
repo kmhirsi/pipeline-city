@@ -6,6 +6,8 @@ import { getOsSpec } from '../../features/os/sim';
 import { isAmount, isNat, isObj, isStorageId } from './saveGuards';
 import { PROGRESS_KEYS } from './saveProgress';
 
+export { checkWaiting } from './persistWaiting';
+
 /** Check the board and give it back, typed. */
 export function checkBoard(board: unknown): boardSim.BoardJson {
   if (!isObj(board)) {

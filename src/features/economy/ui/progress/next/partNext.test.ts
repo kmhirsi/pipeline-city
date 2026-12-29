@@ -4,6 +4,7 @@ import { key } from '@/core/ui/testdata';
 import { machineAccount } from '@/core/ui/testdata.fleet';
 import { getSpec } from '@/features/board/sim/specs';
 import { job } from '@/features/economy/ui/progress/deals.testdata';
+import type { Advice } from './advice';
 import { adviceFor } from './adviser';
 import { partOf } from './walk.testkit';
 import { Game } from '@/worker/game/game';
@@ -28,11 +29,15 @@ function pc(level: number, money: number, parts: string): Snapshot {
     net: Snapshot['net'] = { ...s.net, state: 'link-up', reason: null, offers: [key({ stage: 'offer' })] };
   return { ...s, jobLog: [job({ start: 1, ran: 2 })], inventory: [], money, purchases, net };
 }
+/** The part that a button leads to the "Set up" sheet with. */
+const setUpOf = ({ fix }: Advice): string | undefined =>
+  fix && 'go' in fix.act && fix.act.go.to === 'setup' ? fix.act.go.id : undefined;
+
 /** What the adviser says on such a PC: the part that its button buys, or nothing. */
 const says = (level: number, money: number, parts: string): string =>
   adviceFor({ s: pc(level, money, parts), machines: [machineAccount()], view: 1, alerts: [] })
     .slice(0, 1)
-    .map((x) => partOf(x)?.id ?? x.id)
+    .map((x) => partOf(x)?.id ?? setUpOf(x) ?? x.id)
     .join('');
 
 describe('the part that the adviser names while the best one must wait', () => {

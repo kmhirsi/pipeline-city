@@ -12,6 +12,7 @@ import type { FitPart, ToSim } from '../worker/protocol';
 import { forView } from './machinesView';
 import * as simLink from './simLink';
 
+type SetUpAsk = Omit<Extract<ToSim, { type: 'setUp' }>, 'type' | 'machine'>;
 type SetOrder = Pick<Extract<ToSim, { type: 'makeDriveSet' }>, 'kind' | 'bays' | 'confirm'>;
 
 /** A UI command: it sends the message that its arguments make, to the machine in view. */
@@ -35,6 +36,8 @@ export const undoDeal = command(() => ({ type: 'undoDeal' }));
 export const cancelSwap = command((invId?: string) => ({ type: 'cancelSwap', invId }));
 /** Fit the parts that wait now: the jobs at work start over. */
 export const hurrySwap = command(() => ({ type: 'hurrySwap' }));
+/** Set the machine up after a new drive or OS, in one restart. */
+export const setUp = command((ask: SetUpAsk) => ({ type: 'setUp', ...ask }));
 export const setCpuClock = command((clock: number) => ({ type: 'setCpuClock', clock }));
 export const setRamClock = command((deviceId: string, clock: number) => ({ type: 'setRamClock', deviceId, clock }));
 export const powerCycle = command(() => ({ type: 'powerCycle' }));

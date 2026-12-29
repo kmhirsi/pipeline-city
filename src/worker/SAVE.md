@@ -14,6 +14,10 @@ Programs are regenerated from `template + seed + scale` on load. About 1.5 KB.
 
 Powered state and phase (the game always loads **powered off**), raw disk bytes and statistics (the boot image is rebuilt from `os` on load, dataset bytes from their seeds; `bytesRead/Written` restart; the ledger, wear and bad groups ARE saved, see "Disks and contracts" below), the kernel's job table, pipeline/registers/RAM/display contents, PCH register state, cache state, engine counters, clock-scheduler phase, device temperatures, the VRM temperature and burn-damage accumulators (temperatures restart at ambient; the board's burnt flag is saved), the event log, the economy config (the loader uses the build's `ECONOMY`; tests pass overrides). The fast-model calibration cache does not exist yet (design: "Fast model" below).
 
+## Changes that wait
+
+A part or a set-up that waits for the job at work is in the save of its machine: `waiting: { parts?, setUp? }` (optional, `persistWaiting.ts`). A game loads off, so all of it is done at the first tick, and the machine stays off. An order that cannot be done any more is left out, and the part stays in Parts.
+
 ## Load semantics
 
 The machine loads powered off with the phase `off`, wherever it was. A **plugged key stays plugged**:

@@ -6,6 +6,7 @@ import { pickAlert } from '@/features/board/ui/alerts/pickAlert';
 import { openLaptop } from '@/features/business/ui/laptopState';
 import { openPorts } from '@/features/network/ui/portTableState';
 import { openApps } from '@/features/os/ui/apps/openApps';
+import { buyToSetUp } from '@/features/os/ui/setup/setupOpen';
 import { buyWhole } from '../../shop/own/waiting';
 import type { Go } from './advice';
 
@@ -31,6 +32,8 @@ export function goThere(go: Go): void {
     takeInHand(go.thing);
   } else if (go.to === 'machine') {
     focusMachine(go.id);
+  } else if (go.to === 'setup') {
+    buyToSetUp(go.id, go.thing, go.machine);
   } else if (go.to === 'apps') {
     openApps(go.id);
   } else {

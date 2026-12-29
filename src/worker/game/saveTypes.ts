@@ -12,6 +12,7 @@ import type { DiskMediaState } from '../../features/storage/sim/storage';
 import type { SavedBalancer } from '../../features/network/sim/balancerSave';
 import type { Sharing } from '../../features/network/sim/sharing';
 import type { SavedServer } from './persistServer';
+import type { Waits } from './persistWaiting';
 import type { Progress } from './saveProgress';
 import type { PlaceId } from './site/places';
 import type { SavedSite } from './site/siteSave';
@@ -123,7 +124,7 @@ export interface SavedNet {
   spool: SavedKey[];
 }
 
-export interface SaveV6 {
+export interface SaveV6 extends Waits {
   version: 6;
   /** Seed the machine was created with (kept for reference; the live stream is `prngState`). */
   seed: number;
@@ -218,7 +219,7 @@ type MachineFields =
   'seed' | 'prngState' | 'errors' | 'board' | 'cables' | 'video' | 'plugged' | 'tripped' | 'os' | 'disks' | 'osConfig';
 
 /** A machine after the first one. A field means here what it means at the top of the save for machine 1. */
-export interface SavedMachine extends Pick<SaveV6, MachineFields>, MachineInfo {
+export interface SavedMachine extends Pick<SaveV6, MachineFields>, Waits, MachineInfo {
   lan: string | null;
   spool: SavedKey[];
   /** Its own meter (Wh, all time): the bill takes the sum of all. */

@@ -7,14 +7,14 @@ import { PortTable } from '@/features/network/ui/PortTable';
 import { PlaceBar } from '@/features/room/ui/place/PlaceBar';
 import { RoomPower } from '@/features/site/ui/RoomPower';
 import { OsModal } from '@/features/os/ui/OsPanel';
+import { Drawers } from './Drawers';
 import { FleetBar } from './FleetBar';
-import { MachineDrawer } from './MachineDrawer';
 
 export function PcWindows(): JSX.Element {
   return (
     <>
       <FleetBar />
-      <MachineDrawer />
+      <Drawers />
       {/* (its open question is of one machine: the next one starts over) */}
       <OsModal key={inView.value} />
       <PortTable />

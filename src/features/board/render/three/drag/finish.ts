@@ -1,8 +1,9 @@
 // The end of a drag (drag3d.ts): what the drop does, by what was held.
 import { plugKeyAt } from '@/app/commands';
-import { connectCable, ejectKey, install, plugKey, snapshot, uninstall, uninstallOs } from '@/app/store';
+import { connectCable, ejectKey, plugKey, snapshot, uninstall, uninstallOs } from '@/app/store';
 import { bayOf } from '@/features/board/sim/cableList';
 import { placeName } from '@/features/board/sim/serverWear';
+import { installOrAsk } from '@/features/os/ui/setup/fitOrAsk';
 import { filled } from './device';
 import { onInventory } from './move';
 import { slotOf, target, within } from './targets';
@@ -96,7 +97,7 @@ export function finishPart(env: DragEnv, c: Part, at: Release): string | null {
     over = target(c, id) ?? within(env, c, at);
   if (filled(over)) {
     const whole = over === 'case' || over === 'board';
-    install(c.invId, whole ? undefined : over);
+    installOrAsk(c.invId, whole ? undefined : over);
     return whole ? null : over;
   }
   const message = misfit(c, id);

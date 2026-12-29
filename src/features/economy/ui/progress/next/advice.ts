@@ -1,6 +1,7 @@
 // One piece of advice: a present problem, its cause, and the one thing that the player can do about it now (docs/UI.md "The next step"). Types, and the order. Pure.
 import type { Thing } from '@/app/placeChoices';
 import type { Alert } from '@/features/board/sim/alerts/types';
+import type { SetupThing } from '@/features/os/ui/setup/setupTypes';
 import type { MachineSummary, Snapshot, ToSim } from '@/worker/protocol';
 
 /** Where a press leads when the player must choose something there. */
@@ -9,6 +10,8 @@ export type Go =
   | { to: 'whole'; id: string }
   | { to: 'place'; thing: Thing }
   | { to: 'machine' | 'apps'; id: number }
+  /** The "Set up" sheet, for a drive or an OS (`id`: its spec). Without a thing the part is bought first, and the sheet opens as it comes. */
+  | { to: 'setup'; id: string; thing: SetupThing | null; machine: number }
   | { to: 'parts' | 'room' | 'ports' | 'marketing' };
 
 export interface Fix {

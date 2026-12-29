@@ -8,7 +8,10 @@ import { getRouterSpec } from '@/features/network/sim';
 import type { Game } from '@/worker/game/game';
 import type { KernelJob } from '@/worker/game/internal';
 import type { Result, Snapshot } from '@/worker/game/types';
-import { dataBlock, holdKernel, plugFans, swapMustWait, WORK_AT_RISK } from './swapHelp';
+import { applySetUp } from '@/features/os/sim/setupApply';
+import { without } from '@/features/os/sim/setupOrder';
+import type * as orders from '@/features/os/sim/setupOrder';
+import * as help from './swapHelp';
 
 /** How long a machine stays off while its parts change (base ticks): the fans run down and the lights go out, then it starts by itself. */
 const SWAP_TICKS = 3;
@@ -23,7 +26,7 @@ export function swapInstall(this: Game, invId: string, slotId?: string): Result<
   if (!item) {
     return { ok: false, reason: `no inventory item "${invId}"` };
   }
-  if (this.biz.machines.some((g) => g !== this && g.pendingSwaps.some((p) => p.invId === invId))) {
+  if (this.biz.machines.some((g) => g !== this && help.waitsFor(g, invId))) {
     return { ok: false, reason: 'this part is waiting to be fitted in another machine' };
   }
   if (getRouterSpec(item.spec) || !this.powered || this.fitsLive(item.spec)) {
@@ -40,7 +43,7 @@ export function swapInstall(this: Game, invId: string, slotId?: string): Result<
   if (!snap.installable) {
     return { ok: false, reason: snap.reason ?? 'nowhere to put this' };
   }
-  const held = dataBlock(this, { invId, slotId });
+  const held = help.dataBlock(this, { invId, slotId });
   if (held !== null) {
     return { ok: false, reason: held };
   }
@@ -72,7 +75,7 @@ export interface FitPart {
 
 /** Fits several parts as one act of the player: a machine that is on and idle is switched off and on once, not once for each part. Gives the first reason that kept a part out. */
 export function fitParts(this: Game, parts: readonly FitPart[]): Result {
-  const done = plugFans(this, () => fitAll.call(this, parts));
+  const done = help.plugFans(this, () => fitAll.call(this, parts));
   for (const p of this.pendingSwaps) {
     p.plug = p.plug === true || parts.some((x) => x.invId === p.invId);
   }
@@ -101,14 +104,18 @@ export function fitsLive(this: Game, specId: string): boolean {
 
 /** Take one queued install out of the queue (all of them without an id). The part stays in the inventory. */
 export function cancelSwap(this: Game, invId?: string): Result<{ cancelled: number }> {
-  const before = this.pendingSwaps.length;
+  const before = this.pendingSwaps.length,
+    order = this.setUpWaits,
+    slotId = this.pendingSwaps.find((p) => p.invId === invId)?.slotId;
   this.pendingSwaps = invId === undefined ? [] : this.pendingSwaps.filter((p) => p.invId !== invId);
-  const cancelled = before - this.pendingSwaps.length;
+  this.setUpWaits = invId === undefined ? null : without(order, { invId, slotId });
+  const parts = before - this.pendingSwaps.length,
+    cancelled = parts > 0 || order === null || (invId !== undefined && order.os?.invId !== invId) ? parts : 1;
   if (!cancelled) {
     return { ok: false, reason: 'no queued install to cancel' };
   }
-  if (this.pendingSwaps.length === 0) {
-    holdKernel(this, false);
+  if (!help.isWaiting(this)) {
+    help.holdKernel(this, false);
   }
   this.note('install', cancelled === 1 ? 'queued install cancelled' : `${cancelled} queued installs cancelled`);
   return { ok: true, cancelled };
@@ -138,16 +145,13 @@ export function swapNow(
 export function swapMany(
   this: Game,
   parts: { invId: string; slotId?: string | undefined; name: string }[],
+  order: orders.SetUpOrder | null = null,
 ): Result<{ fitted: number }> {
-  const held = parts.map((p) => dataBlock(this, p)),
+  const held = parts.map((p) => help.dataBlock(this, p)),
     items = parts.filter((_, i) => held[i] === null),
     stays = held.find((h) => h !== null) ?? null;
-  for (const [i, p] of parts.entries()) {
-    if (held[i] !== null && parts.length > 1) {
-      noteOut(this, p.name, held[i] ?? '');
-    }
-  }
-  if (items.length === 0) {
+  noteHeld(this, parts, held);
+  if (items.length === 0 && order === null) {
     return { ok: false, reason: stays ?? 'nothing to fit' };
   }
   if (this.plugged?.done === true) {
@@ -158,21 +162,22 @@ export function swapMany(
     this.powerButton();
   }
   const { fitted, why } = fitEach(this, items);
-  if (!fitted) {
+  if (!fitted && order === null) {
     if (wasOn) {
       this.powerButton();
     }
     return { ok: false, reason: why || 'nothing to fit' };
   }
-  if (wasOn) {
-    const block = this.startBlock();
-    if (block !== null) {
-      return {
-        ok: false,
-        reason: `${items.map((i) => i.name).join(', ')} installed, but the machine cannot start: ${block}`,
-      };
-    }
-    this.startsIn = SWAP_TICKS;
+  for (const reason of order ? applySetUp(this, order) : []) {
+    this.note('fault', `the machine is not set up: ${reason}`);
+  }
+  const block = wasOn ? this.startBlock() : null;
+  if (block !== null) {
+    const what = items.map((i) => i.name).join(', ') || 'The OS';
+    return { ok: false, reason: `${what} installed, but the machine cannot start: ${block}` };
+  }
+  if (wasOn || this.startsIn > 0) {
+    this.startsIn = SWAP_TICKS; // (a machine that is off for a change already has one start for both)
   }
   return { ok: true, fitted };
 }
@@ -180,6 +185,15 @@ export function swapMany(
 /** One of several parts stayed out: the log says why. */
 function noteOut(g: Game, name: string, reason: string): void {
   g.note('fault', `${name} could not be fitted: ${reason}`);
+}
+
+function noteHeld(g: Game, parts: readonly { name: string }[], held: readonly (string | null)[]): void {
+  for (const [i, { name }] of parts.entries()) {
+    const why = held[i] ?? null;
+    if (why !== null && parts.length > 1) {
+      noteOut(g, name, why);
+    }
+  }
 }
 
 /** Installs the parts in turn: how many went in, and the last reason that kept one out. */
@@ -217,11 +231,11 @@ export function applyPendingSwap(this: Game): void {
   if (this.startsIn > 0 && --this.startsIn === 0) {
     startAgain(this);
   }
-  if (this.pendingSwaps.length === 0) {
+  if (!help.isWaiting(this)) {
     return;
   }
-  if (swapMustWait(this)) {
-    holdKernel(this, true);
+  if (help.swapMustWait(this)) {
+    help.holdKernel(this, true);
     return;
   }
   fitQueue(this);
@@ -229,20 +243,16 @@ export function applyPendingSwap(this: Game): void {
 
 /** The player does not wait for the jobs at work: the machine goes off now, and they start over (`swapWaitSnap` says which). */
 export function hurrySwap(this: Game): Result {
-  if (this.pendingSwaps.length === 0) {
-    return { ok: false, reason: 'no part waits to be fitted' };
-  }
-  fitQueue(this);
-  return { ok: true };
+  return help.isWaiting(this) ? fitQueue(this) : { ok: false, reason: 'no part waits to be fitted' };
 }
 
 /** What the parts that wait are waiting for: the jobs that would start over if the machine went off now, and a write that would tear. Nothing without such a part. */
 export function swapWaitSnap(this: Game, kernel: KernelJob[]): Pick<Snapshot, 'swapWait'> {
-  if (this.pendingSwaps.length === 0) {
+  if (!help.isWaiting(this)) {
     return {};
   }
   const { plugged } = this,
-    ids = new Set(kernel.filter((j) => WORK_AT_RISK.has(j.state)).map((j) => j.key)),
+    ids = new Set(kernel.filter((j) => help.WORK_AT_RISK.has(j.state)).map((j) => j.key)),
     keys = [...this.spool, ...(plugged ? [plugged] : [])].filter(
       (k) => ids.delete(k.id) || (!this.os && k === plugged && !k.done),
     );
@@ -251,10 +261,12 @@ export function swapWaitSnap(this: Game, kernel: KernelJob[]): Pick<Snapshot, 's
   };
 }
 
-/** Fits all the parts that wait, in one restart. */
-function fitQueue(g: Game): void {
-  const queue = g.pendingSwaps;
+/** Fits all the parts that wait and sets the machine up, in one restart. */
+function fitQueue(g: Game): Result {
+  const queue = g.pendingSwaps,
+    order = g.setUpWaits;
   g.pendingSwaps = [];
+  g.setUpWaits = null;
   const items: { invId: string; slotId: string; name: string }[] = [];
   for (const p of queue) {
     const snap = g.inventorySnap().find((i) => i.id === p.invId);
@@ -264,14 +276,15 @@ function fitQueue(g: Game): void {
       items.push({ invId: p.invId, slotId: p.slotId, name: snap.name });
     }
   }
-  if (items.length === 0) {
-    return;
+  if (items.length === 0 && order === null) {
+    return { ok: true };
   }
-  const fit = (): Result => g.swapMany(items),
-    r = queue.some((p) => p.plug === true) ? plugFans(g, fit) : fit();
+  const fit = (): Result => g.swapMany(items, order),
+    r = queue.some((p) => p.plug === true) ? help.plugFans(g, fit) : fit();
   if (!r.ok) {
     g.note('fault', r.reason);
   }
+  return r;
 }
 
 /** The router is external (own power): it goes into its spot, or comes out, whether the PC is on or off. */

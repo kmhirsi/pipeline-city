@@ -1,6 +1,7 @@
 // Game feature: the last thing the player bought or sold, and the parts that just came out of a machine. Both are news for the player: he can take a wrong
 // press back, and the part that he replaced can be sold at once. Neither is saved. Every function is a `Game` method (see game.ts).
 
+import { waitsFor } from '@/features/board/sim/game/swapHelp';
 import type { Game } from '@/worker/game/game';
 import type { InvItem } from '@/worker/game/internal';
 import type { Result } from '@/worker/game/types';
@@ -31,8 +32,7 @@ export interface CameOut {
 }
 
 const isNew = (g: Game, x: { tick: number } | null): boolean => x !== null && g.baseTick - x.tick < NEWS_TICKS;
-const isQueued = (g: Game, invId: string): boolean =>
-  g.biz.machines.some((m) => m.pendingSwaps.some((p) => p.invId === invId));
+const isQueued = (g: Game, invId: string): boolean => g.biz.machines.some((m) => waitsFor(m, invId));
 
 /** Remembers the deal that was just made, in place of the one before it. */
 export function noteDeal(this: Game, deal: Omit<Deal, 'seq' | 'tick'>): void {

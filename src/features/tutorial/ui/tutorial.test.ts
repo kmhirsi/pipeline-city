@@ -547,6 +547,9 @@ describe('the OS steps (live state and phases)', () => {
     const driveSTEPS = STEPS.find((x) => x.id === 'drive');
     assert.exists(driveSTEPS);
     expect(driveSTEPS.targets(s)).toStrictEqual(['inv:inv5', 'sata0']);
+    // (the second bay of the cage is behind the first one: a light there is a light nobody sees)
+    const two = afterSpend({ inventory: [fitsIn(invItem('storage', 'hdd0', 'inv5'), ['sata0', 'sata1'])] });
+    expect(driveSTEPS.targets(two)).toStrictEqual(['inv:inv5', 'sata0']);
   });
 
   describe('the memory lesson before the OS', () => {

@@ -22,6 +22,13 @@ export function plugFans<T>(g: Game, fit: () => T): T {
 /** The states of a job that a power-off would make the kernel do again. A job that waits is on the drive or on its key: the next boot reads it back. */
 export const WORK_AT_RISK: ReadonlySet<number> = new Set([JobState.Running, JobState.Result, JobState.Sending]);
 
+/** Does this machine wait to change something: its parts, or how its drives and its OS are set up? */
+export const isWaiting = (g: Game): boolean => g.pendingSwaps.length > 0 || g.setUpWaits !== null;
+
+/** Does this machine wait to take this item of Parts? */
+export const waitsFor = (g: Game, invId: string): boolean =>
+  g.pendingSwaps.some((p) => p.invId === invId) || g.setUpWaits?.os?.invId === invId;
+
 /** While a part waits, the kernel starts no job: it reads its program slots from the boot header at each start. With clients online its queue is never empty, so the part would wait for ever. */
 export function holdKernel(g: Game, hold: boolean): void {
   if (g.os && g.powered && g.pch.osMode && !g.postError) {

@@ -77,6 +77,23 @@ A modal (like the almanac and the log) opened from the bottom-bar OS button, the
 
 The kernel job table has 16 slots (`KDATA_SLOTS`); the tiers allow 4, 8, 12 and 16 queue slots (`os1` to `os4`).
 
+## Set up in one restart
+
+`Game.setUp(ask)` (`sim/setup.ts`) does a whole change at once: parts from Parts, parts to buy, the place of the OS, the use of each drive and a drive set of a server.
+
+- **All or nothing.** `askBlock` checks the whole order on a trial board (`boardWith`) before it takes money or power.
+- **One restart.** The order joins `pendingSwaps` and `setUpWaits` (`joined`: the later word for a place wins). All that waits is done in one stop, after the job at work. `now` does not wait, and those jobs start over. A running server takes drives and sets with no restart.
+- **Nothing is lost.** An OS upgrade keeps the files of clients (`makeRoom`, `repack`) and the drive that the OS leaves keeps its files. The old OS goes to Parts. Jobs that wait in the drive go back to the line. A drive that is too small refuses the order.
+- **Saved** as `waiting` ([`SAVE.md`](../../worker/SAVE.md) "Changes that wait").
+
+## The Set up sheet
+
+`ui/setup/`: a drawer that asks the one real question about a new drive or OS. `setupModel.ts` is pure: `setupOf(s, thing)` gives the needs, the question, the choices and the suggested one; `planOf` gives the restart, its steps and what happens to the job at work; `askFor` gives the message for the sim. `setupDrive.ts` and `setupOs.ts` hold the choices.
+
+- **Opens** with `openSetup(thing, machine?)`, from any screen. It opens by itself when a drive or OS comes to Parts and there is a question (`setupOpen.ts`), but not in a lesson. "Not now" leaves the thing in Parts.
+- **Buttons that fit a part** call `fitOrAsk` or `installOrAsk` (`fitOrAsk.ts`): these open the sheet when there is something to choose, else they fit the part.
+- **Later**: the adviser names a thing that is not set up (`setupWaits.ts`), and the line of a waiting change has "Change".
+
 ## Boot: the PCH ROM loads the kernel
 
 POST is unchanged (a failed POST waits out the cold-boot wait before its text, see [`ASSEMBLY.md`](ASSEMBLY.md)). Then the ROM reads `PCH_REG.BOOT_DEV` (the port base of the OS drive, or 0). With 0 the ROM runs the per-key loader exactly as before (`ASSEMBLY.md`). Otherwise phase `OsBoot` ("BOOTING OS"): the ROM reads **block 0 (boot header)** with real loads/stores on the block device, checks the magic, then reads the remaining blocks sequentially into RAM at `OS_HEADER_BASE` 0xC000 (header) / `KERNEL_BASE` 0xC100 (kernel image), sets `OS_MODE` and jumps to the kernel. Boot time therefore depends on the CPU (copy loops), the drive (seek once, then per block) and the clock. Measured (kernel 276 words, 6 blocks): cpu1 boots in 74 s from HDD, 46 s from SATA SSD, 43 s from NVMe; cpu2: 52, 24, 21 s. Tested ordering NVMe < SSD < HDD.

@@ -6,7 +6,7 @@ import { reputationChip } from '@/features/economy/ui/reputation';
 import { nextIn } from '@/features/jobs/ui/window/goTo';
 import { Game } from '@/worker/game/game';
 import type { HostState } from '@/worker/host';
-import type { Advice, Ask } from './advice';
+import type { Advice, Ask, Go } from './advice';
 import { undoOf } from './nextGo';
 import * as kit from './walk.testkit';
 
@@ -63,10 +63,32 @@ function wrong(a: Ask, list: readonly Advice[]): string[] {
 const same = (x: Advice, y: Advice): boolean =>
   x.id === y.id && JSON.stringify(x.fix?.act) === JSON.stringify(y.fix?.act);
 
+/** The messages of the "Set up" sheet with the answer that is filled in; the part is bought first when he has none. */
+function setUp(h: HostState, go: Extract<Go, { to: 'setup' }>): string[] {
+  const bad = go.thing ? [] : kit.post(h, [{ type: 'purchase', id: go.id, machine: go.machine }]),
+    { s } = kit.askOf(h),
+    invId = s.inventory.findLast((i) => i.spec === go.id)?.id ?? '',
+    x = kit.setupOf(s, go.thing ?? { invId }),
+    c = x?.choices.find((y) => y.id === x.suggested);
+  return x && c
+    ? [...bad, ...kit.post(h, [{ type: 'setUp', machine: go.machine, ...kit.askFor(x, c, true) }])]
+    : [...bad, 'the sheet has no answer'];
+}
+
+/** He can press this one: it sends, or it opens the "Set up" sheet. */
+const presses = ({ fix }: Advice): boolean => fix !== null && ('send' in fix.act || fix.act.go.to === 'setup');
+
+function pressed(h: HostState, { fix }: Advice): string[] {
+  assert(fix);
+  if ('send' in fix.act) {
+    return kit.post(h, fix.act.send);
+  }
+  return fix.act.go.to === 'setup' ? setUp(h, fix.act.go) : [];
+}
+
 /** Presses the button: nothing is wrong when the problem goes, or asks for something else now. */
 function helps(h: HostState, x: Advice): string[] {
-  assert(x.fix && 'send' in x.fix.act);
-  const refused = kit.post(h, x.fix.act.send);
+  const refused = pressed(h, x);
   if (refused.length > 0) {
     return refused.map((r) => `${said(x)}: refused, ${r}`);
   }
@@ -90,7 +112,7 @@ export function walk(g: Game, steps = 8): string[] {
   for (let i = 0; i < steps; i++) {
     const a = kit.askOf(h),
       list = kit.adviceOf(h),
-      next = list.find((x) => x.fix !== null && 'send' in x.fix.act);
+      next = list.find((x) => presses(x));
     out.push(...wrong(a, list), ...(next ? helps(h, next) : []));
     if (!next) {
       kit.run(h, 60);

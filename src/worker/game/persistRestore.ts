@@ -10,7 +10,7 @@ import * as levelTable from '../../features/economy/sim/levels';
 import { restoreFleet } from './persistFleet';
 import * as machineParts from './persistMachine';
 import { restoreServer } from './persistServer';
-import type * as saveFormat from './save';
+import * as saveFormat from './save';
 import { restoreSite } from './site/siteSave';
 
 /** The sandbox's own edits: the pinned level and what is switched off (an id that no longer exists is dropped). */
@@ -151,6 +151,7 @@ export function restoreSave(this: Game, s: saveFormat.Save): void {
     restoreKeys(this, s);
   });
   machineParts.settle(this, s.tripped);
+  saveFormat.restoreWaiting(this, s);
 }
 
 /** Puts an entry of the save's `machines` into this fresh machine. The business (the router too) is already back. */
@@ -171,4 +172,5 @@ export function restoreMachine(this: Game, m: saveFormat.SavedMachine): void {
     }
   });
   machineParts.settle(this, m.tripped);
+  saveFormat.restoreWaiting(this, m);
 }

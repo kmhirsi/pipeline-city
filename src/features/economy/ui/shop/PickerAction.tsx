@@ -2,9 +2,10 @@ import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { connectCable, disconnectCable, failPart } from '@/app/commands';
 import { selected } from '@/app/hover';
-import { ejectKey, formatDrive, install, plugKey, powerButton, powerCycle, uninstall, uninstallOs } from '@/app/store';
+import { ejectKey, formatDrive, plugKey, powerButton, powerCycle, uninstall, uninstallOs } from '@/app/store';
 import { inventoryOpen, openShopAt } from '@/core/ui/state';
 import { openPorts } from '@/features/network/ui/portTableState';
+import { installOrAsk } from '@/features/os/ui/setup/fitOrAsk';
 import type * as picker from './picker';
 
 type ActionId = picker.PickerAction['id'];
@@ -40,7 +41,7 @@ const RUN: Record<ActionId, (a: picker.PickerAction) => void> = {
   },
   fit: ({ invId, slotId }) => {
     if (invId !== undefined) {
-      install(invId, slotId);
+      installOrAsk(invId, slotId);
     }
   },
   uninstallOs: () => {

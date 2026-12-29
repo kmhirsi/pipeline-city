@@ -9,6 +9,7 @@ import { lockText } from '@/worker/game/internal';
 import { levelDef, unlockLevelOf } from './levels';
 import { SECOND_PC } from './machineOffers';
 import { deliverRoom, roomOffers } from './roomOffers';
+import { waitsFor } from '../../board/sim/game/swapHelp';
 import { caseFor } from '../../board/sim/specs';
 import { noRoomFor } from '@/worker/game/site/placeGame';
 import type { PurchaseSnap, Result } from '@/worker/game/types';
@@ -115,7 +116,7 @@ function unsold(g: Game, invId: string): string | null {
   if (!g.inventory.some((i) => i.id === invId)) {
     return `no inventory item "${invId}"`;
   }
-  const waits = g.biz.machines.some((m) => m.pendingSwaps.some((p) => p.invId === invId));
+  const waits = g.biz.machines.some((m) => waitsFor(m, invId));
   return waits ? 'this part is waiting to be fitted: wait for the swap' : null;
 }
 

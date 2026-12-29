@@ -6,6 +6,8 @@ import type { ToSim } from '@/worker/protocol';
 import type { Advice, Ask } from './advice';
 import { adviceFor } from './adviser';
 
+export { askFor, setupOf } from '@/features/os/ui/setup/setupModel';
+
 export const hostOf = (g: Game): host.HostState => {
   const h = host.newHost();
   h.game = g;
@@ -52,7 +54,7 @@ const isOpen = (offer: Ask['s']['purchases'][number] | undefined): boolean =>
 function thingFaults({ s }: Ask, x: Advice): string[] {
   const { fix } = x,
     go = fix && 'go' in fix.act ? fix.act.go : undefined,
-    id = partOf(x)?.id ?? (go?.to === 'whole' ? go.id : undefined),
+    id = partOf(x)?.id ?? (go?.to === 'whole' || go?.to === 'setup' ? go.id : undefined),
     offer = s.purchases.find((p) => p.id === id);
   if (id === undefined || s.inventory.some((i) => i.spec === id)) {
     return [];

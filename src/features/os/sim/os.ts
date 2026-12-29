@@ -24,6 +24,7 @@ export {
   startMountScan,
 } from './osmount';
 export { fsCaps, keyActivity, keyIgnored, mountSnap, osSnap, spoolSnap, storageSnaps } from './ossnap';
+export { setUp } from './setup';
 export {
   datasetBlocks,
   layoutSpool,
@@ -104,22 +105,32 @@ export function installOs(
   return { ok: false, reason: must(why, 'reason') };
 }
 
+interface FormatOrder {
+  os: osSim.OsSpec;
+  deviceId: string;
+  count?: boolean;
+  /** The files on the drive stay: they are out of the way already (`setupApply.ts`). */
+  keep?: boolean;
+  /** The first block that the waiting jobs must leave free. */
+  upTo?: number | undefined;
+}
+
 /** Write the boot image to the drive and record the OS (also used when loading a save, with `count` off). */
-export function formatOs(
-  this: Game,
-  { os, deviceId, count = true }: { os: osSim.OsSpec; deviceId: string; count?: boolean },
-): void {
+export function formatOs(this: Game, { os, deviceId, count = true, keep = false, upTo }: FormatOrder): void {
   const dev = this.osDrive(deviceId);
   if (!dev || boardSim.deviceSpec(dev).kind !== 'storage') {
     throw new Error('save: the OS drive is missing');
   }
   const disk = this.diskFor(dev);
   const osBlocks = Math.ceil(os.diskBytes / BLOCK_BYTES);
-  const queueSlots = osSim.queueSlotsFor(os, disk.capacityBytes - disk.usedBytes - os.diskBytes, BLOCK_BYTES);
+  const free = Math.min(disk.capacityBytes - disk.usedBytes, (upTo ?? Infinity) * BLOCK_BYTES);
+  const queueSlots = osSim.queueSlotsFor(os, free - os.diskBytes, BLOCK_BYTES);
   if (queueSlots < 1) {
     throw new Error('save: the OS does not fit its drive');
   }
-  disk.fs.clear();
+  if (!keep) {
+    disk.fs.clear();
+  }
   disk.mount = 'clean';
   disk.reserve(0, osBlocks);
   disk.fs.create('os', 'os', osBlocks, { at: 0 });

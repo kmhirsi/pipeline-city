@@ -1,5 +1,6 @@
 // The button for a part: one press buys it and puts it in, or puts the one of Parts in, with Undo (docs/UI.md "The next step"). Pure.
 import { getSpec } from '@/features/board/sim/specs';
+import { getOsSpec } from '@/features/os/sim';
 import type { Snapshot, ToSim } from '@/worker/protocol';
 import { placesFor } from '../../shop/choice/fit';
 import { fitPlan } from '../../shop/own/own';
@@ -50,6 +51,12 @@ function backTo(s: Snapshot, { id, slotId }: Place, machine: number): ToSim[] | 
   return slotId === undefined ? undefined : [{ type: 'takeOut', slotId, machine }];
 }
 
+/** A drive or an OS for a machine that has an OS: there is something to choose, so the button leads to the "Set up" sheet. */
+function setupFix({ specId, price = 0 }: Pick<LadderStep, 'specId' | 'price'>, machine: number, invId?: string): Fix {
+  const go = { to: 'setup', id: specId, thing: invId === undefined ? null : { invId }, machine } as const;
+  return invId === undefined ? { label: 'Buy and set up', price, act: { go } } : { label: 'Set up', act: { go } };
+}
+
 /** The button for a part: it buys the part and fits it, or fits the one of Parts. */
 export function fitFix(
   s: Snapshot,
@@ -62,6 +69,9 @@ export function fitFix(
     slotId = own.length > 0 ? fitPlan(s, own)?.parts[0]?.slotId : slotFor(s, specId),
     send: ToSim[] = [{ type: 'buyFit', id: specId, ...(slotId === undefined ? {} : { slotId }), machine }],
     done = `${shortName(name)} ${isPlan ? 'is your plan now' : 'goes in'}`;
+  if (s.os !== null && (getSpec(specId)?.kind === 'storage' || getOsSpec(specId))) {
+    return setupFix(part, machine, own[0]?.id);
+  }
   if (own.length > 0) {
     const undo = backTo(s, { id: specId, slotId }, machine);
     return { label: 'Fit it', act: { send }, done, ...(undo ? { undo } : {}) };

@@ -118,6 +118,7 @@ type StatusPart = Pick<
   | 'pendingSwaps'
   | 'swapWait'
   | 'startsIn'
+  | 'setUp'
   | 'postFailed'
   | 'patience'
   | 'level'
@@ -135,6 +136,7 @@ export function statusPart(game: Game, at: { phase: Snapshot['phase']; jobs: gam
     autoEject: game.cfg.autoEjectTicks > 0,
     pendingSwaps: game.pendingSwaps.map((p) => game.pendingSwapSnap(p)),
     ...game.swapWaitSnap(at.jobs),
+    ...(game.setUpWaits ? { setUp: game.setUpWaits } : {}),
     ...(game.startsIn > 0 ? { startsIn: game.startsIn } : {}),
     postFailed: Boolean(game.postError),
     patience: {

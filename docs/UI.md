@@ -408,7 +408,7 @@ Dark is the only theme (art-style §7, approved v3). There is no theme toggle, n
 
 ## Parts that wait (`features/board/ui/status/SwapNote.tsx`, `swapWords.ts`)
 
-A line in the lane under the level, for the machine in view. While a part waits for a job it says what for ("Swapping after this job"), with **Swap now** (beside it, the work that starts over) and **Cancel**. While the machine is off for the change it says "Changing parts" and has nothing to press: the machine starts by itself. The status words, the Machine window, the fleet and the tutorial read the same `startsIn`, so none of them asks for a start.
+A line in the lane under the level, for the machine in view. While a part waits for a job it says what for ("Swapping after this job"), with **Swap now** (beside it, the work that starts over) and **Cancel**. When a drive or an OS is set up with it, **Change** opens the "Set up" sheet again (`src/features/os/OS.md` "The Set up sheet"). While the machine is off for the change it says "Changing parts" and has nothing to press: the machine starts by itself. The status words, the Machine window, the fleet and the tutorial read the same `startsIn`, so none of them asks for a start.
 
 ## Notices, toasts and modals
 
@@ -447,7 +447,7 @@ Pure logic in `levelui.ts` (+ `levelui.test.ts`), views in `Levels.tsx`, `LevelU
 
 One line under the HUD: the worst problem now, its cause in plain words, and one button that does the fix. `adviser.ts` (`adviceFor`) is the only place that chooses; add a rule there, never in a screen. It is pure: it reads the snapshot and the machines view.
 
-- **What it finds**: a bill, breakers, a machine that is off, has no place, no link, no OS or no drive (`stops.ts`, `noOs.ts`); alerts such as heat, power and memory (`alertAdvice.ts`, `alertRules.ts`, `partRules.ts`); work that one machine has while another has time (`share.ts`, from `Snapshot.sharing`); too much work (`overload.ts`, `limit.ts`); a download that fails and a part that a client needs (`stuck.ts`); a waiting swap, a part on the shelf, a job at the desk (`work.ts`); with no problem, the part or the machine that lets the business grow (`grow.ts`, `roomStep.ts`).
+- **What it finds**: a bill, breakers, a machine that is off, has no place, no link, no OS or no drive (`stops.ts`, `noOs.ts`); alerts such as heat, power and memory (`alertAdvice.ts`, `alertRules.ts`, `partRules.ts`); work that one machine has while another has time (`share.ts`, from `Snapshot.sharing`); too much work (`overload.ts`, `limit.ts`); a download that fails and a part that a client needs (`stuck.ts`); a waiting swap, a part on the shelf, a job at the desk (`work.ts`); a drive or an OS that is not set up (`setupWaits.ts`); with no problem, the part or the machine that lets the business grow (`grow.ts`, `roomStep.ts`).
 - **Order** (`ranked`): what the problem costs, then a free fix before a purchase. Two rules with the same act, or for the same slot, give one line.
 - **Never** a part that is locked, does not fit, or that the player cannot pay (`partNext.ts`, `goesIn.ts`). Then the line says what he can do until then, or there is no line.
 - **The button** (`nextGo.ts`): a free fix is done at once, and "Undo" shows for some seconds when it can be taken back. A purchase shows its price, and `buyFit` buys and fits the part in one step; a part that needs the case open goes through the usual install flow. "N more" lists the rest.

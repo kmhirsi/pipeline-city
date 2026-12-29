@@ -205,6 +205,19 @@ function away(a: Ask, m: MachineSummary): Advice[] {
   if (offline.startsWith(CABLE_OUT)) {
     return [lanOut(a, m.id, m.name)];
   }
+  const system = a.s.inventory.find((i) => i.kind === 'os');
+  if (system && offline.startsWith('needs an OS')) {
+    return [
+      {
+        ...visit(a, m, `The ${system.name} waits in Parts.`),
+        head: `${m.name} has no OS`,
+        fix: {
+          label: 'Set up',
+          act: { go: { to: 'setup', id: system.spec, thing: { invId: system.id }, machine: m.id } },
+        },
+      },
+    ];
+  }
   if (NO_OS.test(offline)) {
     return [
       visit(

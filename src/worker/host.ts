@@ -133,6 +133,7 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   undoDeal: (g) => refusable(g, 'undoDeal', g.undoDeal()),
   cancelSwap: (g, msg) => refusable(g, 'cancelSwap', g.cancelSwap(msg.invId)),
   hurrySwap: (g) => refusable(g, 'hurrySwap', g.hurrySwap()),
+  setUp: (g, msg) => refusable(g, 'setUp', g.setUp(msg)),
   setCpuClock: (g, msg) => refusable(g, 'setCpuClock', g.setCpuClock(msg.clock)),
   setRamClock: (g, msg) => refusable(g, 'setRamClock', g.setRamClock(msg.deviceId, msg.clock)),
   install: (g, msg) => refusable(g, 'install', g.swapInstall(msg.invId, msg.slotId)),

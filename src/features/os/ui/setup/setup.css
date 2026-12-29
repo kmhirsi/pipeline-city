@@ -1,0 +1,200 @@
+/* The "Set up" sheet (SetupSheet.tsx): a drawer on the right edge with one question, and what the restart does. */
+.su-body .su-text,
+.su-opt .su-text {
+  display: block;
+  margin: 0.15rem 0 0;
+  font: 400 0.895rem/1.35 var(--f-sans);
+  color: var(--k-ink-2);
+  white-space: normal;
+}
+
+.su-opts {
+  display: grid;
+  gap: 0.4rem;
+}
+
+/* stylelint-disable-next-line no-descending-specificity -- the option and its text never match one element */
+.su-opt {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--k-line);
+  border-radius: 0;
+  background: var(--k-cell);
+  font: 400 0.895rem/1.35 var(--f-sans);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  color: var(--k-ink-2);
+}
+
+.su-opt > i {
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-top: 0.15rem;
+  border: 1px solid var(--k-line-3);
+}
+
+.su-rail > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #7a8bb5;
+}
+
+.su-opt.on {
+  border-color: var(--k-cyan);
+  background: var(--k-cyan-bg);
+}
+
+.su-opt.on > i {
+  border-color: var(--k-cyan);
+  background: var(--k-cyan);
+  background-clip: content-box;
+  padding: 0.18rem;
+  box-sizing: border-box;
+}
+
+.su-opt b,
+.su-check b {
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.su-opt em {
+  margin-left: 0.35rem;
+  font: 500 0.8rem/1 var(--f-mono);
+  color: var(--k-cyan);
+}
+
+.su-check {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0.35rem 0;
+  font: 400 0.895rem/1.35 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.su-check > .ico {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--c-ok);
+}
+
+.su-check.no > .ico {
+  color: var(--c-warn);
+}
+
+.su-bar {
+  display: grid;
+  grid-template-columns: 7.4rem 1fr auto;
+  gap: 0.617rem;
+  align-items: center;
+  min-height: 1.667rem;
+  font: 400 0.895rem/1.2 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.su-bar b {
+  min-width: 6rem;
+  font: 500 0.864rem/1 var(--f-mono);
+  text-align: right;
+  color: var(--k-ink);
+}
+
+.su-bar b .up {
+  color: var(--c-ok);
+}
+
+.su-rail {
+  position: relative;
+  height: 0.4rem;
+  background: var(--k-cell-2);
+}
+
+.su-rail > i.up {
+  background: var(--c-ok);
+}
+
+.su-plan {
+  flex: none;
+  padding: 0.9rem 1.235rem 0.8rem;
+  border-top: 1px solid var(--k-line);
+  background: rgb(0 0 0 / 28%);
+}
+
+.su-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0 0 0.6rem;
+  font: 600 0.8rem/1.2 var(--f-cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--k-ink-3);
+}
+
+.su-head b {
+  flex: none;
+  font: 500 0.864rem/1 var(--f-mono);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--k-ink);
+}
+
+.su-plan ol {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: su;
+}
+
+.su-plan li {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0.5rem;
+  border-top: 0.16rem solid var(--k-cyan);
+  font: 400 0.833rem/1.3 var(--f-sans);
+  color: var(--k-ink);
+  counter-increment: su;
+}
+
+.su-plan li::before {
+  content: counter(su);
+  margin-right: 0.4rem;
+  font: 500 0.8rem/1 var(--f-mono);
+  color: var(--k-cyan);
+}
+
+.su-work {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  margin: 0.8rem 0 0;
+  font: 400 0.864rem/1.35 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.su-work b {
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.su-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.su-fine {
+  margin: 0.6rem 0 0;
+  font: 400 0.833rem/1.35 var(--f-sans);
+  color: var(--k-ink-3);
+}

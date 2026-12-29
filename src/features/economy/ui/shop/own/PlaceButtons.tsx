@@ -1,6 +1,6 @@
 // On the card of a part of Parts: each place of the machine that takes it, with what is in it. A press puts the part there, as a drag does.
 import type { JSX } from 'preact';
-import { install } from '@/app/store';
+import { installOrAsk } from '@/features/os/ui/setup/fitOrAsk';
 import type { InventorySnap, Snapshot } from '@/worker/game/game';
 import { shortName } from '../pickerText';
 
@@ -24,7 +24,7 @@ export function PlaceButtons({ s, item }: { s: Snapshot; item: InventorySnap }):
             data-cue="ui_confirm"
             title={`Place ${i + 1}: ${there ? `it takes the place of ${there.name}` : 'free'}`}
             onClick={() => {
-              install(item.id, x.id);
+              installOrAsk(item.id, x.id);
             }}
           >
             <b>{i + 1}</b> <span>{there ? shortName(there.name) : 'free'}</span>

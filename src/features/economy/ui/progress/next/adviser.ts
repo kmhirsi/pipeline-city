@@ -7,6 +7,7 @@ import { alertAdvice } from './alertAdvice';
 import { grow } from './grow';
 import { coolIt } from './heatFix';
 import { limit } from './limit';
+import { setupWaits } from './setupWaits';
 import { stopsOf } from './stops';
 import { holdsOf } from './work';
 
@@ -50,7 +51,7 @@ export function adviceFor(a: Ask): Advice[] {
     isCalm = now.every((x) => x.weight === 'slow' && x.id !== 'share'),
     part = isCalm ? limit(a) : null,
     more = isCalm ? grow(a, part) : [];
-  const all = ranked([...now, ...more]),
+  const all = ranked([...now, ...setupWaits(a), ...more]),
     does = all.map((x) => placeOf(x) ?? (x.fix ? JSON.stringify(x.fix.act) : x.id));
   // (two problems with one fix are one line, and a place gets one part at a time: the first is for the worse problem)
   return all.filter((_, i) => does.indexOf(does[i] ?? '') === i);

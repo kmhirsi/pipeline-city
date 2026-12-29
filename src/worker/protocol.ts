@@ -14,6 +14,7 @@ import type { UplinkPart } from '../features/network/sim/uplink';
 import type { SetKind } from '../features/storage/sim/setDisk';
 import type { CircuitId, Outlet } from '../features/site/sim/types';
 import type { FitPart } from '../features/board/sim/game/partsSwap';
+import type { SetUpAsk } from '../features/os/sim/setupOrder';
 import type { AirConOrder } from '../features/site/sim/siteCommands';
 import type { CrashReport } from './crash';
 
@@ -61,6 +62,8 @@ type Command =
   | { type: 'cancelSwap'; invId?: string | undefined }
   /** Fit the parts that wait now: the jobs at work start over (`Snapshot.swapWait`). */
   | { type: 'hurrySwap' }
+  /** Set the machine up after a new drive or OS, with the parts for it, in one restart (docs/OS.md "Set up in one restart"). */
+  | ({ type: 'setUp' } & SetUpAsk)
   | { type: 'setCpuClock'; clock: number }
   | { type: 'setRamClock'; deviceId: string; clock: number }
   | { type: 'powerCycle' }

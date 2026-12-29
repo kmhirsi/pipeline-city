@@ -7,7 +7,7 @@ import { MACHINE_NAME_MAX } from './machineKinds';
 import { checkDisks } from './saveCheckDisks';
 import { checkVideo } from './saveCheckGame';
 import { checkKeys, checkPlugged } from './saveCheckKeys';
-import { checkBoard, checkCables, checkOs } from './saveCheckMachine';
+import { checkBoard, checkCables, checkOs, checkWaiting } from './saveCheckMachine';
 import { checkServer } from './saveCheckServer';
 import { isAmount, isNat, isObj, isUint32 } from './saveGuards';
 
@@ -42,6 +42,7 @@ function checkMachine(m: unknown, where: string): number {
   checkOs(m['os'], seen);
   checkDisks(m['disks'], seen);
   checkKeys(m['spool'], `${where}.spool`);
+  checkWaiting(m['waiting']);
   return Number(m['id']);
 }
 

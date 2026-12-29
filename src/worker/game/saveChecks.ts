@@ -14,13 +14,22 @@ import {
   checkVideo,
 } from './saveCheckGame';
 import { checkKeys, checkNet, checkPlugged } from './saveCheckKeys';
-import { checkBill, checkBoard, checkCables, checkInventory, checkOs, checkProgress } from './saveCheckMachine';
+import {
+  checkBill,
+  checkBoard,
+  checkCables,
+  checkInventory,
+  checkOs,
+  checkProgress,
+  checkWaiting,
+} from './saveCheckMachine';
 import type { Save } from './saveTypes';
 import { checkPlaces, checkSite } from './site/siteSave';
 
 /** Throws an Error with a clear message at the first bad field. */
 export function checkSave(s: Readonly<Record<string, unknown>>): asserts s is Readonly<Record<string, unknown>> & Save {
   checkVideo(s['video']);
+  checkWaiting(s['waiting']);
   checkNet(s['net']);
   checkSandbox(s);
   checkLevels(s);

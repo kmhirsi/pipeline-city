@@ -1,5 +1,6 @@
 // Snapshot shapes of jobs: a completed job, a key and its stages, and the player level. types.ts re-exports them.
 
+import type { SetUpOrder } from '../../features/os/sim/setupOrder';
 import type { JobWindow } from '../../features/jobs/sim/joblog';
 import type { ItemInfo, LevelRowSnap } from '../../features/economy/sim/levels';
 
@@ -111,4 +112,9 @@ export interface LevelSnap {
   classesOff: string[];
   /** Sandbox: the kinds of job (job dex ids) switched off for the natural arrivals (empty elsewhere). */
   kindsOff: string[];
+}
+
+export interface SetUpSnap {
+  /** How the drives and the OS are set up in the power cycle that waits (docs/OS.md "Set up in one restart"); absent when nothing waits. */
+  setUp?: SetUpOrder;
 }
