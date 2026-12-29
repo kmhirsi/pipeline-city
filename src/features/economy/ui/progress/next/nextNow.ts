@@ -7,7 +7,7 @@ import { snapshot } from '@/app/store';
 import { nextSpeaks, tutorial } from '@/core/ui/state';
 import { machineAlerts } from '@/features/board/sim/alerts/alerts';
 import { shownGuide, shownOffer, shownStep } from '@/features/tutorial/ui/shownStep';
-import type { Snapshot } from '@/worker/protocol';
+import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import { adviceFor } from './adviser';
 import type { Advice } from './advice';
 import * as steady from './steady';
@@ -18,7 +18,7 @@ const EVERY_MS = 500;
 const AWAY_TICKS = 600;
 
 /** What the player did that can change the advice at once. */
-const deedsOf = (s: Snapshot, machines: number): string =>
+const deedsOf = (s: Snapshot, machines: readonly MachineSummary[]): string =>
   [
     s.level.level,
     s.devices.map((d) => d.id).join(' '),
@@ -28,7 +28,7 @@ const deedsOf = (s: Snapshot, machines: number): string =>
     s.powered,
     s.sharing?.mode,
     s.cables.filter((c) => c.connected).length,
-    machines,
+    machines.map((m) => m.drain !== undefined).join(' '),
     inView.peek(),
   ].join('|');
 
@@ -58,7 +58,7 @@ effect(() => {
     return;
   }
   const at = performance.now(),
-    deeds = deedsOf(s, machines.length);
+    deeds = deedsOf(s, machines);
   if (deeds === now.deeds && s.baseTick >= last.tick && at - last.at < EVERY_MS) {
     return;
   }

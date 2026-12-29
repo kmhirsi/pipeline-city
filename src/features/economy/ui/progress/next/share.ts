@@ -90,7 +90,7 @@ export function share(a: Ask): Advice[] {
   if (sharing?.mode !== 'hand' || net.router === null) {
     return [];
   }
-  const up = a.machines.filter((m) => m.offline === null),
+  const up = a.machines.filter((m) => m.offline === null && m.drain === undefined),
     one = sharing.idle ? idleOf(a, sharing.idle) : (wrongOf(a, up) ?? unevenOf(a, up));
   return one ? [one] : [];
 }

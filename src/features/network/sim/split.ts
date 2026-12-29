@@ -8,7 +8,7 @@ import { clientShare, shareOf } from '../../economy/sim/clientShare';
 import { JOB_TICKS } from '../../economy/sim/jobTicks';
 import { levelDef } from '../../economy/sim/levels';
 import { JOB_DEX, taskLevel } from '../../jobs/sim/jobdex';
-import { liveBalancer } from './dispatch';
+import { isOpen, liveBalancer } from './balancerDesk';
 import { classesNow, partHere } from './doers';
 import * as ports from './ports';
 
@@ -50,7 +50,7 @@ function loadOf(g: Game, type: ports.ClientType): number {
  */
 export function suggestedSplit(biz: Business): Split {
   const { first, level } = biz,
-    on = biz.machines.filter((g) => g.linkUsable),
+    on = biz.machines.filter((g) => isOpen(g)),
     shared = liveBalancer(biz) !== null,
     rows = ports.CLIENT_PORTS.map(({ id }) => {
       const can = (on.length > 0 ? on : biz.machines).filter((g) => fitOf(g, id) > 0),
@@ -89,7 +89,7 @@ export interface IdleWork {
 const HAS_TIME = 0.5;
 
 const hasTime = (g: Game): boolean =>
-  g.linkUsable &&
+  isOpen(g) &&
   g.loadAvg < HAS_TIME &&
   g.reserved() < (g.os?.queueSlots ?? 0) &&
   [...g.downloads, ...g.rx, ...g.spool].length < (g.os ? g.osProgramSlots(g.os.spec) : 1);

@@ -56,7 +56,7 @@ function cableOf(held: number, coming: boolean): string | null {
     pc2.downloads.push(newDownload(pc2, key, false));
   }
   const hop = { mbps: 1000, used: 1000, held, queueMB: 0 };
-  g.biz.room.traffic = { hops: new Map([[cableHop(2, 'down'), hop]]), of: () => 0, balancedMB: 0, passedMB: 0 };
+  g.biz.room.traffic = { hops: new Map([[cableHop(2, 'down'), hop]]), of: () => 0 };
   return must(longWait(g), 'a wait').cable;
 }
 

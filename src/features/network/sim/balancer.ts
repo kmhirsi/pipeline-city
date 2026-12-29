@@ -1,10 +1,11 @@
-// The load balancer (docs/SERVER_RACK.md "Sharing the work"): a program on one machine that the player picks. The router reads only the port of a client, so it can
-// send a type to one machine and no more. It sends it to this program, which takes the connection and hands it to a machine of the group. All bytes of
-// those clients go through it, both ways, and when its machine is down nobody reaches the group. Rules and numbers; `balancerGame.ts` has the player's actions.
+// The load balancer (docs/SERVER_RACK.md "Sharing the work"): an app on one machine that the player picks. The router alone gives each client to the next machine in turn.
+// This app knows what each machine still has to do, and how long each kind of job takes there. So it gives a client to the machine that ends the job first. It tells the
+// router where a client goes: the files take the straight way. Rules and numbers; `balancerGame.ts` has the player's actions, `balancerDesk.ts` what it reads.
 
 import type { ClientType } from './ports';
+import { RunTimes } from './runTimes';
 
-/** `fewest`: the machine with the fewest open connections. `turn`: one after the other, however busy they are. */
+/** `fewest`: the least busy machine, the one that ends the job first. `turn`: one after the other, as the router does. (A save has these words.) */
 export type Balancing = 'fewest' | 'turn';
 export const SHARE_WAYS: readonly Balancing[] = ['fewest', 'turn'];
 
@@ -12,63 +13,85 @@ export const SHARE_WAYS: readonly Balancing[] = ['fewest', 'turn'];
 export const BALANCER = {
   name: 'Load balancer',
   /** Bought once; it moves to another machine for nothing. */
-  price: 900,
-  level: 14,
-  /** It runs beside the jobs, so the OS must share a core between programs. */
-  osTier: 3,
-  /** The memory it holds from the start of its machine: the program, and a place for each connection it can have open. */
-  baseKib: 32,
+  price: 300,
+  level: 11,
+  osTier: 2,
+  /** The memory it holds from the start of its machine: the app, and a place for each job it can follow. The small size leaves a PC with 128K the 96K that a Data job needs. */
+  baseKib: 16,
   connKib: 1,
-  connections: 64,
-  /** Cycles a tick that an open connection takes, and each megabyte that goes through. */
+  places: { small: 16, large: 64 },
+  /** The large size needs an OS that runs programs side by side. */
+  largeOsTier: 3,
+  /** Cycles a tick that each open job takes. */
   connCycles: 0.3,
-  mbCycles: 0.03,
   /** It never takes more than this part of the processor. */
   mostShare: 0.75,
-  /** It asks each machine of its groups if it is alive every so many ticks. After `fall` bad answers in a row it leaves the machine out, after `rise` good ones it takes it back. */
+  /** It asks each machine if it is alive every so many ticks. After `fall` bad answers in a row it leaves the machine out, after `rise` good ones it takes it back. */
   checkEvery: 5,
   fall: 2,
   rise: 2,
 } as const;
 
-/** What the program holds of its machine's memory, bytes. */
-export const BALANCER_BYTES = (BALANCER.baseKib + BALANCER.connKib * BALANCER.connections) * 1024;
+/** What the app holds of its machine's memory with so many places, bytes. */
+export const balancerBytes = (places: number): number =>
+  places === 0 ? 0 : (BALANCER.baseKib + BALANCER.connKib * places) * 1024;
 
-/** The part of the processor (0 to `mostShare`) that it takes: `cycles` is what the processor has in a tick. */
-export function balancerShare(load: { open: number; mb: number }, cycles: number): number {
-  const need = load.open * BALANCER.connCycles + load.mb * BALANCER.mbCycles;
-  return cycles <= 0 ? 0 : Math.min(BALANCER.mostShare, need / cycles);
+/** How many jobs it can follow on a machine with this OS and so much memory beside the OS; 0: it does not fit. */
+export function placesIn(osTier: number, freeBytes: number): number {
+  const { small, large } = BALANCER.places;
+  if (osTier >= BALANCER.largeOsTier && freeBytes >= balancerBytes(large)) {
+    return large;
+  }
+  return osTier >= BALANCER.osTier && freeBytes >= balancerBytes(small) ? small : 0;
 }
 
+/** The part of the processor (0 to `mostShare`) that it takes: `cycles` is what the processor has in a tick. */
+export const balancerShare = (open: number, cycles: number): number =>
+  cycles <= 0 ? 0 : Math.min(BALANCER.mostShare, (open * BALANCER.connCycles) / cycles);
+
 interface Look {
-  /** Left out of the group until it answers again. */
+  /** Left out until it answers again. */
   out: boolean;
   /** Answers in a row that say the opposite of `out`. */
   against: number;
 }
 
-/** A machine as the program sees it when a client comes. */
+/** A machine as the app sees it when a client comes. */
 export interface Member {
   id: number;
-  /** Connections that the program has open to it. */
-  open: number;
+  /** Ticks until it ends the job of this client. */
+  ends: number;
 }
 
+/** A client that it has sent to a machine. `sooner`: the ticks that he waits less than on the machine whose turn it was. */
+export interface Sent {
+  tick: number;
+  machine: number;
+  sooner: number;
+}
+
+/** What it did counts for so many ticks. */
+export const MINUTE = 60;
+
 export class Balancer {
-  /** The player has the program. */
+  /** The player has the app. */
   owned = false;
   /** The machine it runs on, or null. */
   machine: number | null = null;
+  /** The player has switched it off: it stays on its machine and does nothing. */
+  off = false;
   how: Balancing = 'fewest';
-  /** The machines of each type that is shared, two or more. */
+  /** The machines of each type that is shared in a split by hand, two or more. */
   groups: Partial<Record<ClientType, number[]>> = {};
-  /** The machine that got the last client of each type. */
-  last: Partial<Record<ClientType, number>> = {};
-  /** Megabytes that went through it in the last tick, both ways, and its open connections: what it costs its machine. Not saved. */
-  load = { open: 0, mb: 0 };
+  /** The jobs that it follows now. Not saved. */
+  open = 0;
+  /** What it did in the last minute: the clients that it sent, and the jobs that it took from machines that went down. Not saved. */
+  sent: Sent[] = [];
+  saved: { tick: number; jobs: number }[] = [];
+  readonly times = new RunTimes();
   private readonly looks = new Map<number, Look>();
 
-  /** Asks a machine if it is alive. True when that changes what the program does with it. */
+  /** Asks a machine if it is alive. True when that changes what the app does with it. */
   check(id: number, answers: boolean): boolean {
     const look = this.looks.get(id) ?? { out: false, against: 0 };
     this.looks.set(id, look);
@@ -85,20 +108,25 @@ export class Balancer {
     return this.looks.get(id)?.out === true;
   }
 
-  /** The machine for the next client of a type, out of those that take it (`members`, in the order of the group), or null. */
-  pick(type: ClientType, members: readonly Member[]): number | null {
+  /** The machine that ends the job first, out of those that take it, or null. `turn`: the one whose turn it is. */
+  pick(members: readonly Member[], turn: number | null): number | null {
     const live = members.filter((m) => !this.isOut(m.id));
-    const [first] = live;
-    if (first === undefined) {
-      return null;
+    if (this.how === 'turn' && live.some((m) => m.id === turn)) {
+      return turn;
     }
-    if (this.how === 'turn') {
-      const group = this.groups[type] ?? [];
-      const from = group.indexOf(this.last[type] ?? 0) + 1;
-      const turn = [...group.slice(from), ...group.slice(0, from)];
-      return turn.find((id) => live.some((m) => m.id === id)) ?? first.id;
+    const soonest = Math.min(...live.map((m) => m.ends));
+    return live.find((m) => m.ends === soonest)?.id ?? null;
+  }
+
+  /** Forgets what is older than a minute. */
+  tidy(now: number): void {
+    const [old] = this.sent,
+      [oldest] = this.saved;
+    if (old !== undefined && old.tick <= now - MINUTE) {
+      this.sent = this.sent.filter((s) => s.tick > now - MINUTE);
     }
-    const fewest = Math.min(...live.map((m) => m.open));
-    return live.find((m) => m.open === fewest)?.id ?? first.id;
+    if (oldest !== undefined && oldest.tick <= now - MINUTE) {
+      this.saved = this.saved.filter((s) => s.tick > now - MINUTE);
+    }
   }
 }

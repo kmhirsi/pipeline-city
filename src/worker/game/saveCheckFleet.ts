@@ -72,6 +72,10 @@ function checkFleetBlock(fleet: unknown, ids: ReadonlySet<number>): void {
   if (focus !== undefined && !(isNat(focus) && ids.has(focus))) {
     throw new Error('save: "fleet.focus" must be the id of a machine');
   }
+  const { drained } = fleet;
+  if (drained !== undefined && !(Array.isArray(drained) && drained.every((id) => isNat(id) && ids.has(id)))) {
+    throw new Error('save: "fleet.drained" must be a list of machines');
+  }
   checkBalancer(fleet['balancer'], ids);
 }
 

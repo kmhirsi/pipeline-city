@@ -1,47 +1,79 @@
-// The two ways of the Traffic window: the router shares all clients, or the player splits the types by hand; and the suggested split of the second one.
+// The ways of the Traffic window: the router shares all clients, the load balancer does (once there is one to get), or the player splits the types by hand; and the suggested
+// split of the last one.
 
 import type { JSX } from 'preact';
 import { setSharing, applySplit } from '@/app/commands';
+import { machinesView } from '@/app/machinesView';
 import { Icon } from '@/core/ui/kit/Icons';
-import type { Advice } from './trafficModel';
+import { openApps } from '@/features/os/ui/apps/openApps';
+import type { SnapBalancer } from '../sim/rackNetTypes';
+import { proposed } from './balancerModel';
+import { closePorts } from './portTableState';
+import type { Advice, Way } from './trafficModel';
 
 const WAYS = [
   {
-    hand: false,
+    way: 'router',
     icon: 'spin',
     name: 'Share everything',
     text: 'Each client goes to the next machine in turn. A machine that cannot do a job is skipped.',
   },
   {
-    hand: true,
+    way: 'balancer',
+    icon: 'router',
+    name: 'Load balancer',
+    text: 'Each client goes to the machine that ends the job first.',
+  },
+  {
+    way: 'hand',
     icon: 'sliders',
     name: 'Split by hand',
     text: 'You choose the machine for each type of client.',
   },
 ] as const;
 
-export function TrafficWays({ hand }: { hand: boolean }): JSX.Element {
+/** Goes to the other way. The load balancer that runs nowhere yet: to the Apps tab, where the player gets it. */
+function goWay(way: Way, b: SnapBalancer | null): void {
+  if (way === 'balancer' && b?.machine === null) {
+    closePorts();
+    openApps(proposed(b, machinesView.value.machines));
+    return;
+  }
+  if (way === 'hand') {
+    setSharing(false);
+  } else {
+    setSharing(true, way === 'balancer');
+  }
+}
+
+/** `b`: null while there is no load balancer to get. */
+export function TrafficWays({ way, b }: { way: Way; b: SnapBalancer | null }): JSX.Element {
+  const ways = WAYS.filter((w) => w.way !== 'balancer' || b !== null),
+    price = b === null || b.owned ? '' : ` An app, $${b.price.toLocaleString('en-US')}.`;
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset brings its own box styles
-    <div class="tr-ways" role="radiogroup" aria-label="How the clients are shared">
-      {WAYS.map((w) => (
+    <div class={`tr-ways ${b === null ? '' : 'three'}`} role="radiogroup" aria-label="How the clients are shared">
+      {ways.map((w) => (
         <button
           key={w.name}
           type="button"
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a card with two lines: a radio input takes no text
           role="radio"
-          class={`tr-way ${w.hand === hand ? 'on' : ''}`}
+          class={`tr-way ${w.way === way ? 'on' : ''}`}
           data-cue="ui_tab_switch"
-          aria-checked={w.hand === hand}
+          aria-checked={w.way === way}
           onClick={() => {
-            if (w.hand !== hand) {
-              setSharing(!w.hand);
+            if (w.way !== way) {
+              goWay(w.way, b);
             }
           }}
         >
           <Icon name={w.icon} size={20} />
           <b>{w.name}</b>
-          <span>{w.text}</span>
+          <span>
+            {w.text}
+            {w.way === 'balancer' && price}
+          </span>
         </button>
       ))}
     </div>

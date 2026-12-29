@@ -33,7 +33,18 @@ const PHASE_WORD: Record<MachineSummary['phase'], (m: MachineSummary) => words.P
   flashing: running,
 };
 
-export const machineWord = (m: MachineSummary): words.Plain => PHASE_WORD[m.phase](m);
+/** A machine on the network that takes no new clients: what it still does, or that it is empty. Null for any other one. */
+export function drainWord(m: MachineSummary): words.Plain | null {
+  if (m.drain === undefined || m.offline !== null) {
+    return null;
+  }
+  const { left } = m.drain;
+  return left === 0
+    ? plain('Empty: safe to switch off', 'ok')
+    : plain(`Finishing ${left} ${left === 1 ? 'job' : 'jobs'}`, 'busy', null);
+}
+
+export const machineWord = (m: MachineSummary): words.Plain => drainWord(m) ?? PHASE_WORD[m.phase](m);
 
 /** The tooltip of the case of a machine that is not in view: its name, and its state with what a click does. */
 export function describeOther(

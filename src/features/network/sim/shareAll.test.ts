@@ -153,7 +153,7 @@ describe('the split by hand', () => {
 });
 
 describe('beside the load balancer', () => {
-  it('its groups wait while the router shares, its machine can go down, and they count again by hand', () => {
+  it('its machine can go down while all is shared, and its groups count again by hand', () => {
     const { first, host } = sharedRig(),
       { room } = first.biz;
     expect(room.sharing).toBe('hand');
@@ -167,6 +167,37 @@ describe('beside the load balancer', () => {
     expect(host.balancerTime()).toBe(0);
     first.setSharing(false);
     expect(room.groups).toStrictEqual({ web: [2, 3] });
+  });
+
+  it('sends all clients while all is shared, and the router does it alone at a press: the player can go there and back', () => {
+    const { first } = sharedRig(),
+      { balancer } = first.biz.room,
+      sentIn = (ticks: number): number => {
+        balancer.sent = [];
+        offers(first, 'cli.log', 3);
+        run(first, ticks);
+        return balancer.sent.length;
+      };
+    first.setSharing(true, true);
+    expect(sentIn(30)).toBe(3);
+    first.setSharing(true, false);
+    expect(first.snapshot().rackNet?.balancer).toMatchObject({ off: true, live: false });
+    expect(sentIn(30)).toBe(0);
+    first.setSharing(true, true);
+    expect(sentIn(30)).toBe(3);
+  });
+
+  it('sends a kind of job away from a machine that has needed long for it', () => {
+    const { first } = sharedRig(),
+      [pc, one, two] = first.biz.machines.map((g) => g.id);
+    first.setSharing(true, true);
+    for (const slow of [must(pc, 'PC 1'), must(two, 'Server 2')]) {
+      first.biz.room.balancer.times.learn(slow, { template: 'cli.log', type: 'log', cls: 'cli', scale: 1 }, 2000);
+    }
+    offers(first, 'cli.log', 3);
+    run(first, 30);
+    expect(first.biz.room.balancer.sent.map((x) => x.machine)).toStrictEqual([one, one, one]);
+    expect(first.biz.room.balancer.sent.some((x) => x.sooner > 1000)).toBe(true);
   });
 
   it('can be taken off while the router shares: nothing changes for the clients', () => {

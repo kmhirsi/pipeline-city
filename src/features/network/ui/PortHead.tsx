@@ -5,6 +5,7 @@ import { fmtMoney } from '@/core/ui/logic';
 import { machineWord } from '@/core/ui/logicMachine';
 import type { MachineSummary } from '@/worker/protocol';
 import { comesUp } from './balancerModel';
+import { DrainLink } from './DrainButton';
 
 function MachineHead({ m }: { m: MachineSummary }) {
   const { word, tone } = machineWord(m);
@@ -21,6 +22,7 @@ function MachineHead({ m }: { m: MachineSummary }) {
           <Icon name="warn" size={13} /> Offline: {m.offline}
         </span>
       )}
+      <DrainLink m={m} />
     </div>
   );
 }

@@ -1,9 +1,10 @@
-// The Traffic window while the router shares all clients: how busy each machine is, and who takes each type of client. There is nothing to set.
+// The Traffic window while the router shares all clients: how busy each machine is, and who takes each type of client.
 
 import type { JSX } from 'preact';
 import { Icon } from '@/core/ui/kit/Icons';
 import { machineWord } from '@/core/ui/logicMachine';
 import type { MachineSummary } from '@/worker/protocol';
+import { DrainLink } from './DrainButton';
 import { portRows } from './portTableModel';
 import * as model from './trafficModel';
 import { TypeName } from './TypeName';
@@ -20,6 +21,7 @@ function Load({ m }: { m: MachineSummary }): JSX.Element {
       <span class="tr-bar" aria-hidden="true">
         <i style={{ width: busy }} />
       </span>
+      <DrainLink m={m} />
     </li>
   );
 }

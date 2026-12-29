@@ -1,4 +1,4 @@
-// What each transfer gets when there is a switch or a load balancer on its way (docs/SERVER_RACK.md "The network of the rack"). Every cable has a speed each
+// What each transfer gets when there is a switch on its way (docs/SERVER_RACK.md "The network of the rack"). Every cable has a speed each
 // way, and a transfer takes a part of each cable on its way. The transfers that share a full cable get the same part of it, and what they leave goes to the
 // others: the slowest cable is shared out first, then the next one. The bytes that do not fit wait at that cable. Pure sums; nothing here is saved.
 
@@ -6,7 +6,6 @@ import type { Game } from '@/worker/game/game';
 import type { Transfer } from '@/worker/game/internal';
 import { cabling } from './cabling';
 import type * as cablingTypes from './cabling';
-import { viaOf } from './dispatch';
 import { routerByTier } from './specs';
 import { wayTo } from './switches';
 import type * as switches from './switches';
@@ -26,8 +25,6 @@ export interface Hop {
 /** The transfers of one machine that take the same way at the same time. */
 interface Flow {
   g: Game;
-  /** The load balancer's machine, when they go through it. */
-  via: Game | null;
   hops: readonly string[];
   transfers: readonly Transfer[];
   /** What each of them gets, Mbit/s. */
@@ -38,74 +35,41 @@ export interface Traffic {
   hops: ReadonlyMap<string, Hop>;
   /** What a transfer gets, Mbit/s (0: it does not move). */
   of: (t: Transfer) => number;
-  /** Megabytes that the load balancer takes in this tick, both ways, and the part of them that it hands on to another machine. */
-  balancedMB: number;
-  passedMB: number;
 }
 
-export const lineHop = (way: Way): string => `line:${way}`;
+const lineHop = (way: Way): string => `line:${way}`;
 export const uplinkHop = (sw: number, way: Way): string => `uplink:${sw}:${way}`;
 /** The cable of a machine: `down` is into it. */
 export const cableHop = (machine: number, way: Way): string => `cable:${machine}:${way}`;
-
-const other = (way: Way): Way => (way === 'down' ? 'up' : 'down');
-
-interface Leg {
-  machine: number;
-  way: Way;
-  past?: number;
-}
 
 /** The switches between the router and a machine, the one of its own cable last. */
 const switchesTo = (jack: cablingTypes.Jack | undefined): switches.NetSwitch[] =>
   jack?.at === 'switch' ? wayTo(jack.sw) : [];
 
-/** The cables from the router to a machine (`down`) or back. `past`: without the uplinks of the first ones of its switches. */
-const legs = (jack: cablingTypes.Jack | undefined, { machine, way, past = 0 }: Leg): string[] => [
-  ...switchesTo(jack)
-    .slice(past)
-    .map((sw) => uplinkHop(sw.id, way)),
-  cableHop(machine, way),
-];
-
 /** Everything a transfer of `g` crosses between the client and the machine. */
-function route(g: Game, { way, via, jacks }: { way: Way; via: Game | null; jacks: Cabling['jacks'] }): string[] {
-  const at = jacks.get(g.id);
-  const disk = `disk:${g.id}:${way}`;
-  if (via === null || via === g) {
-    return [lineHop(way), ...legs(at, { machine: g.id, way }), disk];
-  }
-  // in to the balancer, out of it again, and on to the machine: the second part turns at the last switch that both have on their way
-  const from = jacks.get(via.id),
-    [a, b] = [switchesTo(from), switchesTo(at)],
-    past = a.filter((sw, k) => sw === b[k]).length;
-  return [
-    lineHop(way),
-    ...legs(from, { machine: via.id, way }),
-    ...legs(from, { machine: via.id, way: other(way), past }),
-    ...legs(at, { machine: g.id, way, past }),
-    disk,
-  ];
-}
+const route = (g: Game, way: Way, jacks: Cabling['jacks']): string[] => [
+  lineHop(way),
+  ...switchesTo(jacks.get(g.id)).map((sw) => uplinkHop(sw.id, way)),
+  cableHop(g.id, way),
+  `disk:${g.id}:${way}`,
+];
 
 type Cabling = cablingTypes.Cabling;
 
 const moving = (g: Game, way: Way): readonly Transfer[] =>
   way === 'down' ? g.downloads.filter((t) => t.flow?.moving === true) : g.activeUploads();
 
-function flowsOf(first: Game, jacks: Cabling['jacks']): Flow[] {
-  const { biz } = first;
-  const flows: Flow[] = [];
-  for (const g of biz.machines.filter((m) => m.linkUsable)) {
-    for (const way of ['down', 'up'] as const) {
-      const byVia = Map.groupBy(moving(g, way), (t) => viaOf(biz, t.key.cls));
-      for (const [via, transfers] of byVia) {
-        flows.push({ g, via, hops: route(g, { way, via, jacks }), transfers, each: 0 });
-      }
-    }
-  }
-  return flows;
-}
+const flowsOf = ({ biz }: Game, jacks: Cabling['jacks']): Flow[] =>
+  biz.machines
+    .filter((m) => m.linkUsable)
+    .flatMap((g) =>
+      (['down', 'up'] as const).map((way) => ({
+        g,
+        hops: route(g, way, jacks),
+        transfers: moving(g, way),
+        each: 0,
+      })),
+    );
 
 /** The speed of every hop there is. A machine's own drive and link limits come as a hop of their own (`disk`). */
 function hopsOf(first: Game, { switches }: Cabling): Map<string, Hop> {
@@ -165,18 +129,15 @@ function shareOut(flows: Flow[], hops: ReadonlyMap<string, Hop>): void {
   }
 }
 
-/** The room has cables between the router and the machines that several of them share: a switch that serves, or a group behind the load balancer. */
+/** The room has cables between the router and the machines that several of them share: a switch that serves. */
 export function hasFabric(first: Game): boolean {
   const { machines, room, site } = first.biz,
     pcs = machines.filter((g) => g.kind === 'pc').length;
   // (a PC or a server hangs on a switch: a few PCs all have a jack of the router)
   const hangs = pcs < machines.length || pcs >= (routerByTier(room.routerTier)?.ports ?? 0),
     inRacks = site.racks.list.some((r) => r.gear.some((g) => g.kind === 'switch'));
-  return machines.length > 1 && (Object.keys(room.groups).length > 0 || (hangs && (inRacks || site.small.at.size > 0)));
+  return machines.length > 1 && hangs && (inRacks || site.small.at.size > 0);
 }
-
-const megabytes = (list: readonly Flow[]): number =>
-  list.reduce((sum, f) => sum + (f.each * f.transfers.length) / 8, 0);
 
 /** What every transfer of the business gets now. */
 export function trafficNow(first: Game): Traffic {
@@ -186,11 +147,8 @@ export function trafficNow(first: Game): Traffic {
   const flows = flowsOf(first, plan.jacks);
   shareOut(flows, hops);
   const each = new Map(flows.flatMap((f) => f.transfers.map((t) => [t, f.each] as const)));
-  const through = flows.filter((f) => f.via !== null);
   return {
     hops,
     of: (t) => each.get(t) ?? 0,
-    balancedMB: megabytes(through),
-    passedMB: megabytes(through.filter((f) => f.via !== f.g)),
   };
 }

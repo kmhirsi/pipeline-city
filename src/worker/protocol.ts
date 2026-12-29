@@ -107,8 +107,8 @@ type Command =
   | { type: 'setPrice'; client: string; price: string }
   | { type: 'promote'; client: string; budget: number; length: number }
   | { type: 'stopPromotion'; id: number }
-  /** Who hands the clients out: the router shares all of them (`on`), or the player splits the types by hand; `applySplit` splits them as the snapshot suggests. */
-  | { type: 'setSharing'; on: boolean }
+  /** Who hands the clients out: all of them are shared (`on`; `balancer`: by the load balancer, else by the router alone), or the player splits the types by hand; `applySplit` splits them as the snapshot suggests. */
+  | { type: 'setSharing'; on: boolean; balancer?: boolean | undefined }
   | { type: 'applySplit' }
   /** The router's port table: clients of this type go to the machine the message names, by hand from now on. */
   | { type: 'setPort'; client: ClientType }
@@ -116,7 +116,10 @@ type Command =
   | { type: 'setGroup'; client: ClientType; machines: number[] }
   | { type: 'installBalancer' }
   | { type: 'removeBalancer' }
+  | { type: 'switchBalancer'; on: boolean }
   | { type: 'setBalancing'; how: Balancing }
+  /** The message's machine takes no new clients (`on`), so that the player can change it with no lost job, or takes them again. */
+  | { type: 'setDrain'; on: boolean }
   /** The room's power (features/site): switch the breaker of a circuit, plug a supply of the message's machine or the battery supply of a rack into another outlet, set the air conditioner. */
   | { type: 'setBreaker'; circuit: CircuitId; on: boolean }
   | { type: 'setFeed'; supply: number; outlet: Outlet }

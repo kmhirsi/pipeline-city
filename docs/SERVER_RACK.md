@@ -223,13 +223,26 @@ Code: `src/features/network/sim/cabling.ts` (who hangs where), `switches.ts` (th
 
 The advice is in `split.ts`, pure, and in `Snapshot.sharing`: `suggestedSplit` gives each type to a machine that can do it, with about the same work for each machine; `idleWork` finds jobs that wait at one machine (or at the router) while another that can do them has time.
 
-The **load balancer** (`balancer.ts`) is a program that shares a type between several machines in a split by hand. While the router shares, its groups wait and it has no work.
+The **load balancer** (`balancer.ts`, `balancerDesk.ts`, `Desk` in `dispatch.ts`) is an app that picks the machine for each client better than in turn. It serves all types while everything is shared, and the types of its groups in a split by hand.
 
-- $900, once, from level 14. It runs on one machine that the player picks, beside the jobs: OS 3 or later, 96K of memory free beside the OS, and processor time for each open connection and each megabyte. A move or a removal starts the machine again.
-- Every client of a shared type goes through its machine, in and out. Is that machine off the network, then no client of a shared type comes in.
-- **Fewest open**: the machine with the fewest open connections gets the next client. **In turn**: one after the other, a busy one too.
-- It asks each machine of its groups every 5 seconds. Two missed answers leave a machine out, two good ones take it back. It carries 64 connections at the most.
-- The player makes the groups in the Traffic window, under "Split by hand": with the program installed the marks are boxes, and two or more in one type share it.
+- $300, once, from level 11. It runs on one machine that the player picks, beside the jobs: OS 2 or later, and 32K of memory beside the OS. There it follows 16 jobs. From OS 3, with 80K free, it follows 64. A client beyond that gets a machine in turn. A move or a removal starts the machine again; on and off (`switchBalancer`) does not.
+- It only tells the router where a client goes. His files go straight to his machine, so the app is not in the way of the traffic. Is its machine off the network, or the app off, then the router shares in turn, the groups too.
+- **Least busy**: the client goes to the machine that ends the job first. The app adds the work that each machine still has to the time of this job there. It learns the time of each kind of job on each machine (`runTimes.ts`); before that it takes the usual time. A machine that starts with new parts is learned again. **In turn**: one after the other, a busy one too.
+- It asks each machine every 5 seconds. Two missed answers leave a machine out, and its waiting jobs go to the others. Two good answers take it back.
+- The player makes the groups in the Traffic window, under "Split by hand": with the app installed the marks are boxes, and two or more in one type share it.
+- What it did in the last minute is in `Snapshot.rackNet.balancer.minute`: the clients of each machine, how much sooner than in turn their jobs end, and the jobs that it saved. The gain is an estimate at the moment of the choice.
+
+What it brings is in [`GAME.md`](../src/features/economy/GAME.md) "The load balancer against the free sharing".
+
+### A machine that takes no clients
+
+The player wants to change a part with no lost job (`drain.ts`, `setDrain`, "Drain" in the OS window). The machine takes no new client, and it ends the jobs that it has begun. Its waiting jobs go back to the router when another machine can do them, because the client then waits less; the others stay and end here. The others take its share. It is empty when `MachineSummary.drain.left` is 0.
+
+- **A start ends it**: the player has changed the part, so the machine takes clients again and nobody forgets it. A power loss does the same when the power comes back.
+- **The only machine, or all of them**: the player may do it. New clients wait at the router, and leave when they wait too long. The button's card says so.
+- **A split by hand**: another machine of the group takes its clients, else any machine that can do the job. The split of the player stays as it is, and counts again when the machine takes clients.
+- **The machine of the load balancer** goes on as its host while it is on. Off, the router shares in turn.
+- It is in the save. A copy of a machine takes clients. A sold machine takes its state with it.
 
 **The clients grow with what the fleet can serve** (`economy/sim/ownMachine.ts`, `clientShare.ts`). Every machine beside the first one that takes a type of client brings more of it, for the part of its jobs that the machine can run (`doers.ts`: a PC with no TPM brings no Secure clients). It is counted in PCs:
 
@@ -237,7 +250,7 @@ The **load balancer** (`balancer.ts`) is a program that shares a type between se
 - a server: one for each two cores, six at the most: about the work that it can do. `cpus1` 2, `cpus2` 3, `cpus3` 4, two `cpus1` 4, two `cpus3` 6. With an OS before OS 3 it is one, because its other cores sleep.
 - **Compute: one, for a server too.** Such a job takes all the cores or the card, so a server does one at a time, as a PC does. When a server counted as four, its clients waited whatever the player bought.
 
-A type comes 80 times as often as with one PC at the most, and more than one client can come in a tick: the power of the room ends the game, not the clients ([`SITE.md`](../src/features/site/SITE.md) "Measured"). The reputation and the market (price, campaigns) work on top of it. So a fleet that is too slow for its clients loses them again: they wait, and the reputation falls. A group counts only while its load balancer is on the network. The Servers page says how many PCs a server counts for.
+A type comes 80 times as often as with one PC at the most, and more than one client can come in a tick: the power of the room ends the game, not the clients ([`SITE.md`](../src/features/site/SITE.md) "Measured"). The reputation and the market (price, campaigns) work on top of it. So a fleet that is too slow for its clients loses them again: they wait, and the reputation falls. The Servers page says how many PCs a server counts for.
 
 Measured at level 14, before the steady rate and with the prices of that time (two strong PCs, short servers with OS 3 in groups, Compute on PC 2 alone, 40 minutes at 1x, no campaigns, three seeds; dollars a minute). One seed is up to 40 % away from the mean, so small differences say nothing. The columns are the rules that were tried: one more for each type with a second machine, one for each machine, and one for each two cores.
 
@@ -271,7 +284,7 @@ Each server has a management controller (`network/sim/controller.ts`), a small c
 
 The same page has the racks as a picture. Gear is bought and moved there, with two clicks or one pull. A server moves only while it is off. The page also shows the power leads of each server and the battery supply (`setFeed`, `setBatteryCircuit`).
 
-In the snapshot all of this is `Snapshot.rackNet` (`rackNetTypes.ts`): `router`, `switches` (with `ports` for the lights of the model), `balancer`, `controllers` (with `brings`, the PCs that it counts for). Messages: `setGroup {client, machines}`, `installBalancer`, `removeBalancer`, `setBalancing {how}`, `buyUplink {id, part}`, `remote {act}`.
+In the snapshot all of this is `Snapshot.rackNet` (`rackNetTypes.ts`): `router`, `switches` (with `ports` for the lights of the model), `balancer`, `controllers` (with `brings`, the PCs that it counts for). Messages: `setGroup {client, machines}`, `installBalancer`, `removeBalancer`, `setBalancing {how}`, `switchBalancer {on}`, `buyUplink {id, part}`, `remote {act}`.
 
 ## What the shop sells
 

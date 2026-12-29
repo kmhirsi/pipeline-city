@@ -1,5 +1,6 @@
 // How the business grows while nothing is wrong: the part that is the limit, the project that the player has saved for, what the full room needs, more clients
 // (docs/UI.md "The next step"). Pure.
+import { proposed } from '@/features/network/ui/balancerModel';
 import type { LevelGoal } from '../leveluiGoal';
 import { projectOf } from '../leveluiProjects';
 import type { Advice, Ask } from './advice';
@@ -17,12 +18,16 @@ const QUIET = 0.6;
 const WHOLE: ReadonlySet<string> = new Set(['pc2', 'rack1', 'rack2']);
 
 /** What a project that is paid from the money there does; null: it is for another machine, or not for sale now. */
-function projectFix({ s, view }: Ask, { at, price = 0 }: LevelGoal): Pick<Advice, 'fix' | 'why'> | null {
+function projectFix({ s, machines, view }: Ask, { at, price = 0 }: LevelGoal): Pick<Advice, 'fix' | 'why'> | null {
   if (at === 'balancer') {
-    return {
-      why: 'A load balancer sends each client to a machine that has time.',
-      fix: { label: 'Open Traffic', price, act: { go: { to: 'ports' } } },
-    };
+    const b = s.rackNet?.balancer,
+      id = b ? proposed(b, machines) : null;
+    return id === null || b?.blocks[id] !== undefined
+      ? null
+      : {
+          why: 'A load balancer sends each client to the machine that ends the job first.',
+          fix: { label: 'Open Apps', price, act: { go: { to: 'apps', id } } },
+        };
   }
   const offer = at === undefined ? undefined : offerNow(s, at);
   if (!offer) {

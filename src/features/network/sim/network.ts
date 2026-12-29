@@ -22,8 +22,9 @@ export {
   setBalancing,
   balancerRam,
   balancerTime,
-  sharedJobs,
+  switchBalancer,
 } from './balancerGame';
+export { setDrain } from './drain';
 export { uplinkBlock, buyUplink } from './uplink';
 export { remote } from './controller';
 export { rackNetSnap } from './rackNetSnap';

@@ -56,14 +56,20 @@ export interface SnapBalancer {
   /** The machine it runs on, or null, and whether clients reach it there. */
   machine: number | null;
   live: boolean;
+  /** The player has switched it off. */
+  off: boolean;
   how: Balancing;
   groups: Partial<Record<ClientType, number[]>>;
   /** The machines it leaves out: they do not answer. */
   out: number[];
-  /** Open connections, the most it can have, and the part of its machine's processor that they take (0 to 1). */
+  /** The jobs that it follows, the most it can, and the part of its machine's processor that they take (0 to 1). */
   open: number;
   most: number;
   share: number;
+  /** The memory that it holds there, bytes. */
+  ramBytes: number;
+  /** What it did in the last minute of game time: the clients that each machine got from it, how many ticks sooner a client gets his answer than in turn (the mean), and the jobs that it took from a machine that went down. */
+  minute: { sent: Record<number, number>; sooner: number; saved: number };
   /** Why it cannot run on a machine, by the machine's id; one that can is not listed. */
   blocks: Record<number, string>;
 }

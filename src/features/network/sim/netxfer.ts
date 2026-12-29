@@ -4,13 +4,12 @@
 import { fifoSegsOf, NET, pickOffer } from '.';
 import { balancerTick, meterBalancer } from './balancerTick';
 import { cabling } from './cabling';
-import { Desk, takerOf, viaOf } from './dispatch';
+import { Desk } from './dispatch';
 import { countFrames, deliverAcks, newDownload, runFlow, settleDownloads } from './downloads';
 import { inTurn, lineTransfers, transferShare } from './line';
 import { hasFabric, trafficNow } from './traffic';
 import type { Game } from '@/worker/game/game';
 import type { Transfer } from '@/worker/game/internal';
-import { clientTypeOf } from './ports';
 
 /** The links of all machines, as the room has them: the USB keys retire when the first one comes up, and the line is dead while none is. */
 function roomTick(first: Game): void {
@@ -94,7 +93,7 @@ const moved = (t: Transfer, share: number): number => Math.max(0, Math.min(share
 
 /** Results that wait to go out take the free client slots, in the order they were read out. */
 function openUploads(g: Game): void {
-  for (const t of g.uploads.filter((u) => viaOf(g.biz, u.key.cls)?.linkUsable !== false)) {
+  for (const t of g.uploads) {
     if (lineTransfers(g) >= g.link.bw.clients) {
       break;
     }
@@ -106,8 +105,7 @@ function openUploads(g: Game): void {
 
 /** Offers for this machine (`Desk`) start to download while a client slot and a place in its spool are free. */
 function openDownloads(g: Game, desk: Desk): void {
-  const slots = g.os?.queueSlots ?? 0,
-    { room } = g.biz;
+  const slots = g.os?.queueSlots ?? 0;
   while (desk.hasOne(g) && lineTransfers(g) < g.link.bw.clients && g.reserved() < slots) {
     const next = pickOffer({
       offers: g.offersQ.waiting(),
@@ -119,12 +117,7 @@ function openDownloads(g: Game, desk: Desk): void {
       break;
     }
     g.offersQ.take(next.id);
-    desk.forget();
-    if (room.sharing === 'on') {
-      room.turns.took(takerOf(g));
-    } else {
-      room.balancer.last[clientTypeOf(next.cls)] = g.id;
-    }
+    desk.took(g, next);
     next.pluggedAt = g.baseTick;
     next.c0 = g.countersNow();
     delete next.ranAt;

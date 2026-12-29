@@ -43,7 +43,7 @@ The job runs on the engine built at power-on (`applyEngine`, ROM image as the pr
 
 **Why it is low** (`Snapshot.reputationReason`, `repCause.ts`): every feed goes through `countTurnaround(cause, ...)`, which keeps the average and, beside it, each cause's part of it (`repParts`: its weight and its ticks; the parts and the start add up to the average). The reason is `waiting` when a job in the queue is older than the average, else the cause that lifts the average the most over the target of now: `slow` (deliveries), `full` (no free place), `expired` (the machine cannot run it), `declined`, `contract` (lost or breached). It is null at reputation 1 and up, and when the start, the sandbox or an older save set the value.
 
-**Who waits** (`Snapshot.reputationWait`, only with more than one machine): the type of the client who waits the longest, and the machine that has his job. The tooltip of the reputation says it, with what helps: share the type, or raise its price. When a network cable holds back the files of his job (`cable`), it names the machine and asks for a faster network card there: a Compute job is 3 GB, and with the load balancer every file goes through one machine. A machine whose client waits so long that he alone brings the reputation under 0.6 has a `wait` warning.
+**Who waits** (`Snapshot.reputationWait`, only with more than one machine): the type of the client who waits the longest, and the machine that has his job. The tooltip of the reputation says it, with what helps: share the type, or raise its price. When a network cable holds back the files of his job (`cable`), it names the machine and asks for a faster network card there: a Compute job is 3 GB. A machine whose client waits so long that he alone brings the reputation under 0.6 has a `wait` warning.
 
 ### Levels: patience, pay, demand and the job mix (built; design in [`PROGRESSION.md`](PROGRESSION.md))
 
@@ -135,19 +135,30 @@ The factors are against level 3 and multiply. The instructions are the largest: 
     | 11    | 16.7 (0.72) | 24.5 (0.77)                 | 33.9 (0.81)       |
     | 14    | 12.6 (0.54) | 18.6 (0.62)                 | 19.8 (0.54)       |
 
+  - **The load balancer against the free sharing** (since 2026-12-29: level 11, $300, OS 2). The same PCs, with OS 2 on PC 1; 16 seeds at level 11 and 40 at level 14. In the last two rows PC 2 loses its power for 200 of every 750 ticks (16 seeds).
+
+    | Level                | The router shares | The load balancer |
+    | -------------------- | ----------------- | ----------------- |
+    | 11                   | 33.8 (0.81)       | 34.7 (0.85)       |
+    | 14                   | 20.3 (0.55)       | 22.8 (0.59)       |
+    | 11, PC 2 loses power | 25.4 (0.71)       | 26.7 (0.74)       |
+    | 14, PC 2 loses power | 17.7 (0.53)       | 19.2 (0.56)       |
+
+    At level 14 it brings 12 % more income. At level 11 the better reputation is clear, and the 3 % more income is inside the spread of the seeds. The split of the guide still has the better reputation at level 14 (0.66), with less income (18.7).
+
   - **The rule before** made all types come twice as often. The income was the same (everyday 2,724, everyday and web 2,885), but PC 1 got twice the clients of the types it kept, they waited, and the reputation fell for the whole business (0.53 and 0.54). No way to share the types out that was tried brought it back (0.49 to 0.54).
 - **First server rack (`rack1`): $5,900, opens at level 14.** The half rack with its first server and the parts to build it; what comes after it is in `docs/SERVER_RACK.md` "What the shop sells". It comes at minute 93 to 123. After it `payMul` is flat, so the income stays where the machines put it.
 
 ### From level 14 to the half rack
 
-A player who saved for the half rack saw 40 minutes of flat income, while small projects would have doubled it. So from level 14 the goal line leads through them (`leveluiProjects.ts`), one after the other, until the half rack can be bought. Income at level 14 with no campaign, 4 seeds, dollars a minute of play (measured in the old money, and divided by 34):
+A player who saved for the half rack saw 40 minutes of flat income, while small projects would have doubled it. So from level 14 the goal line leads through them (`leveluiProjects.ts`), one after the other, until the half rack can be bought. Income at level 14 with no campaign, 4 seeds, dollars a minute of play (measured in the old money, and divided by 34; the load balancer cost $900 and the router did not share for free at that time):
 
 | Step                                                     | It costs | Income after it |
 | -------------------------------------------------------- | -------- | --------------- |
 | one PC with `cpu4` and OS 2                              |          | $94             |
 | eight threads: `cpu5s` and OS 4 (it can do Compute jobs) | $2,000   | $258            |
 | a second PC of the middle class                          | $900     | $310            |
-| the load balancer, which shares the clients between them | $900     | $436            |
+| the load balancer, which shares the clients between them | $300     | $436            |
 | eight threads for the other PC too                       | $2,000   | $585            |
 | a campaign for Compute on top of it                      |          | $675            |
 

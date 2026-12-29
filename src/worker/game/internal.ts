@@ -53,6 +53,8 @@ export interface Key extends Job {
    * reputation, expires silently at its deadline and declining it is free. Still servable until then.
    */
   retired: boolean;
+  /** The load balancer sent it to its machine and follows it (`network/sim/balancer.ts`). Not saved. */
+  balanced?: true;
 }
 
 /** A download or upload in progress (RAM, lost on power loss). */

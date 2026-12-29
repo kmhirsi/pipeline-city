@@ -1,8 +1,7 @@
 // Worker-side logic without globals or timers, so it can be unit tested: messages, and the time-to-ticks accumulator. `worker.ts` wires it to postMessage and setInterval.
 
-import { Game } from './game/game';
+import type { Game } from './game/game';
 import type { Business } from './game/business';
-import { CAMPAIGN_POWER_RATE, CAMPAIGN_START_MONEY } from '../features/economy/sim/economy';
 import { copyWhole, sellWhole } from '../features/economy/sim/wholeCommands';
 import { powerAll } from '../features/site/sim/fleetPower';
 import * as roomCommands from '../features/site/sim/siteCommands';
@@ -10,6 +9,7 @@ import * as crashReports from './crash';
 import { nameMachine } from './game/machineKinds';
 import { placePc, placeRack, plugRoom } from './game/site/placeGame';
 import type { FromSim, MachineSummary, Snapshot, Speed, ToSim } from './protocol';
+import { startGame } from './startGame';
 
 export interface HostState {
   business: Business | null;
@@ -169,12 +169,14 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   rackAdd: (g, msg) => refusable(g, 'rackAdd', g.rackAdd(msg.kind, { rack: msg.rack, unit: msg.unit })),
   rackMove: (g, msg) => refusable(g, 'rackMove', g.rackMove(msg.id, { rack: msg.rack, unit: msg.unit })),
   rackRemove: (g, msg) => refusable(g, 'rackRemove', g.rackRemove(msg.id)),
-  setSharing: (g, msg) => refusable(g, 'setSharing', g.setSharing(msg.on)),
+  setSharing: (g, msg) => refusable(g, 'setSharing', g.setSharing(msg.on, msg.balancer)),
   applySplit: (g) => refusable(g, 'applySplit', g.applySplit()),
   setPort: (g, msg) => refusable(g, 'setPort', g.setPort(msg.client)),
   setGroup: (g, msg) => refusable(g, 'setGroup', g.setGroup(msg.client, msg.machines)),
   installBalancer: (g) => refusable(g, 'installBalancer', g.installBalancer()),
   removeBalancer: (g) => refusable(g, 'removeBalancer', g.removeBalancer()),
+  switchBalancer: (g, msg) => refusable(g, 'switchBalancer', g.switchBalancer(msg.on)),
+  setDrain: (g, msg) => refusable(g, 'setDrain', g.setDrain(msg.on)),
   setBalancing: (g, msg) => refusable(g, 'setBalancing', g.setBalancing(msg.how)),
   buyUplink: (g, msg) => refusable(g, 'buyUplink', g.buyUplink(msg.id, msg.part)),
   remote: (g, msg) => refusable(g, 'remote', g.remote(msg.act)),
@@ -204,21 +206,6 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
     return first ? [viewMessage(g.biz)] : [];
   },
 };
-
-function startGame(msg: Extract<ToSim, { type: 'init' }>): Game {
-  if (msg.save) {
-    return Game.fromSave(msg.save, { powerRatePerWh: CAMPAIGN_POWER_RATE });
-  }
-  return new Game({
-    seed: msg.seed ?? 1,
-    sandbox: Boolean(msg.sandbox),
-    preassembled: Boolean(msg.preassembled),
-    maxed: Boolean(msg.maxed),
-    ...(msg.sandbox === true
-      ? {}
-      : { economy: { startMoney: CAMPAIGN_START_MONEY, powerRatePerWh: CAMPAIGN_POWER_RATE } }),
-  });
-}
 
 /** Runs the handler of `type`; the type parameter ties the handler to its message. */
 function dispatch<K extends keyof Messages>(

@@ -3,28 +3,29 @@
 
 import { usd } from '@/core/sim/usd';
 import type { Game } from '@/worker/game/game';
-import type { Key } from '@/worker/game/internal';
 import type { Result } from '@/worker/game/types';
-import { BALANCER, BALANCER_BYTES, balancerShare, SHARE_WAYS } from './balancer';
+import { BALANCER, balancerBytes, balancerShare, SHARE_WAYS } from './balancer';
 import type * as balancerTypes from './balancer';
-import { CLIENT_PORTS, clientTypeOf } from './ports';
+import { freeBeside, liveBalancer, placesOn } from './balancerDesk';
+import { CLIENT_PORTS } from './ports';
 import type * as portTypes from './ports';
 import { sendTo } from './portTable';
 
 const refuse = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
 
-/** Why the program cannot run on this machine, or null. */
+/** The memory that it needs beside the OS, bytes. */
+const LEAST = balancerBytes(BALANCER.places.small);
+
+/** Why the app cannot run on this machine, or null. */
 export function balancerBlock(this: Game): string | null {
   if (!this.os || this.os.spec.tier < BALANCER.osTier) {
-    return `needs OS ${BALANCER.osTier} or later: the program runs beside the jobs`;
+    return `needs OS ${BALANCER.osTier} or later`;
   }
-  if (this.biz.room.balancer.machine === this.id) {
+  if (placesOn(this) > 0) {
     return null;
   }
-  const free = this.installedRamBytes() - this.os.spec.minRamBytes;
-  return free < BALANCER_BYTES
-    ? `needs ${BALANCER_BYTES / 1024}K of memory beside the OS, and ${Math.max(0, free) / 1024}K is free: add memory`
-    : null;
+  const free = Math.max(0, freeBeside(this));
+  return `needs ${LEAST / 1024}K of memory beside the OS, and ${free / 1024}K is free: add memory`;
 }
 
 /** Puts the program on this machine, bought the first time, and moved from the machine that had it. Its memory is taken at the start of the machine, so both start again. */
@@ -50,6 +51,7 @@ export function installBalancer(this: Game): Result {
     this.tradeBuy(BALANCER.name, price);
   }
   balancer.owned = true;
+  balancer.off = false;
   balancer.machine = this.id;
   this.note('net', `the load balancer runs on ${this.name} now`);
   for (const g of [old, this]) {
@@ -74,6 +76,7 @@ export function removeBalancer(this: Game): Result {
     }
   }
   balancer.machine = null;
+  balancer.off = false;
   if (host.powered) {
     host.powerCycle();
   }
@@ -111,25 +114,29 @@ export function setBalancing(this: Game, how: balancerTypes.Balancing): Result {
   return { ok: true };
 }
 
-/** The memory that the program holds on this machine, bytes. */
-export function balancerRam(this: Game): number {
-  return this.biz.room.balancer.machine === this.id ? BALANCER_BYTES : 0;
+/** Switches the app on or off where it is. While it is off the router shares alone. */
+export function switchBalancer(this: Game, on: boolean): Result {
+  const { balancer } = this.biz.room;
+  if (balancer.machine === null) {
+    return refuse('the load balancer runs on no machine');
+  }
+  balancer.off = !on;
+  return { ok: true };
 }
 
-/** The part of its processor's time that the program takes from this machine, 0 to 1. */
+/** The memory that the app holds on this machine, bytes: nothing where it does not fit beside the OS any more. */
+export function balancerRam(this: Game): number {
+  return this.biz.room.balancer.machine === this.id ? balancerBytes(placesOn(this)) : 0;
+}
+
+/** The part of its processor's time that the app takes from this machine, 0 to 1. */
 export function balancerTime(this: Game): number {
-  const { balancer } = this.biz.room;
-  if (balancer.machine !== this.id || !this.linkUsable) {
+  if (liveBalancer(this.biz) !== this) {
     return 0;
   }
   const { mul, div } = this.baseRates.get('cpu') ?? { mul: 0, div: 1 };
-  return balancerShare(balancer.load, (mul / div) * this.cfg.cpuCyclesPerClock * this.machine.hardwareCores());
-}
-
-/** The jobs that this machine has from the load balancer: a connection stays open until its answer is out. */
-export function sharedJobs(this: Game): Key[] {
-  const { groups } = this.biz.room;
-  return [...this.downloads.map((t) => t.key), ...this.rx, ...this.spool].filter(
-    (k) => groups[clientTypeOf(k.cls)] !== undefined,
+  return balancerShare(
+    this.biz.room.balancer.open,
+    (mul / div) * this.cfg.cpuCyclesPerClock * this.machine.hardwareCores(),
   );
 }

@@ -14,7 +14,7 @@ function shareClients(from: Game, to: Game): void {
     return;
   }
   for (const { id, classes } of CLIENT_PORTS) {
-    const has = biz.serversFor(classes[0] ?? '');
+    const has = biz.routeFor(classes[0] ?? '');
     if (has.includes(from)) {
       from.setGroup(id, [...has.map((m) => m.id), to.id]);
     }

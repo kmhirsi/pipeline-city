@@ -5,6 +5,7 @@ import { fits } from '../../shop/choice/fit';
 import { shortName } from '../../shop/pickerText';
 import { nameOf, shareOf } from './advice';
 import type * as advice from './advice';
+import { drained } from './drained';
 import { fitFix } from './fitFix';
 import { noOs } from './noOs';
 import { overload } from './overload';
@@ -104,5 +105,5 @@ export function holdsOf(a: Ask): Advice[] {
   const os = noOs(a),
     // (a PC with no OS that can have one: key after key, and a higher price, are no cure)
     rest = os.length > 0 ? [downloads, missing, shelf, swap] : [downloads, missing, desk, shelf, overload, swap];
-  return [...share(a), ...os, ...rest.flatMap((rule) => rule(a))];
+  return [...share(a), ...drained(a), ...os, ...rest.flatMap((rule) => rule(a))];
 }

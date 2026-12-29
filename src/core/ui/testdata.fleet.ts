@@ -1,4 +1,5 @@
 // The short account of a machine, for the UI tests: a PC that runs, with nothing wrong and no clients.
+import type { SnapBalancer } from '../../features/network/sim/rackNetTypes';
 import type { SnapSite } from '../../worker/game/typesSite';
 import type { MachineSummary } from '../../worker/protocol';
 
@@ -19,6 +20,25 @@ export const roomAccount = (): SnapSite => ({
   racks: [],
   power: { cut: false, circuits: [], batteries: [], strips: {} },
   climate: roomAir(),
+});
+
+/** A load balancer that the player can buy: it runs nowhere yet. */
+export const balancerAccount = (over: Partial<SnapBalancer> = {}): SnapBalancer => ({
+  owned: false,
+  price: 300,
+  machine: null,
+  live: false,
+  off: false,
+  how: 'fewest',
+  groups: {},
+  out: [],
+  open: 0,
+  most: 16,
+  share: 0,
+  ramBytes: 0,
+  minute: { sent: {}, sooner: 0, saved: 0 },
+  blocks: {},
+  ...over,
 });
 
 export const machineAccount = (over: Partial<MachineSummary> = {}): MachineSummary => ({

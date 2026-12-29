@@ -86,6 +86,25 @@ describe('the adviser', () => {
     expect(all.filter((a) => a.fix?.price !== undefined)).toStrictEqual([]);
   });
 
+  it('puts a machine to work again that the player emptied, and gives it no job before that', () => {
+    const s = online({ sharing: { mode: 'hand', split, idle: null }, reputationReason: 'waiting' }),
+      emptied = (left: number, powered = true): advice.Advice[] =>
+        adviceFor({
+          s,
+          machines: [machineAccount(), machineAccount({ id: 2, powered, drain: { left } })],
+          view: 1,
+          alerts: [],
+        });
+    expect(emptied(0).find((x) => x.id === 'drained:2')).toMatchObject({
+      head: 'PC 2 is empty and takes no clients',
+      fix: { act: { send: [{ type: 'setDrain', machine: 2, on: false }] } },
+    });
+    for (const list of [emptied(0), emptied(3), emptied(0, false)]) {
+      expect(list.map((x) => x.id)).not.toContain('share');
+    }
+    expect([...emptied(3), ...emptied(0, false)].map((x) => x.id)).not.toContain('drained:2');
+  });
+
   it('starts a machine that is off, and places the PC or the rack that stands nowhere', () => {
     const s = online(),
       off = machineAccount({ id: 2, powered: false }),

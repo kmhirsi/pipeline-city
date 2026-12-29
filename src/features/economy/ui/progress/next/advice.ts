@@ -8,7 +8,7 @@ export type Go =
   | { to: 'alert'; alert: Alert }
   | { to: 'whole'; id: string }
   | { to: 'place'; thing: Thing }
-  | { to: 'machine'; id: number }
+  | { to: 'machine' | 'apps'; id: number }
   | { to: 'parts' | 'room' | 'ports' | 'marketing' };
 
 export interface Fix {

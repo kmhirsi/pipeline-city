@@ -2,6 +2,7 @@
 
 import type { MachineHeat } from '../../features/board/sim/heat/types';
 import type { Need } from '../../features/economy/sim/levels';
+import type { DrainSnap } from '../../features/network/sim/drain';
 import type { ClientType } from '../../features/network/sim/ports';
 import type { PlaceId } from './site/places';
 import type { RackId } from './site/racks';
@@ -95,6 +96,8 @@ export interface MachineSummary extends MachineInfo {
   clients: ClientType[];
   /** Why clients cannot reach it over the network now, or null. */
   offline: string | null;
+  /** It takes no new clients: the jobs that it still has to end. Absent while it takes them. */
+  drain?: DrainSnap;
   /** What it lacks for the work of each type of client, as the player's level sends it; a type it can serve is not listed. Empty while it is the only machine. */
   lacks: Partial<Record<ClientType, Need[]>>;
   /** The types it can serve, but slowly: it does not have the part that is made for their work. Empty while it is the only machine. */
