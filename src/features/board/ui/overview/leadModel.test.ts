@@ -15,7 +15,6 @@ const calm: lead.LeadIn = {
   heat: null,
   slow: null,
   kindOf: (id) => (id === 'cpu0' ? 'cpu' : undefined),
-  next: () => 'now',
 };
 const alert = (level: Alert['level']): Alert => ({
   id: 'fan-out',
@@ -46,7 +45,7 @@ describe('the first line of the Machine window', () => {
   it('a thing that stops the machine comes before the button that cannot start it', () => {
     expect(leadOf({ ...calm, powered: false, alerts: [alert('bad')] })).toMatchObject({
       tone: 'bad',
-      text: 'Plug it in.',
+      text: 'It cools nothing.',
       act: { do: 'look' },
     });
     expect(leadOf({ ...calm, powered: false, alerts: [alert('warn')] }).act?.do).toBe('boot');
@@ -62,14 +61,18 @@ describe('the first line of the Machine window', () => {
     });
   });
 
-  it('what slows it leads to the shop, or says when the better part comes', () => {
+  it('what slows it is said, with no part to buy: the next step names the part', () => {
     const slow = { id: 'cpu0', reason: 'The program keeps the processor busy 90% of the time (stalled 12%, x).' };
     expect(leadOf({ ...calm, slow })).toMatchObject({
       text: 'The program keeps the processor busy 90% of the time.',
-      act: { do: 'shop', kind: 'cpu' },
+      act: null,
     });
-    expect(leadOf({ ...calm, slow, next: () => 7 })).toMatchObject({ act: null });
-    expect(leadOf({ ...calm, slow, next: () => 7 }).text).toContain('level 7');
+  });
+
+  it('heat has no button to a part, which the player may not have; the button to a cable stays', () => {
+    const heat = { head: 'Hot.', why: 'The cooler is the limit', label: 'Better cooler', bad: true };
+    expect(leadOf({ ...calm, heat: { ...heat, fix: { do: 'shop', id: 'cooler2' } } }).act).toBeNull();
+    expect(leadOf({ ...calm, heat: { ...heat, fix: { do: 'look', id: 'seat.cpufan' } } }).act?.do).toBe('heat');
   });
 
   it('heat comes before what slows it, and has the words of the Airflow overlay', () => {

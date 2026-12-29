@@ -2,6 +2,7 @@
 import type { JSX } from 'preact';
 import { selected } from '@/app/hover';
 import { Icon } from '@/core/ui/kit/Icons';
+import { fixOf } from '@/features/economy/ui/progress/next/alertWords';
 import type { Alert } from '../../sim/alerts/types';
 import { alertId } from '../../sim/alerts/words';
 import { pickAlert } from '../alerts/pickAlert';
@@ -28,7 +29,7 @@ export function Warnings({ alerts }: { alerts: readonly Alert[] }): JSX.Element 
               <Icon name="warn" size={16} />
               <span>
                 <b>{a.title}</b>
-                {a.fix !== '' && <small>{a.fix}</small>}
+                {fixOf(a) !== '' && <small>{fixOf(a)}</small>}
               </span>
               <Icon name="next" size={14} />
             </button>

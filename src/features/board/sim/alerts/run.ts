@@ -31,10 +31,10 @@ export const RUN_FAULTS: Record<RunFault, (s: Snapshot) => boolean> = {
   noJack: (s) => s.net.state === 'no-cable' && cablesNow(s)['lan'] === true,
 };
 
-/** How a PC with no jack gets one: the shop has the small switch from a level on. */
+/** How a PC with no jack gets one: with the small switch, or with the jack of another cable while the level locks the switch. */
 function smallSwitch({ purchases }: Snapshot): string {
   const lock = purchases.find((p) => p.id === SMALL_SWITCH_OFFER.id)?.locked;
-  return lock ? `The shop has a small switch for a shelf from level ${lock.level}.` : 'Buy a small switch for a shelf.';
+  return lock ? 'Pull a cable that you do not need out of the router.' : 'Buy a small switch for a shelf.';
 }
 
 const ROOM_FIX: Record<ReturnType<typeof roomFor>, string> = {

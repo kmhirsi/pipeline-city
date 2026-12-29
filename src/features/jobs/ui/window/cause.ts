@@ -19,13 +19,10 @@ export interface Cause {
   machine: number | null;
 }
 
-/** Whether the shop has a better part: `now`, from the level of that number, or never. */
-export type Next = 'now' | 'never' | number;
-
 interface Ask extends way.Scope {
   w: way.Way;
-  /** The better parts of this kind for the machine in view. */
-  next: (kind: PickerKind) => Next;
+  /** The player can have a better part of this kind now, for the machine in view. */
+  next: (kind: PickerKind) => boolean;
 }
 
 type Fix = Pick<Cause, 'text' | 'label'> & { kind: PickerKind };
@@ -55,6 +52,9 @@ const NEEDS: readonly [RegExp, PickerKind][] = [
   [/OS/u, 'os'],
   [/drive|SSD/u, 'storage'],
 ];
+
+/** The kind of part that ends such a lack. */
+export const partFor = (need: string): PickerKind | undefined => NEEDS.find(([word]) => word.test(need))?.[1];
 
 /** The run alone, as a job that nobody waited for: the reading then speaks of the machine and not of the line. */
 function runAlone(e: joblog.JobLogEntry): joblog.JobLogEntry {
@@ -89,13 +89,11 @@ function speedUp(a: Ask, head: string, say?: string): Cause {
     fix = FIX[kind] ?? FASTER,
     text = say !== undefined && !TELLING.has(kind) ? say : fix.text;
   // (the shop's list is known for the machine in view alone: for another one the button opens its page)
-  const pick = [fix, FASTER].find((f) => at !== null || a.next(f.kind) === 'now');
+  const pick = [fix, FASTER].find((f) => at !== null || a.next(f.kind));
   if (pick) {
     return shop({ ...pick, text }, head, at);
   }
-  const level = a.next('cpu'),
-    later = typeof level === 'number' ? ` A new CPU comes at level ${level}.` : '';
-  return { head, text: `${text}${later}`, label: 'See where time goes', goal: { to: 'past' }, machine: null };
+  return { head, text, label: 'See where time goes', goal: { to: 'past' }, machine: null };
 }
 
 const tooMany = (a: Ask): string => {
@@ -114,7 +112,7 @@ function cannotRun(a: Ask): Cause | null {
     return null;
   }
   const need = stuck[0]?.missing[0] ?? '',
-    kind = NEEDS.find(([word]) => word.test(need))?.[1],
+    kind = partFor(need),
     head = stuck.length === 1 ? 'One job cannot run here.' : `${stuck.length} jobs cannot run here.`,
     text =
       need === ''
@@ -147,7 +145,7 @@ function oneKey(a: Ask): Cause {
     head = n === 1 ? 'One key waits on the desk.' : `${n} keys wait on the desk.`;
   const text = 'The PC takes one key at a time.',
     said = n > 0 ? head : 'Keys wait long on the desk.';
-  return a.next('os') === 'now'
+  return a.next('os')
     ? shop({ text: `${text} An OS puts jobs in a line.`, label: 'Get an OS', kind: 'os' }, said, null)
     : speedUp(a, said, text);
 }
@@ -168,7 +166,7 @@ function sharedLine({ s: { net }, w, next }: Ask, head: string): Cause | null {
   const isPlan = (net.isp?.clients ?? 0) <= (net.router?.clients ?? 0),
     kind = isPlan ? 'isp' : 'router',
     text = `The ${isPlan ? 'internet plan' : 'router'} lets in ${net.bandwidth.clients} at a time.`;
-  return next(kind) === 'never' ? null : shop({ ...LIMIT[kind], text }, head, null);
+  return next(kind) ? shop({ ...LIMIT[kind], text }, head, null) : null;
 }
 
 /** The network is what holds the jobs up: it is down, all its downloads are taken, or most of the line still comes in. */

@@ -157,7 +157,7 @@ describe('the small switch in the shop', () => {
     const now = last.snapshot(),
       purchases = now.purchases.map((offer) => ({ ...offer, locked: { level: 13, name: 'Data District' } }));
     expect(machineAlerts({ ...now, purchases })).toContainEqual(
-      expect.objectContaining({ id: 'no-jack', fix: 'The shop has a small switch for a shelf from level 13.' }),
+      expect.objectContaining({ id: 'no-jack', fix: 'Pull a cable that you do not need out of the router.' }),
     );
   });
 

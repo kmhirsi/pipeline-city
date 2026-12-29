@@ -1,7 +1,7 @@
 // Game feature: the short account of a machine (`MachineSummary`), cheap enough to send for every machine with each snapshot. Every export is a `Game`
 // method (see game.ts). What it reads (`recentPay`, `loadAvg`, `made`) is a meter of this session: not saved, and it changes nothing in the game.
 
-import { deviceSpec } from '../../features/board/sim';
+import { bootCheck, deviceSpec } from '../../features/board/sim';
 import { cordOf } from '../../features/board/sim/cableList';
 import { typesTo } from '../../features/network/sim/doers';
 import { worthOf } from '../../features/economy/sim/whole';
@@ -78,6 +78,16 @@ function rackPlace(g: Game): Pick<MachineSummary, 'rack'> {
   return { rack: { id: at.rack, unit: at.gear.unit, parts, loose } };
 }
 
+/** A machine that is off says what keeps it from the start. */
+function cannotStart(g: Game): Pick<MachineSummary, 'cannot'> {
+  if (g.powered) {
+    return {};
+  }
+  const { noPower, post } = bootCheck(g.board, g.cables),
+    cannot = noPower ?? post?.reason;
+  return cannot === undefined ? {} : { cannot };
+}
+
 export function machineSummary(this: Game): MachineSummary {
   const recent = this.recentPay.filter((p) => p.tick > this.baseTick - MINUTE);
   return {
@@ -86,6 +96,7 @@ export function machineSummary(this: Game): MachineSummary {
     name: this.name,
     powered: this.powered,
     ...(this.startsIn > 0 ? { starts: true as const } : {}),
+    ...cannotStart(this),
     phase: this.currentPhase(),
     programsPerMinute: recent.reduce((n, p) => n + p.programs, 0),
     incomePerMinute: recent.reduce((n, p) => n + p.pay, 0),

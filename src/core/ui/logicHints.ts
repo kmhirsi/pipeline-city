@@ -24,26 +24,26 @@ export interface Hint {
 }
 
 export const HINTS: Record<string, Hint> = {
-  stall: { id: 'stall', text: 'The CPU is waiting instead of working. A faster CPU or faster memory wastes less.' },
+  stall: { id: 'stall', text: 'The CPU is waiting instead of working.' },
   throttle: {
     id: 'throttle',
-    text: 'Too hot: the processor slows itself down. Better cooling or a lower clock helps.',
+    text: 'Too hot: the processor slows itself down.',
   },
   overheat: {
     id: 'overheat',
-    text: 'Overheating: errors are restarting jobs. Cool it down before it burns.',
+    text: 'Overheating: errors are restarting jobs, and the part can burn out.',
     risk: true,
   },
   queue: { id: 'queue', text: 'Keys are piling up. Slow answers cost reputation, and reputation brings demand.' },
-  burnt: { id: 'burnt', text: 'A part burnt out. Buy a replacement of the same kind.', risk: true },
+  burnt: { id: 'burnt', text: 'A part burnt out.', risk: true },
   trip: {
     id: 'trip',
-    text: 'The power supply tripped. Power cycle it, then cut the load or buy a bigger one.',
+    text: 'The power supply tripped: the parts drew more than it can give.',
     risk: true,
   },
   brownout: {
     id: 'brownout',
-    text: 'The power supply is overloaded and everything slows down. Upgrade it or lower the clock.',
+    text: 'The power supply is overloaded and everything slows down.',
     risk: true,
   },
   looseFan: {
@@ -71,7 +71,7 @@ export const HINTS: Record<string, Hint> = {
   },
   saturated: {
     id: 'saturated',
-    text: 'The network takes no more jobs at once. A faster plan will not help: a faster CPU, a bigger OS or a bigger router will.',
+    text: 'The network takes no more jobs at once.',
   },
   order: {
     id: 'order',

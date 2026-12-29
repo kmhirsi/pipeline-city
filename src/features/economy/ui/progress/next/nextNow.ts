@@ -1,75 +1,90 @@
-// The next step as the player reads it: worked out once a second of game time, and it does not jump. A new piece of advice stands for a while before it takes the
-// place of the one that shows; trouble, and a thing the player did (bought, fitted, went to another machine), change it at once.
+// The advice as every screen reads it: worked out twice a second at the most, at any speed of the game, and it does not jump (`steady.ts`). The line under the level
+// bar, the Jobs window and the Machine window all show this list, so they cannot disagree.
 
-import { effect, signal } from '@preact/signals';
+import { computed, effect, signal } from '@preact/signals';
 import { inView, machinesView } from '@/app/machinesView';
 import { snapshot } from '@/app/store';
-import { nextSpeaks } from '@/core/ui/state';
+import { nextSpeaks, tutorial } from '@/core/ui/state';
 import { machineAlerts } from '@/features/board/sim/alerts/alerts';
-import { pendingUpgrade } from '@/features/tutorial/ui/tutorialQueries';
-import type { Snapshot } from '@/worker/protocol';
-import { nextStep } from './nextStep';
-import type * as steps from './nextStep';
+import { shownGuide, shownOffer, shownStep } from '@/features/tutorial/ui/shownStep';
+import type { MachineSummary, Snapshot } from '@/worker/protocol';
+import { adviceFor } from './adviser';
+import type { Advice } from './advice';
+import * as steady from './steady';
 
-/** Ticks that a new piece of advice must stand. */
-const STAND = 15;
+/** Between two readings (ms). The advice costs about a millisecond, and a snapshot comes up to twelve times a second. */
+const EVERY_MS = 500;
+/** How long a piece of advice that the player took back stays away (ticks: ten minutes of game time). */
+const AWAY_TICKS = 600;
 
-export interface Shown {
-  step: steps.NextStep | null;
-  /** The advice that wants to come next, and since when. */
-  wait: { id: string; since: number } | null;
-  /** What the player has done so far. */
-  deeds: string;
+/** What the player did that can change the advice at once. */
+const deedsOf = (s: Snapshot, machines: readonly MachineSummary[]): string =>
+  [
+    s.level.level,
+    s.devices.map((d) => d.id).join(' '),
+    s.inventory.length,
+    s.pendingSwaps.length,
+    s.os?.spec,
+    s.powered,
+    s.sharing?.mode,
+    s.cables.filter((c) => c.connected).length,
+    machines.map((m) => m.drain !== undefined).join(' '),
+    inView.peek(),
+  ].join('|');
+
+const all = signal<readonly Advice[]>([]);
+let now = steady.NOTHING;
+let last = { at: 0, tick: 0 };
+const undone = new Map<string, number>();
+
+/** The player took the fix back: the same advice does not come again at once. */
+export function takenBack(id: string): void {
+  undone.set(id, snapshot.peek()?.baseTick ?? 0);
+  all.value = all.peek().filter((x) => x.id !== id);
 }
 
-export const NOTHING: Shown = { step: null, wait: null, deeds: '' };
-
-const idOf = (step: steps.NextStep | null): string => step?.id ?? '';
-
-/** What shows now, from what showed and the advice of this moment. */
-export function settle(
-  was: Shown,
-  step: steps.NextStep | null,
-  { tick, deeds }: { tick: number; deeds: string },
-): Shown {
-  const id = idOf(step),
-    same = id === idOf(was.step),
-    since = was.wait?.id === id ? was.wait.since : tick;
-  if (same || step?.urgent === true || deeds !== was.deeds || tick < since || tick - since >= STAND) {
-    return { step, wait: null, deeds };
-  }
-  return { ...was, wait: { id, since } };
-}
-
-/** The line under the level bar. */
-export const nextNow = signal<steps.NextStep | null>(null);
-
-const deedsOf = (s: Snapshot, machines: number): string =>
-  [s.level.level, s.devices.length, s.inventory.length, s.os?.spec, s.powered, machines, inView.peek()].join('|');
-
-let shown = NOTHING;
-let last = '';
+const isWanted = (a: Advice, { baseTick, money }: Snapshot): boolean => {
+  const since = baseTick - (undone.get(a.id) ?? -AWAY_TICKS);
+  return (since < 0 || since >= AWAY_TICKS) && (a.fix?.price ?? 0) <= money;
+};
 
 effect(() => {
   const s = snapshot.value,
     { machines } = machinesView.value;
   if (s === null || s.sandbox) {
-    shown = NOTHING;
-    last = '';
-    nextNow.value = null;
+    now = steady.NOTHING;
+    undone.clear();
+    all.value = [];
     return;
   }
-  const deeds = deedsOf(s, machines.length),
-    key = `${Math.floor(s.baseTick)}|${deeds}`;
-  if (key === last) {
+  const at = performance.now(),
+    deeds = deedsOf(s, machines);
+  if (deeds === now.deeds && s.baseTick >= last.tick && at - last.at < EVERY_MS) {
     return;
   }
-  last = key;
-  const shelf = s.inventory.find((i) => i.installable && pendingUpgrade(s, i)),
-    step = nextStep({ s, machines, alerts: machineAlerts(s), shelf });
-  shown = settle(shown, step, { tick: s.baseTick, deeds });
-  nextNow.value = shown.step;
+  last = { at, tick: s.baseTick };
+  now = steady.settle(now, adviceFor({ s, machines, view: inView.peek(), alerts: machineAlerts(s) }), deeds);
+  all.value = now.list.filter((x) => isWanted(x, s));
 });
+
+/** A lesson or a guide says what to do next by itself: while one is up no screen gives other advice. */
+const isTaught = computed(() => {
+  const s = snapshot.value,
+    st = tutorial.value;
+  return s === null || shownStep(s, st) !== null || shownOffer(s, st) || shownGuide(s, st) !== null;
+});
+
+const NONE: readonly Advice[] = [];
+
+/** The advice, the worst problem first. Empty: nothing to do, or a lesson speaks. */
+export const adviceNow = computed(() => (isTaught.value ? NONE : all.value));
+
+/** The first advice about this machine or the whole business; null: about any. */
+export const adviceAt = (machine: number | null): Advice | null =>
+  adviceNow.value.find(
+    (a) => a.weight !== 'more' && (machine === null || a.machine === null || a.machine === machine),
+  ) ?? null;
+
 effect(() => {
-  nextSpeaks.value = nextNow.value !== null;
+  nextSpeaks.value = adviceNow.value.length > 0;
 });

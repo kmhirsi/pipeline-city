@@ -1,40 +1,48 @@
-// Where a press on the next step leads.
-import { takeInHand } from '@/app/placeHand';
-import { logOpen } from '@/core/ui/panels/logState';
-import { inventoryOpen, openMilestones, openShopAt, roomPowerOpen } from '@/core/ui/state';
-import { pickAlert } from '@/features/board/ui/alerts/pickAlert';
-import { openLaptop } from '@/features/business/ui/laptopState';
-import { goTo } from '@/features/jobs/ui/window/goTo';
-import { openPorts } from '@/features/network/ui/portTableState';
-import type { Go } from './nextStep';
+// What a press on the button of an advice does, and what takes it back.
+import { signal } from '@preact/signals';
+import { send } from '@/app/simLink';
+import { lastError, snapshot } from '@/app/store';
+import type { Snapshot, ToSim } from '@/worker/protocol';
+import type { Advice } from './advice';
+import { goThere } from './goThere';
+import { takenBack } from './nextNow';
 
-const PLACES: Record<Extract<Go, { to: 'parts' | 'room' | 'ports' | 'marketing' }>['to'], () => void> = {
-  parts: () => {
-    inventoryOpen.value = true;
-  },
-  room: () => {
-    roomPowerOpen.value = true;
-  },
-  ports: openPorts,
-  marketing: () => {
-    openLaptop('marketing');
-  },
+/** What was just done, for the line that says so and offers Undo; null: nothing, or it is over. */
+export interface Done {
+  id: string;
+  text: string;
+  undo: readonly ToSim[] | null;
+}
+export const done = signal<Done | null>(null);
+
+const post = (list: readonly ToSim[]): void => {
+  for (const m of list) {
+    send(m);
+  }
 };
 
-export function goNext(go: Go): void {
-  if (go.to === 'alert') {
-    pickAlert(go.alert);
-  } else if (go.to === 'shop') {
-    openShopAt(go.part);
-  } else if (go.to === 'place') {
-    takeInHand(go.thing);
-  } else if (go.to === 'level') {
-    openMilestones(go.level);
-  } else if (go.to === 'cause') {
-    // (the page of the last jobs is in the Jobs window)
-    logOpen.value = go.cause.goal.to === 'past';
-    goTo(go.cause);
-  } else {
-    PLACES[go.to]();
+export function press({ id, fix }: Advice): void {
+  if (!fix) {
+    return;
   }
+  if ('go' in fix.act) {
+    done.value = null;
+    goThere(fix.act.go);
+    return;
+  }
+  lastError.value = null;
+  post(fix.act.send);
+  done.value = fix.done === undefined ? null : { id, text: fix.done, undo: fix.undo ?? null };
+}
+
+/** A part that still waits for the job at work is not in yet: it leaves the queue, and nothing has to come out. */
+export function undoOf({ undo }: Done, s: Pick<Snapshot, 'pendingSwaps'> | null, machine: number): readonly ToSim[] {
+  const isFit = undo?.some((m) => m.type === 'buyFit' || m.type === 'takeOut') === true;
+  return isFit && s && s.pendingSwaps.length > 0 ? [{ type: 'cancelSwap', machine }] : (undo ?? []);
+}
+
+export function takeBack(d: Done, machine: number): void {
+  post(undoOf(d, snapshot.peek(), machine));
+  takenBack(d.id);
+  done.value = null;
 }

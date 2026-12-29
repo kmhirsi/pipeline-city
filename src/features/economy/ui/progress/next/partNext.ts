@@ -1,98 +1,86 @@
-// Which part NEXT names (docs/UI.md "The next step"): the one that the limit asks for, what the machine needs before it, or, while the player cannot have it, a part
-// on sale that earns clearly more now. Pure: no DOM, no signals.
+// Which part the adviser names (docs/UI.md "The next step"): one that is open at the player's level, works in the machine in view, and that the player can pay now, or
+// has already. Nothing else is ever named. Pure: no DOM, no signals.
 
 import { getSpec } from '@/features/board/sim/specs';
 import type { Snapshot } from '@/worker/protocol';
 import { carrierOf } from '../../shop/choice/fit';
-import { ladderFor, nextUpgrade } from '../../shop/pickerLadder';
+import { upHere } from '../../shop/choice/nextPart';
+import { ladderFor } from '../../shop/pickerLadder';
+import { shortName } from '../../shop/pickerText';
 import type { LadderStep, PickerKind } from '../../shop/pickerTypes';
+import { stepsTo } from './carrier';
+import { goesIn, HAVE, tierOf } from './goesIn';
+import { ramOf } from './ramFor';
 
-/** The next part of a kind for the machine in view: the one the level lets in, else the first locked one. */
-export function partOf(s: Snapshot, kind: PickerKind): LadderStep | undefined {
-  const ladder = ladderFor(s, kind);
-  return nextUpgrade(ladder.filter((r) => r.state !== 'level' && r.state !== 'locked')) ?? nextUpgrade(ladder);
+const queued = (s: Snapshot, specId: string): boolean =>
+  s.pendingSwaps.some((p) => s.inventory.find((i) => i.id === p.invId)?.spec === specId);
+
+const isUp = (s: Snapshot, kind: PickerKind, part: LadderStep): boolean => {
+  const tiers = s.devices.filter((d) => d.kind === kind && !d.burnt).map((d) => getSpec(d.spec)?.tier ?? 0);
+  return tiers.length === 0 || part.tier >= Math.max(...tiers);
+};
+
+/** The better part of a kind that the player can have now, or null. */
+export function partNow(s: Snapshot, kind: PickerKind): LadderStep | null {
+  const part = upHere(
+    s,
+    ladderFor(s, kind).filter((r) => HAVE.has(r.state) && goesIn(s, r)),
+  );
+  return part && part.state !== 'installed' && !queued(s, part.specId) && isUp(s, kind, part) ? part : null;
 }
 
 /** A part to name, in the words of the line. */
 export interface Named {
   kind: PickerKind;
   part: LadderStep;
-  /** "Get a faster drive". */
-  label: string;
-  why: string;
+  /** What it does, after its name: "The Tiny-S" + "makes each job shorter". */
+  does: string;
 }
 
-const OPEN: ReadonlySet<LadderStep['state']> = new Set(['ready', 'poor']);
-const isOpen = (part: LadderStep | undefined): part is LadderStep => part !== undefined && OPEN.has(part.state);
-
-const CARRIERS = {
-  board: { label: 'Get a better board', why: 'the next part does not run on this one' },
-  psu: { label: 'Get a bigger power supply', why: 'the next part needs more power' },
-} as const;
-
-/** What the machine needs before the part works in it, or null: it works as it is. */
-export function firstFor(s: Snapshot, part: LadderStep): Named | null {
-  const kind = isOpen(part) ? carrierOf(s, part.specId) : null,
-    need = kind && partOf(s, kind);
-  if (!kind || !need) {
-    return null;
-  }
-  // (a bigger supply can need a bigger board)
-  return firstFor(s, need) ?? { kind, part: need, ...CARRIERS[kind] };
-}
-
-/** The lowest tier of a kind in the machine; undefined: it has none. */
-function lowest(s: Snapshot, kind: PickerKind): number | undefined {
-  const tiers = s.devices.filter((d) => d.kind === kind && !d.burnt).map((d) => getSpec(d.spec)?.tier ?? 0);
-  return tiers.length === 0 ? undefined : Math.min(...tiers);
-}
-
-type Side = Omit<Named, 'part'> & {
-  /** The machine as it is gains clearly from the part. */
-  helps: (s: Snapshot) => boolean;
+const DOES: Partial<Record<PickerKind, string>> = {
+  cpu: 'makes each job shorter',
+  ram: 'answers the processor faster',
+  storage: 'answers the OS faster',
+  gpu: 'does the graphics jobs faster',
+  npu: 'does the AI jobs faster',
+  helper: 'makes the processor wait less for the memory',
+  os: 'keeps more jobs in line',
+  isp: 'brings the files in faster',
+  router: 'lets more clients in at a time',
+  nic: 'moves the files faster',
+  psu: 'gives the parts enough power',
+  tpm: 'lets the PC do secure jobs',
 };
 
-const NVME = 2;
-const isDual = (specId: string): boolean => {
-  const spec = getSpec(specId);
-  return spec?.kind === 'cpu' && (spec.cores ?? 1) > 1;
-};
-/** OS 1 uses the first core alone, so the shop names no dual core before OS 2. */
-const wastesCores = (s: Snapshot): boolean =>
-  s.os?.tier === 1 && ladderFor(s, 'cpu').some((r) => isOpen(r) && isDual(r.specId));
+export const named = (kind: PickerKind, part: LadderStep | null, does = DOES[kind] ?? 'helps'): Named | null =>
+  part && { kind, part, does };
 
-/** The parts that earn clearly more beside a processor that must wait, the best for its price first (measured: GAME.md "While the next CPU waits"). */
-const SIDES: readonly Side[] = [
-  {
-    kind: 'ram',
-    label: 'Add faster memory',
-    why: 'the CPU waits for the slow one',
-    helps: (s) => lowest(s, 'ram') === 0,
-  },
-  {
-    kind: 'storage',
-    label: 'Get a faster drive',
-    why: 'the OS waits for the drive you have',
-    helps: (s) => s.os !== null && (lowest(s, 'storage') ?? NVME) < NVME,
-  },
-  {
-    kind: 'helper',
-    label: 'Add a cache module',
-    why: 'the CPU waits less for the memory',
-    helps: (s) => lowest(s, 'helper') === undefined,
-  },
-  { kind: 'os', label: 'Get a better OS', why: 'with a dual core CPU it runs two jobs at once', helps: wastesCores },
-];
-
-/** A part on sale that earns clearly more now, or null: nothing in the shop helps. `below`: it must cost less than this. */
-export function besideNow(s: Snapshot, below: number): Named | null {
-  for (const { kind, label, why, helps } of SIDES) {
-    const part = helps(s) ? partOf(s, kind) : undefined,
-      // (a used part is no step: it wears out before it has paid)
-      good = isOpen(part) && getSpec(part.specId)?.used === undefined && carrierOf(s, part.specId) !== 'board';
-    if (good && (part.price ?? 0) < below) {
-      return { kind, part, label, why };
-    }
+/** What the machine needs before the next part of a kind works in it: a case for the board, a board or a supply. Only when the money is there for all of it. */
+function firstFor(s: Snapshot, kind: PickerKind): Named | null {
+  if (kind === 'os' && s.storage.length === 0) {
+    return named('storage', partNow(s, 'storage'), 'is the drive that an OS needs');
   }
-  return null;
+  const next = ladderFor(s, kind).filter((r) => r.state === 'ready' && getSpec(r.specId)?.used === undefined),
+    now = s.devices.filter((d) => d.kind === kind && !d.burnt).map((d) => tierOf(d.spec)),
+    [want] = next.filter((r) => now.length === 0 || r.tier > Math.max(...now)).toSorted((a, b) => a.tier - b.tier),
+    carrier = want && carrierOf(s, want.specId),
+    steps = want && carrier ? stepsTo(s, carrier, want.specId) : [],
+    price = steps.reduce((sum, x) => sum + (x.part.state === 'crate' ? 0 : (x.part.price ?? 0)), want?.price ?? 0),
+    [first] = steps;
+  return want && first && price <= s.money
+    ? named(first.kind, first.part, `lets the ${shortName(want.name)} work in this PC`)
+    : null;
+}
+
+const RAM_NEED = /^(?<kib>\d+)K of RAM/u;
+
+/** The part that helps with a limit of this kind, or what must come before it. `need`: what a job lacks, in the words of the job. Null: the player can do nothing with parts of this kind now. */
+export function helpFor(s: Snapshot, kind: PickerKind, need?: string): Named | null {
+  if (need === undefined) {
+    return named(kind, partNow(s, kind)) ?? firstFor(s, kind);
+  }
+  const ram = RAM_NEED.exec(need)?.groups?.['kib'];
+  return ram === undefined
+    ? (named(kind, partNow(s, kind), 'is what it needs') ?? firstFor(s, kind))
+    : named(kind, ramOf(s, Number(ram)), 'gives enough memory');
 }

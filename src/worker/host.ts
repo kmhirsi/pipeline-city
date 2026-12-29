@@ -1,8 +1,7 @@
-// Worker-side logic without globals or timers, so it can be unit tested: message handling and the time-to-ticks accumulator. worker.ts wires it to postMessage and setInterval.
+// Worker-side logic without globals or timers, so it can be unit tested: messages, and the time-to-ticks accumulator. `worker.ts` wires it to postMessage and setInterval.
 
-import { Game } from './game/game';
+import type { Game } from './game/game';
 import type { Business } from './game/business';
-import { CAMPAIGN_POWER_RATE, CAMPAIGN_START_MONEY } from '../features/economy/sim/economy';
 import { copyWhole, sellWhole } from '../features/economy/sim/wholeCommands';
 import { powerAll } from '../features/site/sim/fleetPower';
 import * as roomCommands from '../features/site/sim/siteCommands';
@@ -10,6 +9,7 @@ import * as crashReports from './crash';
 import { nameMachine } from './game/machineKinds';
 import { placePc, placeRack, plugRoom } from './game/site/placeGame';
 import type { FromSim, MachineSummary, Snapshot, Speed, ToSim } from './protocol';
+import { startGame } from './startGame';
 
 export interface HostState {
   business: Business | null;
@@ -137,6 +137,8 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   setRamClock: (g, msg) => refusable(g, 'setRamClock', g.setRamClock(msg.deviceId, msg.clock)),
   install: (g, msg) => refusable(g, 'install', g.swapInstall(msg.invId, msg.slotId)),
   fitParts: (g, msg) => refusable(g, 'install', g.fitParts(msg.parts)),
+  buyFit: (g, msg) => refusable(g, 'buyFit', g.buyFit(msg)),
+  takeOut: (g, msg) => refusable(g, 'takeOut', g.takeOut(msg.slotId)),
   uninstall: (g, msg) => refusable(g, 'uninstall', g.uninstall(msg.deviceId, msg.confirm)),
   connectCable: (g, msg) => refusable(g, 'connectCable', g.connectCable(msg.cable, msg.port)),
   disconnectCable: (g, msg) => refusable(g, 'disconnectCable', g.disconnectCable(msg.cable, msg.off)),
@@ -204,21 +206,6 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
     return first ? [viewMessage(g.biz)] : [];
   },
 };
-
-function startGame(msg: Extract<ToSim, { type: 'init' }>): Game {
-  if (msg.save) {
-    return Game.fromSave(msg.save, { powerRatePerWh: CAMPAIGN_POWER_RATE });
-  }
-  return new Game({
-    seed: msg.seed ?? 1,
-    sandbox: Boolean(msg.sandbox),
-    preassembled: Boolean(msg.preassembled),
-    maxed: Boolean(msg.maxed),
-    ...(msg.sandbox === true
-      ? {}
-      : { economy: { startMoney: CAMPAIGN_START_MONEY, powerRatePerWh: CAMPAIGN_POWER_RATE } }),
-  });
-}
 
 /** Runs the handler of `type`; the type parameter ties the handler to its message. */
 function dispatch<K extends keyof Messages>(

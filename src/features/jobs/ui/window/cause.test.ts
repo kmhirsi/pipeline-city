@@ -8,11 +8,7 @@ import { causeOf } from './cause';
 import type * as causes from './cause';
 import { wayOf } from './way';
 
-function cause(
-  s: Snapshot,
-  machines: MachineSummary[] = [machineAccount()],
-  next: causes.Next = 'now',
-): causes.Cause | null {
+function cause(s: Snapshot, machines: MachineSummary[] = [machineAccount()], next = true): causes.Cause | null {
   const scope = { s, machines, only: null };
   return causeOf({ ...scope, w: wayOf(scope), next: () => next });
 }
@@ -42,7 +38,7 @@ describe('what holds the jobs up', () => {
       machines = [machineAccount(), machineAccount({ id: 2 })],
       atOne = (reason: string): causes.Cause | null => {
         const scope = { s: { ...s, net: { ...s.net, state: 'down' as const, reason } }, machines, only: 1 };
-        return causeOf({ ...scope, w: wayOf(scope), next: () => 'now' });
+        return causeOf({ ...scope, w: wayOf(scope), next: () => true });
       };
     expect(atOne('the OS is starting')).toBeNull();
     expect(atOne('the board is dead')?.head).toBe('The network is down.');
@@ -95,7 +91,7 @@ describe('what holds the jobs up', () => {
     const s = snap({ tray: [key()] }),
       pc = [machineAccount({ work: [busy] })];
     expect(cause(s, pc)?.goal).toStrictEqual({ to: 'shop', kind: 'os' });
-    expect(cause(s, pc, 'never')?.goal).toStrictEqual({ to: 'past' });
+    expect(cause(s, pc, false)?.goal).toStrictEqual({ to: 'past' });
   });
 
   it('jobs that no machine can run lead to the part they need', () => {
@@ -116,10 +112,10 @@ describe('what holds the jobs up', () => {
     });
   });
 
-  it('sends nobody to a part that the level still locks: it says when it comes', () => {
+  it('sends nobody to a part that he cannot have now', () => {
     const s = online({ jobLog: [job({ start: 1, ran: 2, finish: 300 })] });
-    expect(cause(s, [machineAccount()], 8)).toMatchObject({
-      text: 'A faster CPU makes each job shorter. A new CPU comes at level 8.',
+    expect(cause(s, [machineAccount()], false)).toMatchObject({
+      text: 'A faster CPU makes each job shorter.',
       goal: { to: 'past' },
     });
   });

@@ -14,6 +14,8 @@ import { noRoomFor } from '@/worker/game/site/placeGame';
 import type { PurchaseSnap, Result } from '@/worker/game/types';
 import { watchBuy } from './watchBuy';
 
+export { buyFit, takeOut } from './buyFit';
+
 /** Puts a paid offer where it goes. Returns its id on the shelf, or '' for what does not lie there. */
 function deliver(g: Game, offer: PurchaseSnap): string {
   const isp = getIspSpec(offer.id);

@@ -68,7 +68,14 @@ test.each([
     queueSlots,
     config: { spoolWanted: null, spoolAuto: 16, drives: [] },
   } as unknown as Snapshot['os'];
-  snapshot.value = snap({ os });
+  // (the button goes to a part that his level lets in: these are for sale)
+  const purchases = [
+    { id: 'os2', name: 'OS 2', kind: 'os', price: 90, affordable: true },
+    { id: 'os3', name: 'OS 3', kind: 'os', price: 200, affordable: true },
+    { id: 'hdd0', name: 'Hard drive', kind: 'storage', price: 40, affordable: true },
+    { id: 'cpu1', name: 'Tiny-5', kind: 'cpu', price: 60, affordable: true },
+  ] as const;
+  snapshot.value = snap({ os, purchases: [...purchases] });
   press('spool-full');
   expect(shopOpen.value).toBe(true);
   expect(shopFocus.value).toMatch(part);

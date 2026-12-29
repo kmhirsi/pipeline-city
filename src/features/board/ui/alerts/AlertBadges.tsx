@@ -3,11 +3,11 @@
 import { effect } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
-import { Icon } from '@/core/ui/kit/Icons';
 import type { Alert } from '../../sim/alerts/types';
 import { alertId } from '../../sim/alerts/words';
 import type { PerfScene } from '../perf/perfScene';
-import { letThrough } from '../perf/throughPill';
+import { AlertRows } from './AlertRows';
+import * as marks from './BadgeMark';
 import type { Badge } from './badgePlace';
 import { BadgePlacer } from './badgePlacer';
 
@@ -21,60 +21,8 @@ interface BadgesProps {
   onPick: (a: Alert) => boolean;
 }
 
-interface BadgeProps {
-  badge: Badge;
-  /** Its alerts, the worst first. */
-  own: readonly Alert[];
-  placer: BadgePlacer;
-  onPick: (a: Alert) => boolean;
-}
-
-function BadgeMark({ badge, own, placer, onPick }: BadgeProps) {
-  const box = useRef<HTMLButtonElement>(null),
-    { key, level } = badge,
-    [first] = own;
-  useLayoutEffect(() => (box.current ? placer.hold(key, box.current) : undefined), [placer, key]);
-  useEffect(() => (box.current ? letThrough(box.current) : undefined), []);
-  const open = placer.open.value === key;
-  const mouse = (to: string | null) => (e: PointerEvent) => {
-    if (e.pointerType === 'mouse') {
-      placer.show(to);
-    }
-  };
-  return (
-    <button
-      ref={box}
-      type="button"
-      class={`st-at al-badge ${level} ${own.length > 1 ? 'many' : ''}`}
-      data-alert={first?.id}
-      aria-label={own.map((a) => a.title).join(', ')}
-      aria-expanded={open}
-      onPointerEnter={mouse(key)}
-      onPointerLeave={mouse(null)}
-      onFocus={(e) => {
-        if (e.currentTarget.matches(':focus-visible')) {
-          placer.show(key);
-        }
-      }}
-      onBlur={() => {
-        placer.show(null);
-      }}
-      onClick={(e) => {
-        // (a finger has no hover: its tap shows the words, and a tap on them picks)
-        const words = own.length > 1 || !first || (e instanceof PointerEvent && e.pointerType === 'touch');
-        placer.show(key);
-        if (!words && onPick(first)) {
-          placer.close();
-        }
-      }}
-    >
-      {own.length > 1 ? <b>{own.length}</b> : <Icon name="warn" size={17} />}
-    </button>
-  );
-}
-
 /** The words of one badge: what is wrong, why, and what to do. */
-function BadgeTip({ own, placer, onPick }: Omit<BadgeProps, 'badge'>) {
+function BadgeTip({ own, placer, onPick }: Omit<marks.BadgeProps, 'badge'>) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => (box.current ? placer.holdTip(box.current) : undefined), [placer]);
   return (
@@ -88,32 +36,15 @@ function BadgeTip({ own, placer, onPick }: Omit<BadgeProps, 'badge'>) {
         placer.show(null);
       }}
     >
-      {own.map((a) => (
-        <button
-          key={alertId(a)}
-          type="button"
-          class={`al-row ${a.level}`}
-          onClick={() => {
-            if (onPick(a)) {
-              placer.close();
-            }
-          }}
-        >
-          <AlertWords alert={a} />
-        </button>
-      ))}
+      <AlertRows
+        own={own}
+        onPick={(a) => {
+          if (onPick(a)) {
+            placer.close();
+          }
+        }}
+      />
     </div>
-  );
-}
-
-/** An alert in full. */
-function AlertWords({ alert }: { alert: Alert }) {
-  return (
-    <span class="al-words">
-      <b>{alert.title}</b>
-      <span>{alert.text}</span>
-      {alert.fix !== '' && <em>{alert.fix}</em>}
-    </span>
   );
 }
 
@@ -172,7 +103,7 @@ export function AlertBadges(props: BadgesProps): JSX.Element | null {
   return (
     <div class="st-hud al-hud">
       {placer.badges.value.map((b) => (
-        <BadgeMark key={b.key} badge={b} own={ownOf(b)} placer={placer} onPick={onPick} />
+        <marks.BadgeMark key={b.key} badge={b} own={ownOf(b)} placer={placer} onPick={onPick} />
       ))}
       {open && <BadgeTip key={open.key} own={ownOf(open)} placer={placer} onPick={onPick} />}
     </div>
