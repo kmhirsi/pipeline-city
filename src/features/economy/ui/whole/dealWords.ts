@@ -18,14 +18,20 @@ const made = ({ kind, name }: Deal, { machines }: RoomNow): MachineSummary | und
 /** The small switch, while the machine has no free jack: the shop has it only then. */
 export function needsSwitch(deal: Deal, now: RoomNow): Offer | undefined {
   const m = made(deal, now);
-  return deal.off === undefined && m?.kind === 'pc' && m.offline !== null
+  return deal.off === undefined && m?.kind === 'pc' && m.place !== null && m.offline !== null
     ? now.purchases.find((o) => o.id === SMALL_SWITCH_OFFER.id)
     : undefined;
 }
 
+/** A PC that waits in Parts for its place. */
+const waits = (deal: Deal, now: RoomNow): boolean => made(deal, now)?.place === null;
+
 export function afterDeal(deal: Deal, now: RoomNow): string {
   if ((deal.kept ?? 0) > 0) {
     return 'Its parts are in Parts.';
+  }
+  if (waits(deal, now)) {
+    return 'Choose its place.';
   }
   if (deal.off !== undefined) {
     return `It stays off: ${deal.off}.`;
@@ -40,5 +46,6 @@ export function afterDeal(deal: Deal, now: RoomNow): string {
 export const needsClients = (deal: Deal, now: RoomNow): boolean =>
   now.machines.length > 1 &&
   deal.off === undefined &&
+  !waits(deal, now) &&
   needsSwitch(deal, now) === undefined &&
   made(deal, now)?.clients.length === 0;

@@ -1,5 +1,5 @@
 // The guide for the first PC that the player adds: one card at the side, from the day it is bought until clients go to it. It never holds the clock (ADR 0004): it
-// waits for the player's actions. Three cards: put it in the room, build it, connect it; a fourth to send it clients where the player splits them by hand; while another machine is in view, one that leads there. Pure.
+// waits for the player's actions. Put it in the room: a PC that comes built needs no more. One that the player builds has two more cards: build it, connect it; another to send it clients where the player splits them by hand; while another machine is in view, one that leads there. Pure.
 
 import { byHand } from '@/features/network/ui/trafficModel';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
@@ -30,31 +30,31 @@ const CARDS: Record<PcStepId, Card> = {
   pc2place: {
     title: 'Put it in the room',
     text: 'Your new PC waits in Parts, and does nothing there. Choose a place for it: the free ones light up.',
-    n: 1,
+    n: 0,
     act: 'place',
   },
   pc2away: {
     title: 'Your new PC',
-    text: 'It has a case, a board and two fans, and no clients yet. Go to it to build it and connect it.',
+    text: 'It has no clients yet. Go to it to build it and connect it.',
     n: 0,
     act: 'show',
   },
   pc2build: {
     title: 'Build it',
-    text: 'You know how this goes. A starter set waits on the shelf: open Parts and drag each part to its place.',
-    n: 2,
+    text: 'You know how this goes. Its parts wait on the shelf: open Parts and drag each part to its place.',
+    n: 1,
     act: null,
   },
   pc2connect: {
     title: 'Connect it',
     text: 'It needs its own drive, OS and network cable. The router and the internet plan serve all PCs.',
-    n: 3,
+    n: 2,
     act: null,
   },
   pc2clients: {
     title: 'Send it clients',
     text: 'You split the clients by hand, and the new PC gets none yet. In Traffic, choose Share everything, or press Use it for the suggested split.',
-    n: 4,
+    n: 3,
     act: 'ports',
   },
 };
@@ -70,7 +70,7 @@ const stepOf = (id: PcStepId, targets: string[], goal: string | null): StepDef<P
 });
 
 /** The last step, the clients, is there only for a player who splits them by hand: else the router shares them as soon as the PC is on the network. */
-const stepsOf = (s: Snapshot): number => (byHand(s) ? 4 : 3);
+const stepsOf = (s: Snapshot): number => (byHand(s) ? 3 : 2);
 
 const guide = (s: Snapshot, pc: MachineSummary, step: StepDef<PcStepId>): PcGuide => {
   const { n, act } = CARDS[step.id];
@@ -116,6 +116,10 @@ export function pcGuide(
   }
   if (pc.place === null) {
     return guide(s, pc, stepOf('pc2place', [], null));
+  }
+  // (it is on, and the router shares: the clients come by themselves)
+  if (pc.powered && !byHand(s)) {
+    return inView === pc.id && PC_TASKS.some((t) => !t.done(s)) ? atThePc(s, pc) : null;
   }
   return inView === pc.id ? atThePc(s, pc) : guide(s, pc, stepOf('pc2away', [], null));
 }

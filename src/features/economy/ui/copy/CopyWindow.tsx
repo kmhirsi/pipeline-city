@@ -15,7 +15,7 @@ const close = (): void => {
   copyOpen.value = false;
 };
 
-function Price({ plan: { offer, lines, back, total, why } }: { plan: Plan }): JSX.Element {
+function Price({ plan: { base, offer, lines, back, total, why } }: { plan: Plan }): JSX.Element {
   const parts = lines.reduce((sum, l) => sum + l.price, 0);
   return (
     <div class="cw-price">
@@ -23,7 +23,9 @@ function Price({ plan: { offer, lines, back, total, why } }: { plan: Plan }): JS
         <b>{fmtMoney(total)}</b>
         {offer && (
           <p>
-            {offer.name} {fmtMoney(offer.price)}, more parts {fmtMoney(parts)}
+            {/* (a PC comes from its parts alone, a server from the shop's bare one) */}
+            {offer.kind === 'pc' ? 'Delivery' : offer.name} {fmtMoney(base)}, {offer.kind === 'pc' ? '' : 'more '}parts{' '}
+            {fmtMoney(parts)}
             {back.value > 0 && <>, less {fmtMoney(back.value)} for the kit parts that it does not need</>}
           </p>
         )}

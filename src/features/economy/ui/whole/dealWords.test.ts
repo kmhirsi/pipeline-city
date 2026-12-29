@@ -30,6 +30,13 @@ describe('the line about a machine that was just bought or sold', () => {
     expect(needsClients(off, now)).toBe(false);
   });
 
+  it('asks for the place of a PC that waits in Parts, and for nothing else yet', () => {
+    const now = room({ place: null, powered: false, offline: 'the network cable is not connected' }, [small]);
+    expect(afterDeal(deal, now)).toBe('Choose its place.');
+    expect(needsSwitch(deal, now)).toBeUndefined();
+    expect(needsClients(deal, now)).toBe(false);
+  });
+
   it('offers the small switch first when no jack is free for it', () => {
     const now = room({ offline: 'the router has no free jack' }, [small]);
     expect(afterDeal(deal, now)).toBe('The router has no free jack for it.');

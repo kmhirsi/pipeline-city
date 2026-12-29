@@ -13,6 +13,7 @@ import type { ClientType } from '../features/network/sim/ports';
 import type { UplinkPart } from '../features/network/sim/uplink';
 import type { SetKind } from '../features/storage/sim/setDisk';
 import type { CircuitId, Outlet } from '../features/site/sim/types';
+import type { PcOrder } from '../features/economy/sim/newPc/newPc';
 import type { FitPart } from '../features/board/sim/game/partsSwap';
 import type { AirConOrder } from '../features/site/sim/siteCommands';
 import type { CrashReport } from './crash';
@@ -162,6 +163,8 @@ type Command =
   | { type: 'nameMachine'; name: string }
   /** Buy and build one more machine like the one that the message names. It is the machine in view then. */
   | { type: 'copyMachine' }
+  /** One more PC with these parts, or like the PC `like`; `hand`: the player builds it. It waits in Parts for its place. */
+  | { type: 'newPc'; order: PcOrder }
   /** Start or stop every machine: what cannot start, or would trip a breaker, stays off, and the reply says which and why. */
   | { type: 'powerAll'; on: boolean };
 

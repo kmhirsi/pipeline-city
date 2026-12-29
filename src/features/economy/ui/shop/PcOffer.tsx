@@ -2,21 +2,18 @@
 import type { JSX } from 'preact';
 import { snapshot } from '@/app/store';
 import { Icon } from '@/core/ui/kit/Icons';
+import { fmtMoney } from '@/core/ui/logic';
 import { asWord } from '@/core/ui/logicPlain';
-import { BOARD_TIERS, CASE_TIERS, caseFor, getSpec } from '@/features/board/sim/specs';
-import { SECOND_PC } from '../../sim/machineOffers';
+import { DELIVERY, SECOND_PC } from '../../sim/machineOffers';
 import { PowerShort } from '../copy/PowerShort';
 import { PartArt } from './PartArt';
 
-const KIT = SECOND_PC.kit.map((id) => getSpec(id)?.name.split(' (')[0] ?? id).join(', ');
-
 const LINES = [
-  `${CASE_TIERS[caseFor(SECOND_PC.board)]?.name} with a ${BOARD_TIERS[SECOND_PC.board]?.name} board and two fans.`,
-  `A starter kit on the shelf: ${KIT}.`,
-  'You choose its place in the room: the bench, a shelf, or under the desk.',
-  'It comes switched off. You build it, as you built the first one.',
-  'You need a router. It says which PC gets which type of client.',
-  'Clients with a PC of their own come twice as often.',
+  'You choose its parts. A good set for your level and your money is filled in, and what you have in Parts costs nothing.',
+  'It comes built, with its cables and its OS. No part is left over.',
+  'You choose its place in the room: the bench, a shelf, or under the desk. It starts there by itself.',
+  `The price is its parts and ${fmtMoney(DELIVERY)} for the delivery.`,
+  'You need a router. It shares the clients out between your PCs.',
 ];
 
 interface OfferCardProps {

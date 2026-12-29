@@ -66,6 +66,7 @@ Tier: front
 - **Shop and parts shelf**: Buys new and used parts and keeps the spare ones. Surface: the Shop window and the Parts shelf. `src/features/economy/ui/shop/Shop.tsx` `src/features/economy/ui/shop/`
 - **Levels, deals and bill**: Shows the level path, offers, orders and the power bill. Surface: the Levels window. `src/features/economy/ui/progress/Levels.tsx` `src/features/economy/ui/progress/`
 - **Copy and sell machines**: Copies a whole machine or sells it. Surface: the Copy and Sell windows. `src/features/economy/ui/copy/CopyWindow.tsx` `src/features/economy/ui/copy/` `src/features/economy/ui/whole/` `src/features/economy/ui/reputation.ts`
+- **New PC**: The player chooses the parts of one more PC and buys it built. Surface: the New PC window. `src/features/economy/ui/newPc/NewPcWindow.tsx` `src/features/economy/ui/newPc/` `src/features/economy/sim/newPc/`
 - **Money rules**: Clients, job keys, orders, pay, contracts and level needs in the sim. `src/features/economy/sim/economy.ts` `src/features/economy/sim/` `src/features/economy/GAME.md` `src/features/economy/PROGRESSION.md` `src/features/economy/TECHTREE.md`
 
 ## Jobs

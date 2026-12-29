@@ -6,8 +6,9 @@ import type * as choices from '@/app/placeChoices';
 import { putDown, takeInHand } from '@/app/placeHand';
 import { siteView } from '@/app/siteView';
 import { purchase } from '@/app/store';
-import { closeShop, inventoryOpen } from '@/core/ui/state';
+import { closeShop, inventoryOpen, newPcOpen } from '@/core/ui/state';
 import type { SnapSite } from '@/worker/game/typesSite';
+import { SECOND_PC } from '../../../sim/machineOffers';
 
 export interface Waiting {
   key: string;
@@ -54,9 +55,18 @@ export const waiting = computed<readonly Waiting[]>(() => {
 /** What waited when the player bought a machine; null: nothing is on its way. */
 let before: ReadonlySet<string> | null = null;
 
-/** Buys a whole PC or a rack. It comes into Parts, and straight into the hand: the shop closes, and the player chooses its place. */
-export function buyWhole(specId: string): void {
+/** The next thing that comes into Parts goes straight into the hand: the shop closes, and the player chooses its place. */
+export function handNext(): void {
   before = new Set(waiting.peek().map((w) => w.key));
+}
+
+/** Buys a rack. For a PC the player chooses the parts first: its sheet opens. */
+export function buyWhole(specId: string): void {
+  if (specId === SECOND_PC.id) {
+    newPcOpen.value = true;
+    return;
+  }
+  handNext();
   purchase(specId);
 }
 

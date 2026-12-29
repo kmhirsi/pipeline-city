@@ -10,10 +10,12 @@ interface Props {
   title: string;
   sub: string;
   close: () => void;
+  /** Room for two columns. */
+  wide?: boolean;
   children: ComponentChildren;
 }
 
-export function SmallWindow({ icon, title, sub, close, children }: Props): JSX.Element {
+export function SmallWindow({ icon, title, sub, close, wide = false, children }: Props): JSX.Element {
   useEffect(() => {
     const onEscape = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
@@ -36,7 +38,7 @@ export function SmallWindow({ icon, title, sub, close, children }: Props): JSX.E
       }}
     >
       <div
-        class="card copy-win k-win k-plate lit"
+        class={`card copy-win k-win k-plate lit ${wide ? 'wide' : ''}`}
         data-cue="ui_panel_open"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box and open state
         role="dialog"

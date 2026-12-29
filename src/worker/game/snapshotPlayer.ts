@@ -131,6 +131,9 @@ function offerSnap(game: Game, o: PurchaseSnap): PurchaseSnap {
   if (o.later === true) {
     p.later = true;
   }
+  if (o.maxCase !== undefined) {
+    p.maxCase = o.maxCase;
+  }
   if (o.description !== undefined && o.description !== '') {
     p.description = o.description;
   }

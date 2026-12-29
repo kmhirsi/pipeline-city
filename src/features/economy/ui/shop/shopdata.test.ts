@@ -17,6 +17,7 @@ import {
   STUDIO_KINDS,
 } from './shopdata';
 import { snap } from '@/core/ui/testdata';
+import { SECOND_PC } from '../../sim/machineOffers';
 import type { Snapshot } from '@/worker/game/game';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
@@ -53,7 +54,7 @@ describe('the shop', () => {
     expect(firstAt(8, [locked]).kind).toBe('case');
     expect(firstAt(9, [locked]).kind).toBe('pc');
     expect(must(firstAt(10, [offer]).items[0])).toMatchObject({ specId: 'pc2', name: 'New PC', state: 'poor' });
-    expect(priceOf('pc2')).toBe(900);
+    expect(priceOf('pc2')).toBe(SECOND_PC.price);
     expect(firstAt(10, []).kind).toBe('case');
   });
 

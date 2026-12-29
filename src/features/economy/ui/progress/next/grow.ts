@@ -1,6 +1,7 @@
 // How the business grows while nothing is wrong: the part that is the limit, the project that the player has saved for, what the full room needs, more clients
 // (docs/UI.md "The next step"). Pure.
 import { proposed } from '@/features/network/ui/balancerModel';
+import { SECOND_PC } from '../../../sim/machineOffers';
 import type { LevelGoal } from '../leveluiGoal';
 import { projectOf } from '../leveluiProjects';
 import type { Advice, Ask } from './advice';
@@ -15,7 +16,7 @@ const SMALL = 1 / 4;
 /** With less work than this the machines have time for more clients. */
 const QUIET = 0.6;
 /** The projects that come whole: the player gives them a place. */
-const WHOLE: ReadonlySet<string> = new Set(['pc2', 'rack1', 'rack2']);
+const WHOLE: ReadonlySet<string> = new Set([SECOND_PC.id, 'rack1', 'rack2']);
 
 /** What a project that is paid from the money there does; null: it is for another machine, or not for sale now. */
 function projectFix({ s, machines, view }: Ask, { at, price = 0 }: LevelGoal): Pick<Advice, 'fix' | 'why'> | null {
@@ -34,9 +35,15 @@ function projectFix({ s, machines, view }: Ask, { at, price = 0 }: LevelGoal): P
     return null;
   }
   if (WHOLE.has(offer.id)) {
+    // (a PC opens its sheet: the price is that of the plainest one)
+    const isPc = offer.id === SECOND_PC.id;
     return {
-      why: 'One more machine does more jobs at once. You choose where it stands.',
-      fix: { label: 'Buy it', price: offer.price, act: { go: { to: 'whole', id: offer.id } } },
+      why: `One more machine does more jobs at once. You choose ${isPc ? 'its parts and ' : ''}where it stands.`,
+      fix: {
+        label: isPc ? 'Choose its parts, from' : 'Buy it',
+        price: offer.price,
+        act: { go: { to: 'whole', id: offer.id } },
+      },
     };
   }
   const part = (['cpu', 'os'] as const)

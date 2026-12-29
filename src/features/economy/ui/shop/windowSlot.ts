@@ -7,6 +7,7 @@ import {
   copyOpen,
   laptopOpen,
   milestones,
+  newPcOpen,
   osOpen,
   portsOpen,
   roomPowerOpen,
@@ -19,7 +20,18 @@ interface Win {
   shut: () => void;
 }
 
-const FLAGS = [shopOpen, logOpen, almanacOpen, osOpen, laptopOpen, portsOpen, copyOpen, sellOpen, roomPowerOpen];
+const FLAGS = [
+  shopOpen,
+  logOpen,
+  almanacOpen,
+  osOpen,
+  laptopOpen,
+  portsOpen,
+  copyOpen,
+  newPcOpen,
+  sellOpen,
+  roomPowerOpen,
+];
 
 const WINDOWS: readonly Win[] = FLAGS.map((flag) => ({
   open: () => flag.value,

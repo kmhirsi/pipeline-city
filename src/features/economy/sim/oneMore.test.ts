@@ -4,7 +4,8 @@ import type { Game } from '@/worker/game/game';
 import { sharedRig } from '@/worker/game/rack.testkit';
 import { netRig } from '@/worker/game/testkit';
 import { copyPlanOf } from './copyMachine';
-import { SECOND_PC } from './machineOffers';
+import { LOW_PC } from './machineOffers';
+import { newPc } from './newPc/newPc';
 import { oneMore } from './oneMore';
 
 const pc = (): Game => {
@@ -70,17 +71,18 @@ describe('one more like this', () => {
 });
 
 describe('a bare machine from the shop', () => {
-  it('goes back to the shop with its kit, until the player builds it', () => {
+  it('goes back to the shop with its parts, until the player builds it', () => {
     const g = pc(),
-      waits = g.inventory.length;
-    g.purchase(SECOND_PC.id);
-    expect(g.dealSnap().deal).toMatchObject({ kind: 'buy', name: SECOND_PC.name, whole: true });
+      waits = g.inventory.length,
+      order = { layout: LOW_PC, hand: true };
+    newPc(g, order);
+    expect(g.dealSnap().deal).toMatchObject({ kind: 'buy', name: 'PC 2', whole: true });
     expect(g.undoDeal().ok).toBe(true);
     expect([g.money, g.biz.machines.length, g.inventory.length]).toStrictEqual([1_000_000, 1, waits]);
-    g.purchase(SECOND_PC.id);
+    newPc(g, order);
     const made = requireDefined(g.biz.machines[1], 'no PC'),
       cpu = g.inventory.findLast((i) => i.spec === 'cpu2');
-    expect(made.install(requireDefined(cpu, 'no kit').id).ok).toBe(true);
+    expect(made.install(requireDefined(cpu, 'no processor').id).ok).toBe(true);
     expect(g.undoDeal().ok).toBe(false);
   });
 

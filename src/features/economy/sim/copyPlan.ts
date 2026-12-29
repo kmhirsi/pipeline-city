@@ -1,15 +1,13 @@
-// What a copy of a machine takes and costs (GAME.md "A copy of a machine"): the new machine from the shop, then each part that neither comes with it nor lies in Parts.
-// Pure. The sim checks a copy with it and the page shows it, so the price on the screen is the price that is paid.
+// What a new machine takes and costs (GAME.md "A copy of a machine", "The second PC"): a PC from its parts and the delivery, or a bare server from the shop; then each part
+// that neither comes with it nor lies in Parts.
+// Pure. The sim checks a sale with it and the page shows it, so the price on the screen is the price that is paid.
 
 import { usd } from '@/core/sim/usd';
-import { SERVER_BOARD, caseFor } from '../../board/sim/specs';
+import { CASE_TIERS, SERVER_BOARD } from '../../board/sim/specs';
 import type { BuildLayout } from '../../board/sim/buildspecs';
 import type { PurchaseSnap } from '@/worker/game/types';
 import { sellValue } from './economyCatalog';
-import { RACK_OFFERS, SECOND_PC } from './machineOffers';
-
-/** The two fans that hang in the case of every new PC (`Game.hangFans`). */
-const CASE_FANS = ['fan92', 'fan92'];
+import { DELIVERY, RACK_OFFERS, SECOND_PC, specsOf } from './machineOffers';
 
 /** One kind of part of the copy. */
 export interface CopyLine {
@@ -26,14 +24,16 @@ export interface CopyLine {
 }
 
 export interface CopyPlan {
-  /** What the shop sells the bare machine as; null: it sells none now. */
+  /** What the shop sells the machine as; null: it sells none now. */
   offer: PurchaseSnap | null;
+  /** What is paid beside the parts: the delivery of a PC, or a bare server. */
+  base: number;
   lines: CopyLine[];
-  /** The parts of its kit that the copy has no use for: the shop takes them back, for what "Sell" gives. */
+  /** The parts of a server's kit that the copy has no use for: the shop takes them back, for what "Sell" gives. */
   back: { specs: string[]; value: number };
-  /** What is paid: the machine and the bought parts, less what goes back. */
+  /** What is paid: `base` and the bought parts, less what goes back. */
   total: number;
-  /** Why the copy cannot be bought now, or null. */
+  /** Why it cannot be bought now, or null. */
   why: string | null;
 }
 
@@ -55,19 +55,11 @@ interface Bare {
 /** The offer of the shop that a machine with this board comes from. A second rack is no part of it: only a server for a rack that stands. */
 function bareFor({ boardTier, caseTier }: BuildLayout): Bare | null {
   if (boardTier < SERVER_BOARD) {
-    const { id, board, kit } = SECOND_PC;
-    return { id, brings: [`case${caseFor(board)}`, `board${board}`, ...CASE_FANS, ...kit] };
+    return { id: SECOND_PC.id, brings: [] };
   }
   const offer = RACK_OFFERS.find((o) => o.brings.chassis === caseTier && o.brings.rack !== true);
   return offer ? { id: offer.id, brings: [`case${caseTier}`, `board${SERVER_BOARD}`, ...offer.kit] } : null;
 }
-
-const specsOf = ({ caseTier, boardTier, parts, os = 0 }: BuildLayout): string[] => [
-  `case${caseTier}`,
-  `board${boardTier}`,
-  ...parts.map((p) => p.spec),
-  ...(os > 0 ? [`os${os}`] : []),
-];
 
 const countOf = (list: readonly string[], spec: string): number => list.filter((x) => x === spec).length;
 
@@ -101,13 +93,18 @@ function backOf(brings: readonly string[], specs: readonly string[], free: boole
 }
 
 /** Why the shop does not sell the bare machine now, or null. */
-function noMachine({ boardTier }: BuildLayout, offer: PurchaseSnap | undefined): string | null {
+function noMachine({ boardTier, caseTier }: BuildLayout, offer: PurchaseSnap | undefined): string | null {
   if (offer === undefined) {
     return boardTier < SERVER_BOARD
       ? 'the room has no place for one more PC'
       : 'no rack stands here for one more server';
   }
-  return offer.locked ? `${offer.name} is for sale from level ${offer.locked.level}` : (offer.blocked ?? null);
+  if (offer.locked) {
+    return `${offer.name} is for sale from level ${offer.locked.level}`;
+  }
+  return offer.maxCase !== undefined && caseTier > offer.maxCase
+    ? `no free place takes a ${CASE_TIERS[caseTier]?.name ?? 'case of this size'}`
+    : (offer.blocked ?? null);
 }
 
 function lockWords(lines: readonly CopyLine[]): string | null {
@@ -130,11 +127,14 @@ export function planCopy({ layout, purchases, parts, money }: Stock): CopyPlan {
     lines = all.filter(({ line, sold }) => sold || line.buy > 0).map(({ line }) => line),
     missing = all.find(({ line, sold }) => !sold && line.buy > 0)?.line,
     back = backOf(bare?.brings ?? [], specs, offer?.price === 0),
-    total = (offer?.price ?? 0) + lines.reduce((sum, l) => sum + l.price, 0) - back.value,
+    delivery = offer?.price === 0 ? 0 : DELIVERY,
+    base = offer?.id === SECOND_PC.id ? delivery : (offer?.price ?? 0),
+    total = base + lines.reduce((sum, l) => sum + l.price, 0) - back.value,
     poor = money < total ? `it costs ${usd(total)}, and you have ${usd(money)}` : null,
     notSold = missing ? `the shop does not sell ${missing.name}` : null;
   return {
     offer: offer ?? null,
+    base,
     lines,
     back,
     total,

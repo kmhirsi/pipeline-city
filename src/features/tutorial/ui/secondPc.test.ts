@@ -1,19 +1,25 @@
+/* oxlint-disable import/max-dependencies -- the guide plays a real game: the purchase, the place and the sale of a PC */
 import { describe, expect, it } from 'vitest';
 import { machineAccount } from '@/core/ui/testdata.fleet';
 import { must } from '@/features/cpu/sim/must';
+import { LOW_PC } from '@/features/economy/sim/machineOffers';
+import { newPc } from '@/features/economy/sim/newPc/newPc';
+import { sellMachine } from '@/features/economy/sim/whole';
+import { settlePc } from '@/features/economy/sim/newPc/settlePc';
 import { Game } from '@/worker/game/game';
 import { placePc } from '@/worker/game/site/placeGame';
 import { pagesOf } from './dialogue';
 import * as secondPc from './secondPc';
 import { INITIAL_TUTORIAL } from './tutorialTypes';
 
-/** A player at level 10 with a router and a plan, who has just bought one more PC. */
+/** A player at level 10 with a router and a plan, who has just bought one more PC to build it by hand. */
 function inParts(): Game {
   const g = new Game({ seed: 3, preassembled: true, startLevel: 10, economy: { levelGating: false } });
   g.money = 1e6;
-  for (const id of ['router1', 'isp1', 'pc2']) {
+  for (const id of ['router1', 'isp1']) {
     g.purchase(id);
   }
+  newPc(g, { layout: LOW_PC, hand: true });
   g.install(
     must(
       g.inventory.find((i) => i.spec === 'router1'),
@@ -77,9 +83,21 @@ describe('the guide of a new PC', () => {
     expect(cardOf(pc, INITIAL_TUTORIAL, 1)?.step.id).toBe('pc2place');
   });
 
+  it('needs nothing more of a PC that comes built than its place, in view or not', () => {
+    const { first } = inParts().biz;
+    for (const m of first.biz.machines.filter((x) => x !== first)) {
+      sellMachine(m, false);
+    }
+    newPc(first, { layout: LOW_PC });
+    const pc = must(first.biz.machines.at(-1), 'the new PC');
+    expect(cardOf(pc, INITIAL_TUTORIAL, pc.id)).toMatchObject({ step: { id: 'pc2place' }, label: pc.name });
+    settlePc(pc, 'bench');
+    expect([cardOf(pc, INITIAL_TUTORIAL, pc.id), cardOf(pc, INITIAL_TUTORIAL, 1)]).toStrictEqual([null, null]);
+  });
+
   it('leads from the bare case to a PC on the network by its own targets', () => {
     const pc = bought();
-    expect(cardOf(pc)?.label).toBe('PC 2, step 2 of 3');
+    expect(cardOf(pc)?.label).toBe('PC 2, step 1 of 2');
     expect(play(pc, 200)).toStrictEqual({ cards: ['pc2build', 'pc2connect', 'none'], refused: [] });
     expect(pc.machineSummary().clients.length).toBeGreaterThan(0);
   });
@@ -88,7 +106,7 @@ describe('the guide of a new PC', () => {
     const pc = bought();
     pc.biz.room.sharing = 'hand';
     expect(play(pc, 200)).toStrictEqual({ cards: ['pc2build', 'pc2connect', 'pc2clients'], refused: [] });
-    expect(cardOf(pc)).toMatchObject({ label: 'PC 2, step 4 of 4', act: 'ports' });
+    expect(cardOf(pc)).toMatchObject({ label: 'PC 2, step 3 of 3', act: 'ports' });
   });
 
   it('shows the way to the PC while the other one is in view', () => {

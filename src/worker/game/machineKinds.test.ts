@@ -1,12 +1,11 @@
 // The second PC: its sale, what comes with it, the clients it brings, and the names of the machines (shop.ts, business.ts, machineKinds.ts).
 
 import { assert, describe, expect, it } from 'vitest';
-import { SECOND_PC } from '../../features/economy/sim/machineOffers';
+import { LOW_PC, SECOND_PC } from '../../features/economy/sim/machineOffers';
 import * as host from '../host';
 import type { FromSim, ToSim } from '../protocol';
 import { fleetRig } from './fleet.testkit';
 import { Game } from './game';
-import { placePc } from './site/placeGame';
 
 const start = (sandbox: boolean): host.HostState => {
   const h = host.newHost();
@@ -33,46 +32,35 @@ const player = (level: number, money: number): Game => {
 };
 
 describe('the second PC in the shop', () => {
-  it('opens at level 10, for $900', () => {
+  it('opens at level 10, for the price of the plainest PC that serves', () => {
     expect(player(9, 1_000_000).purchase('pc2')).toStrictEqual({
       ok: false,
       reason: 'needs Level 10 (Tech Quarter)',
     });
-    expect(player(10, 899).purchase('pc2').ok).toBe(false);
-    const g = player(10, 900);
+    expect(SECOND_PC.price).toBe(1017);
+    expect(player(10, SECOND_PC.price - 1).purchase('pc2').ok).toBe(false);
+    const g = player(10, SECOND_PC.price);
     expect(g.purchase('pc2').ok).toBe(true);
     expect([g.money, g.biz.machines.length]).toStrictEqual([0, 2]);
   });
 
-  it('comes off and bare, on a board with a network jack, with a starter kit on the shelf', () => {
+  it('comes built and off, on a board with a network jack, with nothing left in Parts', () => {
     const g = player(10, 50_000);
-    const before = g.inventory.length;
+    const before = [...g.inventory];
     g.purchase('pc2');
     const pc = g.biz.machine(2);
     assert.exists(pc);
-    expect([pc.name, pc.powered, pc.board.tier, pc.board.caseTier]).toStrictEqual(['PC 2', false, 1, 1]);
-    expect(pc.board.devices.map((d) => d.spec)).toStrictEqual(['display1', 'fan92', 'fan92']);
-    expect(g.inventory.slice(before).map((i) => i.spec)).toStrictEqual([...SECOND_PC.kit]);
-  });
-
-  it('starts with its kit alone, for a player with no money left', () => {
-    const g = player(10, 50_000);
-    g.purchase('pc2');
-    const pc = g.biz.machine(2);
-    assert.exists(pc);
-    expect(placePc(pc, 'bench').ok).toBe(true);
-    for (const { id } of pc.inventory.slice(-SECOND_PC.kit.length)) {
-      expect(pc.install(id).ok).toBe(true);
-    }
-    for (const cable of pc.missingCables()) {
-      pc.connectCable(cable);
-    }
-    expect(pc.powerButton().ok).toBe(true);
-    for (let i = 0; i < 60; i++) {
-      g.advanceBaseTick();
-    }
-    expect(pc.postError).toBeNull();
-    expect(pc.powered).toBe(true);
+    expect([pc.name, pc.powered, pc.board.tier, pc.board.caseTier, pc.os?.spec.id]).toStrictEqual([
+      'PC 2',
+      false,
+      1,
+      1,
+      'os1',
+    ]);
+    expect(pc.board.devices.map((d) => d.spec).toSorted()).toStrictEqual(
+      ['display1', ...LOW_PC.parts.map((p) => p.spec)].toSorted(),
+    );
+    expect(g.inventory).toStrictEqual(before);
   });
 
   it('waits in Parts, the view stays, and the shop sells one more', () => {

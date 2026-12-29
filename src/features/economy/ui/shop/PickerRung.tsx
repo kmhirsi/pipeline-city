@@ -2,6 +2,7 @@ import type { JSX } from 'preact';
 import { highlight } from '@/app/interaction';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
+import { SECOND_PC } from '../../sim/machineOffers';
 import type * as picker from './picker';
 import { buyStep } from './own/comesIn';
 import { LockBadge, OwnedFoot, TooDear } from './own/OwnedFoot';
@@ -35,9 +36,26 @@ function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
   );
 }
 
+/** A new PC: the player chooses its parts first, and what lies in Parts makes it cheaper than its price here. */
+const ChooseButton = ({ step }: { step: picker.LadderStep }): JSX.Element => (
+  <button
+    type="button"
+    class="primary buy"
+    title="Choose its parts, then its place in the room"
+    onClick={() => {
+      buyStep(step);
+    }}
+  >
+    {step.free === true ? 'Choose' : `From ${fmtMoney(step.price ?? 0)}`}
+  </button>
+);
+
 /** What the rung offers: what you own, the buy button, or why there is none. */
 export function RungFoot({ step }: { step: picker.LadderStep }): JSX.Element | null {
   const { state, reason } = step;
+  if (step.specId === SECOND_PC.id && (state === 'ready' || state === 'poor')) {
+    return <ChooseButton step={step} />;
+  }
   if (state === 'installed' || state === 'crate') {
     return <OwnedFoot step={step} />;
   }

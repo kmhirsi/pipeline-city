@@ -2,12 +2,12 @@
 
 import type { Game } from './game/game';
 import type { Business } from './game/business';
-import { copyWhole, sellWhole } from '../features/economy/sim/wholeCommands';
+import { copyWhole, putPc, sellWhole, wantPc } from '../features/economy/sim/wholeCommands';
 import { powerAll } from '../features/site/sim/fleetPower';
 import * as roomCommands from '../features/site/sim/siteCommands';
 import * as crashReports from './crash';
 import { nameMachine } from './game/machineKinds';
-import { placePc, placeRack, plugRoom } from './game/site/placeGame';
+import { placeRack, plugRoom } from './game/site/placeGame';
 import type { FromSim, MachineSummary, Snapshot, Speed, ToSim } from './protocol';
 import { startGame } from './startGame';
 
@@ -163,7 +163,7 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   setPrice: (g, msg) => refusable(g, 'setPrice', g.setPrice(msg.client, msg.price)),
   promote: (g, msg) => refusable(g, 'promote', g.promote({ type: msg.client, budget: msg.budget, length: msg.length })),
   stopPromotion: (g, msg) => refusable(g, 'stopPromotion', g.stopPromotion(msg.id)),
-  placePc: (g, msg) => refusable(g, 'placePc', placePc(g, msg.place)),
+  placePc: (g, msg) => refusable(g, 'placePc', putPc(g, msg.place)),
   plugRoom: (g) => refusable(g, 'plugRoom', plugRoom(g)),
   placeRack: (g, msg) => refusable(g, 'placeRack', placeRack(g.biz, msg.rack, msg.place)),
   rackAdd: (g, msg) => refusable(g, 'rackAdd', g.rackAdd(msg.kind, { rack: msg.rack, unit: msg.unit })),
@@ -197,6 +197,7 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   },
   readMachine: (g) => [{ type: 'machine', machine: g.id, snapshot: g.snapshot() }],
   nameMachine: (g, msg) => refusable(g, 'nameMachine', nameMachine(g, msg.name)),
+  newPc: (g, msg) => refusable(g, 'newPc', wantPc(g, msg.order)),
   copyMachine: (g) => refusable(g, 'copyMachine', copyWhole(g)),
   powerAll: (g, msg) => refusable(g, 'powerAll', powerAll(g.biz, msg.on)),
   requestSave: (g) => [{ type: 'saved', save: g.toSave() }],

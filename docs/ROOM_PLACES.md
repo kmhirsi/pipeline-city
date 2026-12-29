@@ -68,6 +68,7 @@ Free space with all places taken (measured in the plan):
 
 Built. How the room and the bar show it: [`render/interact.md`](render/interact.md) "In the hand".
 
+- A PC that comes built needs only its place: its cords to the room go in by themselves, and it starts (`economy/sim/newPc/settlePc.ts`).
 - A PC and a rack come **into Parts**, not into the room. They wait there, off, with no cord, and are at once in the hand. A server still goes into a rack, by its unit.
 - Drag it out, or press "Place it" and then a place, or use Tab and Enter in the bar: each free place that takes it lights up on the floor or on its board, in the accent colour (`dropmarker.ts`, `0x3be3ff`). The place under the pointer is brighter, the machine stands in it, and its shelf shows as a ghost. A full rack also shows, in a dashed line, how far a server comes out.
 - A place that is taken or too small does not light. Over it the label says why ("a full tower is too high for under the desk").

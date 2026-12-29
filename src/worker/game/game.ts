@@ -56,7 +56,6 @@ import * as orders from '../../features/economy/sim/orders/orders';
 import * as keys from '../../features/economy/sim/keys';
 import * as machine from '../../features/board/sim/game/machine';
 import * as machineBoot from '../../features/board/sim/game/machineBoot';
-import type { MachineOffer } from '../../features/economy/sim/machineOffers';
 import { FIRST_MACHINE, freeName } from './machineKinds';
 import * as machineTick from '../../features/board/sim/game/machineTick';
 import { pacerFor } from '../../features/board/sim/game/pace';
@@ -247,14 +246,12 @@ export class Game extends GameState {
     return new Game({ seed: (biz.first.seed + Math.imul(who.id - 1, SEED_STEP)) >>> 0 }, biz, who);
   }
 
-  /** A PC from the shop, off, in Parts until the player gives it a place (`placePc`): its case and board, its kit on the shelf. The view stays where it is. */
-  addPc({ board, kit }: MachineOffer): Game {
+  /** A PC from the shop, off, in Parts until the player gives it a place (`placePc`): its case with its board, and nothing in it. The view stays where it is. */
+  addPc({ caseTier, boardTier }: { caseTier: number; boardTier: number }): Game {
     const { biz } = this;
     const pc = Game.join(biz, { id: biz.nextMachineId, kind: 'pc', name: freeName(biz.machines, 'PC'), place: null });
-    pc.board.caseTier = boardSim.caseFor(board);
-    pc.board.tier = board;
+    pc.board = boardSim.createBoard(boardTier, caseTier);
     pc.syncRates(false);
-    this.inventory.push(...kit.map((spec) => ({ id: `inv${this.nextInvId++}`, spec })));
     return pc;
   }
 

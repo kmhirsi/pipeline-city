@@ -1,0 +1,201 @@
+/* The sheet of a new PC (NewPcWindow.tsx): its parts on the left, its price on the right. Sizes are relative (docs/UI.md "Scaling"). */
+
+#hud .k-win.copy-win.wide {
+  width: min(100%, 62rem);
+}
+
+.np-tabs {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.np-tabs > button {
+  flex: none;
+}
+
+.np-tabs i {
+  color: var(--k-ink-3);
+  font-style: normal;
+}
+
+.np-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1.2rem;
+  min-height: 0;
+}
+
+.np-rows {
+  overflow-y: auto;
+  min-height: 0;
+  max-height: 34rem;
+  scrollbar-width: thin;
+}
+
+.np-rows li {
+  border-bottom: 1px solid var(--k-line);
+}
+
+.np-rows li.open {
+  background: var(--k-cell);
+}
+
+#hud .np-row,
+#hud .np-option {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto 4.2rem;
+  gap: 0.8rem;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--k-ink);
+  font: 500 0.95rem/1.25 var(--f-sans);
+  text-align: left;
+}
+
+#hud .np-option {
+  grid-template-columns: 2.2rem minmax(0, 1fr) auto;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.9rem;
+}
+
+#hud .np-option.on {
+  box-shadow: inset 0.2rem 0 0 var(--k-accent);
+}
+
+#hud .np-option:disabled {
+  color: var(--k-ink-3);
+}
+
+#hud .np-row:hover,
+#hud .np-option:hover:enabled {
+  background: var(--k-cell-2);
+}
+
+.np-options {
+  padding: 0 0.5rem 0.5rem 3.4rem;
+}
+
+.np-name i {
+  display: block;
+  color: var(--k-ink-3);
+  font: 400 0.82rem/1.3 var(--f-sans);
+}
+
+.np-cost {
+  color: var(--k-ink);
+  font: 600 1.05rem/1 var(--f-cond);
+  text-align: right;
+}
+
+.np-cost.own {
+  color: var(--ok);
+  font: 500 0.88rem/1 var(--f-sans);
+}
+
+.np-option:disabled .np-cost {
+  color: var(--k-ink-3);
+}
+
+.np-change {
+  color: var(--k-ink-2);
+  font-size: 0.88rem;
+  text-align: right;
+}
+
+/* (the button stays in view: what stands over it scrolls when the window is low) */
+.np-bill {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-height: 0;
+}
+
+.np-facts {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 0.7rem;
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+
+.np-facts > .art {
+  align-self: center;
+}
+
+.np-checks li,
+.np-why {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.12rem 0;
+  font: 400 0.93rem/1.3 var(--f-sans);
+}
+
+.np-checks svg,
+.np-why svg {
+  flex: none;
+}
+
+.np-checks .good svg {
+  color: var(--ok);
+}
+
+.np-checks .bad,
+.np-why {
+  color: var(--warn);
+}
+
+.np-money p {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.18rem 0;
+  color: var(--k-ink-2);
+  font: 400 0.93rem/1.3 var(--f-sans);
+}
+
+.np-money b {
+  color: var(--k-ink);
+}
+
+.np-money .main {
+  margin: 0.25rem 0;
+  border-top: 1px solid var(--k-line);
+  color: var(--k-ink);
+  font: 600 1.5rem/1.3 var(--f-cond);
+}
+
+.np-hand {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  color: var(--k-ink);
+  font: 500 0.93rem/1.3 var(--f-sans);
+}
+
+.np-hand i {
+  display: block;
+  color: var(--k-ink-3);
+  font: 400 0.85rem/1.3 var(--f-sans);
+}
+
+@media (width <= 48em) {
+  .np-sheet {
+    grid-template-rows: auto;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+
+  .np-rows {
+    overflow: visible;
+    max-height: none;
+  }
+}

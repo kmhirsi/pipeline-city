@@ -1,8 +1,7 @@
 import type { JSX } from 'preact';
-import * as boardSim from '@/features/board/sim/specs';
 import { rem } from '@/core/ui/kit/units';
 import { thumbOf, thumbsVersion } from '@/features/board/render/thumbs';
-import { SECOND_PC } from '../../sim/machineOffers';
+import { LOW_PC, SECOND_PC } from '../../sim/machineOffers';
 import { bodyOf } from './art/bodyOf';
 
 // Inline SVG illustrations of each part, drawn from its spec: a CPU die with its pipeline per tier, RAM sticks (count
@@ -26,7 +25,7 @@ export function PartArt({
   // the real thing first: the picture the board's own art renders (reading the version re-renders this when it arrives)
   void thumbsVersion.value;
   // (a whole PC shows the case it comes in)
-  const url = thumbOf(id === SECOND_PC.id ? `case${boardSim.caseFor(SECOND_PC.board)}` : id);
+  const url = thumbOf(id === SECOND_PC.id ? `case${LOW_PC.caseTier}` : id);
 
   // (`fill`: as wide as its box, whatever that is; else `size` design units)
   const width = fill === true ? '100%' : rem(size);

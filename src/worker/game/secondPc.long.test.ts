@@ -1,4 +1,4 @@
-// The second PC pays: built from its own kit, as its guide builds it, it brings in clearly more than one good PC alone, and the reputation holds. (When it
+// The second PC pays: the plainest one that the shop builds, it brings in clearly more than one good PC alone, and the reputation holds. (When it
 // made all clients come twice as often, the first PC had too much work: its clients waited, and the reputation fell for both.)
 
 import { expect, test } from 'vitest';
@@ -6,8 +6,8 @@ import { must } from '../../features/cpu/sim/must';
 import { CAMPAIGN_POWER_RATE } from '../../features/economy/sim/economy';
 import { LEVELS } from '../../features/economy/sim/levels';
 import { SECOND_PC } from '../../features/economy/sim/machineOffers';
+import { settlePc } from '../../features/economy/sim/newPc/settlePc';
 import { Game } from './game';
-import { placePc } from './site/placeGame';
 
 const LEVEL = 11;
 const START = 1000;
@@ -87,13 +87,13 @@ function run(g: Game): { income: number; reputation: number } {
   return { income: (g.money - from) / (TICKS / 60), reputation };
 }
 
-/** The same player with the second PC, built from its kit with a drive and an OS: the router shares the clients. */
+/** The same player with the second PC, the plainest one of the shop: it comes built, and the router shares the clients. */
 function withSecondPc(seed: number): Game {
   const g = player(seed);
   g.purchase(SECOND_PC.id);
   const second = must(g.biz.machine(2), 'PC 2');
-  placePc(second, 'bench');
-  build(second, [...SECOND_PC.kit, 'ssd1', 'os1']);
+  settlePc(second, 'bench');
+  expect(second.powered).toBe(true);
   return g;
 }
 
@@ -113,7 +113,7 @@ function mean(make: (seed: number) => Game): { income: number; reputation: numbe
   return { income: of('income'), reputation: of('reputation') };
 }
 
-test('the second PC with its kit, a drive and an OS brings in clearly more than one good PC alone, at no cost to the reputation', () => {
+test('the plainest second PC brings in clearly more than one good PC alone, at no cost to the reputation', () => {
   const one = mean(player);
   for (const two of [mean(withSecondPc), mean(splitByHand)]) {
     expect(two.income).toBeGreaterThan(1.3 * one.income);

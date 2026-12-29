@@ -17,6 +17,7 @@ const PANELS: readonly signals.Signal<boolean>[] = [
   state.osOpen,
   state.portsOpen,
   state.copyOpen,
+  state.newPcOpen,
   state.sellOpen,
   state.roomPowerOpen,
   state.laptopOpen,

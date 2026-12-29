@@ -4,6 +4,7 @@ import type { Balancing } from '../features/network/sim/balancer';
 import type { RemoteAct } from '../features/network/sim/controller';
 import type { ClientType } from '../features/network/sim/ports';
 import type { UplinkPart } from '../features/network/sim/uplink';
+import type { PcOrder } from '../features/economy/sim/newPc/newPc';
 import type { PlaceId } from '../worker/game/site/places';
 import type { GearKind, RackId } from '../worker/game/site/racks';
 import type { CircuitId, Outlet } from '../features/site/sim/types';
@@ -140,6 +141,8 @@ export const powerButtonAt = command((machine: number) => ({ type: 'powerButton'
 export const nameMachine = command((machine: number, name: string) => ({ type: 'nameMachine', machine, name }));
 /** Buys and builds one more machine like the one in view. */
 export const copyMachine = command(() => ({ type: 'copyMachine' }));
+/** Buys one more PC with these parts, or like another PC; it waits in Parts for its place. */
+export const newPc = command((order: PcOrder) => ({ type: 'newPc', order }));
 /** Starts or stops every machine. */
 export const powerAll = command((on: boolean) => ({ type: 'powerAll', on }));
 /** The laptop: the price for a type of client; start or change a campaign for it (the budget and length are places in the lists on offer); stop one. */

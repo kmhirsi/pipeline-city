@@ -11,17 +11,22 @@ import { purchasesOf } from '@/worker/game/snapshotPlayer';
 import type { Result } from '@/worker/game/types';
 import { planCopy } from './copyPlan';
 import type * as plans from './copyPlan';
+import { deliverPc } from './newPc/deliverPc';
+import { fitParts, fitSpec } from './newPc/fitAll';
 
-const gameLayout = ({ board, os }: Game): builds.BuildLayout =>
+export const gameLayout = ({ board, os }: Game): builds.BuildLayout =>
   layoutOf({ caseTier: board.caseTier, boardTier: board.tier, devices: board.devices, os: os?.spec.tier ?? 0 });
 
-export const copyPlanOf = (g: Game): plans.CopyPlan =>
+/** What a machine with these parts takes and costs now. */
+export const planOf = (g: Game, layout: builds.BuildLayout): plans.CopyPlan =>
   planCopy({
-    layout: gameLayout(g),
+    layout,
     purchases: purchasesOf(g),
     parts: g.inventory.map((i) => i.spec),
     money: g.money,
   });
+
+export const copyPlanOf = (g: Game): plans.CopyPlan => planOf(g, gameLayout(g));
 
 /** The next free name after a name of the player's own: "Web box", "Web box 2". */
 export function nextName(name: string, taken: readonly string[]): string {
@@ -33,35 +38,6 @@ export function nextName(name: string, taken: readonly string[]): string {
       return next;
     }
   }
-}
-
-/** Fits a part of this spec from the shelf, the last one that came: a new part before a used one. */
-function fit(g: Game, spec: string, slot?: string): boolean {
-  const item = g.inventory.findLast((i) => i.spec === spec);
-  return item !== undefined && g.install(item.id, slot).ok;
-}
-
-/** The parts, each in the slot that it has in the first machine. A part can need another one first (a cooler its processor), so it goes round until nothing more goes in. */
-function fitParts(g: Game, { caseTier, boardTier, parts }: builds.BuildLayout): number {
-  for (const d of g.board.devices.filter((x) => getSpec(x.spec)?.kind === 'fan')) {
-    g.uninstall(d.id);
-  }
-  if (g.board.caseTier !== caseTier) {
-    fit(g, `case${caseTier}`);
-  }
-  if (g.board.tier !== boardTier) {
-    fit(g, `board${boardTier}`);
-  }
-  if (g.board.caseTier !== caseTier) {
-    fit(g, `case${caseTier}`); // (the smaller case waits for the smaller board)
-  }
-  let left = [...parts],
-    before = 0;
-  do {
-    before = left.length;
-    left = left.filter((p) => !fit(g, p.spec, p.slot));
-  } while (left.length > 0 && left.length < before);
-  return left.length;
 }
 
 /** The id that a drive or a set of `from` has in `to`: the one in the same place. */
@@ -79,7 +55,7 @@ function copyDrives(from: Game, to: Game): void {
     to.setSpareBay(bay, true);
   }
   if (from.os) {
-    fit(to, from.os.spec.id, from.osDrive(from.os.deviceId)?.slot);
+    fitSpec(to, from.os.spec.id, from.osDrive(from.os.deviceId)?.slot);
   }
   const { spoolSlots, spoolOff, spoolAlloc, dataReserve } = from.osCfg,
     moved = (table: Record<string, number>): Record<string, number> =>
@@ -158,6 +134,34 @@ function buy(g: Game, { offer, lines, back }: plans.CopyPlan): Game {
   return made;
 }
 
+/** The name of a copy, when the player has given the first one a name of his own. */
+function ownName({ name, biz }: Game): { name?: string } {
+  const taken = biz.machines.map((m) => m.name);
+  return /^(?:PC|Server) \d+$/u.test(name) ? {} : { name: nextName(name, taken) };
+}
+
+/** The new machine with its parts in, from the shop and from Parts: a PC in Parts, a server in its rack. */
+function builtOf(g: Game, plan: plans.CopyPlan): { made: Game; left: number } {
+  const layout = gameLayout(g),
+    own = ownName(g);
+  if (g.kind === 'pc') {
+    return deliverPc(g, { plan, layout, ...own });
+  }
+  const made = Object.assign(buy(g, plan), own),
+    left = fitParts(made, layout);
+  giveBack(g, plan.back.specs);
+  return { made, left };
+}
+
+/** One more machine like this one, built and off: a PC waits in Parts for its place. */
+export function buildLike(g: Game, plan: plans.CopyPlan): { made: Game; left: number } {
+  const built = builtOf(g, plan),
+    { made } = built;
+  copyDrives(g, made);
+  copySetup(g, made);
+  return built;
+}
+
 /** One more machine like this one, built, plugged and off, a PC at the first free place that takes it. It is the machine in view from then on. */
 export function copyMachine(g: Game): Result<{ machine: number }> {
   const plan = copyPlanOf(g);
@@ -165,24 +169,16 @@ export function copyMachine(g: Game): Result<{ machine: number }> {
     return { ok: false, reason: plan.why };
   }
   const { biz } = g,
-    names = biz.machines.map((m) => m.name),
-    made = buy(g, plan);
-  if (!/^(?:PC|Server) \d+$/u.test(g.name)) {
-    made.name = nextName(g.name, names);
-  }
+    { made, left } = buildLike(g, plan);
   if (made.kind === 'pc') {
-    placePc(made, freePlace(biz, Math.max(g.board.caseTier, made.board.caseTier)));
+    placePc(made, freePlace(biz, made.board.caseTier));
+    copySetup(g, made); // (the cords to the room go in now that it stands there)
   }
-  const left = fitParts(made, gameLayout(g)),
-    stored = made.kind === 'pc' && made.place === null;
-  copyDrives(g, made);
-  copySetup(g, made);
-  giveBack(g, plan.back.specs);
   biz.focus = made.id;
   made.pacer.show();
   made.note(
     'install',
-    `${made.name} is built like ${g.name}${left > 0 ? `: ${left} parts did not go in, they are in Parts` : ''}${stored ? '. It waits in Parts for a place in the room' : ''}`,
+    `${made.name} is built like ${g.name}${left > 0 ? `: ${left} parts did not go in, they are in Parts` : ''}`,
   );
   return { ok: true, machine: made.id };
 }

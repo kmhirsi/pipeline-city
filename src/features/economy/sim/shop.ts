@@ -7,9 +7,10 @@ import { catalog, spareValue, usd } from './economy';
 import type { Game } from '@/worker/game/game';
 import { lockText } from '@/worker/game/internal';
 import { levelDef, unlockLevelOf } from './levels';
-import { SECOND_PC } from './machineOffers';
+import { LOW_PC, SECOND_PC } from './machineOffers';
+import { newPc } from './newPc/newPc';
 import { deliverRoom, roomOffers } from './roomOffers';
-import { caseFor } from '../../board/sim/specs';
+import { PC_CASES } from '../../board/sim/specs';
 import { noRoomFor } from '@/worker/game/site/placeGame';
 import type { PurchaseSnap, Result } from '@/worker/game/types';
 import { watchBuy } from './watchBuy';
@@ -23,10 +24,6 @@ function deliver(g: Game, offer: PurchaseSnap): string {
     // An ISP plan is an account purchase: it applies at once (no inventory item) and a higher plan replaces it.
     g.ispTier = isp.tier;
     g.progress.ispBought = true;
-    return '';
-  }
-  if (offer.kind === 'pc') {
-    g.addPc(SECOND_PC);
     return '';
   }
   if (offer.kind === 'rack') {
@@ -91,6 +88,10 @@ export function purchase(this: Game, itemId: string, n = 1): Result<{ invId: str
   const why = refusal(this, offer, n);
   if (why !== null) {
     return { ok: false, reason: why };
+  }
+  if (offer.kind === 'pc') {
+    const r = newPc(this, { layout: LOW_PC });
+    return r.ok ? { ok: true, invId: '' } : r;
   }
   const total = offer.price * n,
     name = n === 1 ? offer.name : `${n} x ${offer.name}`;
@@ -162,13 +163,18 @@ export function priceText(this: Game, price: number): string {
   return this.sandbox ? '(sandbox: free)' : `for ${usd(price)}`;
 }
 
-/** One more PC, for as long as the room has a place for it. */
+/** One more PC, for as long as the room has a place for it. A big case has fewer places. */
 function pcOffer(g: Game): PurchaseSnap {
-  const { id, name, description, board, price: list } = SECOND_PC,
+  const { id, name, description, price: list } = SECOND_PC,
     price = g.cost(list),
-    blocked = noRoomFor(g.biz, { kind: 'pc', caseTier: caseFor(board) }),
-    snap: PurchaseSnap = { id, name, kind: 'pc', price, affordable: g.money >= price, description };
-  return blocked === null ? snap : { ...snap, blocked };
+    snap: PurchaseSnap = { id, name, kind: 'pc', price, affordable: g.money >= price, description },
+    most = PC_CASES.findLast(({ tier }) => noRoomFor(g.biz, { kind: 'pc', caseTier: tier }) === null)?.tier,
+    blocked = noRoomFor(g.biz, { kind: 'pc', caseTier: LOW_PC.caseTier });
+  return {
+    ...snap,
+    ...(blocked === null ? {} : { blocked }),
+    ...(most === undefined || most === PC_CASES.at(-1)?.tier ? {} : { maxCase: most }),
+  };
 }
 
 /**

@@ -159,6 +159,15 @@ The player watches and works the servers.
 
 Part: Room.
 
+### Buy a new PC
+
+The player chooses the parts of one more PC, and it works at the place that he gives it.
+
+1. The player opens the sheet from the shop or from the next step. `src/features/economy/ui/newPc/NewPcWindow.tsx` Frame: The sheet of a new PC
+2. A good build is filled in, and he can change each part. `src/features/economy/ui/newPc/pcRows.ts`
+3. The sim takes one price and builds the PC. `src/features/economy/sim/newPc/newPc.ts`
+4. At its place the PC takes its cords and starts. `src/features/economy/sim/newPc/settlePc.ts`
+
 ### Place a second PC or a rack
 
 The player puts a machine where it fits in the room.

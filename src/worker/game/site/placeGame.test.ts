@@ -177,6 +177,7 @@ describe('a rack and the places', () => {
     host.handleMessage(h, { type: 'placeRack', rack: 'half', place: 'w-low' });
     const biz = must(h.business, 'the business');
     expect([biz.machine(2)?.place, biz.site.racks.stands.get('half')?.place]).toStrictEqual(['c-high', 'w-low']);
+    host.handleMessage(h, { type: 'powerButton', machine: 2 }); // (a PC that comes built starts at its place)
     expect(host.handleMessage(h, { type: 'placePc', machine: 2, place: 'w-low' })[0]).toStrictEqual({
       type: 'error',
       message: 'placePc: West wall, foot of the shelf: something stands there',

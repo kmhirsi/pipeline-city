@@ -118,6 +118,8 @@ export interface PurchaseSnap {
   /** Set while the player level is below the item's unlock level (campaign only): show a greyed tile "Level N". */
   locked?: { level: number; name: string };
   description?: string;
+  /** The biggest case that a new PC can have, while no free place takes the biggest ones. */
+  maxCase?: number;
 }
 
 /** A part you own but have not installed. */

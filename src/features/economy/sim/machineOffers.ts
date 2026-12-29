@@ -1,34 +1,52 @@
 // The machines the shop sells (GAME.md "The second PC", docs/SERVER_RACK.md). Data only: `shop.ts` sells one, `levelsTable.ts` says at which level.
 
 import type { GearKind, RackKind } from '@/worker/game/site/racks';
+import type { BuildLayout } from '../../board/sim/buildspecs';
 import { DEEP_CHASSIS, SHORT_CHASSIS } from '../../board/sim/specs';
+import { offerPrice } from './economyCatalog';
 
-export interface MachineOffer {
-  /** The id in the shop and in the unlock table. */
-  id: string;
-  name: string;
-  price: number;
-  /** The tier of the board it comes with, in the smallest case that holds it. */
-  board: number;
-  /** The parts that go on the shelf with it. */
-  kit: readonly string[];
-  description: string;
-}
+/** What the shop takes to bring a new PC, on top of the list price of its parts. */
+export const DELIVERY = 200;
 
 /**
- * One more PC, the second one or any after it: as many as the room has places for. Its board has a network jack (the Starter board has none), and a kit comes with it: a player who spent his last dollar on it can still
- * build it and switch it on. The processor and the memory are good ones, so that the gain shows at once: with weak parts the new PC is too slow for two types
- * of client of level 10, and two PCs earn hardly more than one (GAME.md "The second PC").
+ * The cheapest PC that starts and serves clients, with new parts: "Low price" on the sheet of the new PC. Its board has a network jack (the Starter board has none), and its
+ * processor and memory are good ones: with weaker parts the new PC is too slow for two types of client of level 10, and two PCs earn hardly more than one (GAME.md "The second PC").
  */
-export const SECOND_PC: MachineOffer = {
+export const LOW_PC: BuildLayout = {
+  caseTier: 1,
+  boardTier: 1,
+  parts: [
+    { spec: 'fan92', slot: 'front0' },
+    { spec: 'fan92', slot: 'front1' },
+    { spec: 'cpu2', slot: 'cpu0' },
+    { spec: 'cooler1', slot: 'cooler0' },
+    { spec: 'fan120', slot: 'cooler0.fan0' },
+    { spec: 'ram2', slot: 'dimm0' },
+    { spec: 'psu1', slot: 'atx0' },
+    { spec: 'ssd1', slot: 'sata0' },
+  ],
+  os: 1,
+};
+
+/** Every part of a PC as the shop sells it, its case, its board and its OS too. */
+export const specsOf = ({ caseTier, boardTier, parts, os = 0 }: BuildLayout): string[] => [
+  `case${caseTier}`,
+  `board${boardTier}`,
+  ...parts.map((p) => p.spec),
+  ...(os > 0 ? [`os${os}`] : []),
+];
+
+/**
+ * One more PC, the second one or any after it: as many as the room has places for. The player chooses its parts and pays their list price and the delivery (`newPc/newPc.ts`).
+ * Its price here is that of `LOW_PC`: what the player saves for.
+ */
+export const SECOND_PC = {
   id: 'pc2',
   name: 'New PC',
-  price: 900,
-  board: 1,
-  kit: ['cpu2', 'psu1', 'ram2', 'cooler1', 'fan120'],
+  price: specsOf(LOW_PC).reduce((sum, spec) => sum + (offerPrice(spec) ?? 0), DELIVERY),
   description:
-    'One more PC, with clients of its own. You get a Micro tower with a Basic board, two fans and a starter kit of parts. It waits in Parts: you choose its place in the room, then you build it.',
-};
+    'One more PC, with clients of its own. You choose its parts and its place in the room. It comes built, with its cables and its OS, and starts by itself.',
+} as const;
 
 export interface RackOffer {
   /** The id in the shop and in the unlock table. */

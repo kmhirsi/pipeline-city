@@ -6,7 +6,7 @@ import { netRig } from '@/worker/game/testkit';
 import { handleMessage, newHost } from '@/worker/host';
 import { offerPrice, SELL_RATE } from './economyCatalog';
 import { copyMachine } from './copyMachine';
-import { RACK_OFFERS, SECOND_PC } from './machineOffers';
+import { DELIVERY, RACK_OFFERS, SECOND_PC } from './machineOffers';
 import { rackWorth, sellMachine, sellRack, worthOf } from './whole';
 
 /** Two PCs that are alike, the second one in view and with the web clients. */
@@ -131,7 +131,8 @@ describe('a whole PC is sold', () => {
     pc.money = 1_000_000;
     pc.purchase(SECOND_PC.id);
     const { shell, parts } = worthOf(requireDefined(pc.biz.machines[1], 'no PC'));
-    expect(shell + parts + price(SECOND_PC.kit)).toBeLessThan(SECOND_PC.price);
+    // (the parts bring 80 % and the delivery nothing: no money comes from buying and selling)
+    expect(shell + parts).toBeLessThanOrEqual(SELL_RATE * (SECOND_PC.price - DELIVERY));
   });
 
   it.each(RACK_OFFERS.map((o) => o.id))('%s in pieces brings most of its price, never more', (id) => {

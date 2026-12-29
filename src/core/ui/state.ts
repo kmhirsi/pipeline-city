@@ -15,6 +15,7 @@ export {
   closeShop,
   controlsOpen,
   copyOpen,
+  newPcOpen,
   fitTarget,
   galleryOpen,
   gameMenuOpen,

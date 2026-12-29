@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { must } from '@/core/sim/must';
 import { SECOND_PC } from '@/features/economy/sim/machineOffers';
+import { settlePc } from '@/features/economy/sim/newPc/settlePc';
 import { Game } from '@/worker/game/game';
-import { placePc } from '@/worker/game/site/placeGame';
 import { BOUNDS, INTERNET_FEE, MINUTE, PRICES } from './config';
 import { NEUTRAL } from './market';
 import type { TypeSnap } from './snapTypes';
@@ -18,26 +18,11 @@ const ticks = (g: Game, n: number): Game => {
 const at = (startLevel: number, startMoney = 5000, seed = 4): Game =>
   new Game({ seed, preassembled: true, startLevel, economy: { startMoney } });
 
-/** Buys the second PC and builds it from its kit, a drive and an OS. */
+/** Buys the second PC, which comes built, and puts it on the bench: it starts there. */
 function secondPc(g: Game): Game {
   g.purchase(SECOND_PC.id);
   const pc = must(g.biz.machine(2), 'PC 2');
-  placePc(pc, 'bench');
-  for (const id of ['ssd1', 'os1']) {
-    pc.purchase(id);
-  }
-  for (const spec of [...SECOND_PC.kit, 'ssd1', 'os1']) {
-    pc.install(
-      must(
-        pc.inventory.find((i) => i.spec === spec),
-        spec,
-      ).id,
-    );
-  }
-  for (const cable of [...pc.missingCables(), 'lan']) {
-    pc.connectCable(cable);
-  }
-  pc.powerButton();
+  settlePc(pc, 'bench');
   return pc;
 }
 
@@ -123,7 +108,7 @@ describe('the business in a game', () => {
     const metered = (g.wattTicks + second.wattTicks) / 3600;
     expect(sum(booked.map((r) => r.power)) / (metered * g.cfg.powerRatePerWh)).toBeCloseTo(1, 1);
     expect(must(purchases[0], 'the purchase')).toMatchObject({
-      names: expect.arrayContaining(['New PC']) as unknown,
+      names: expect.arrayContaining(['PC 2']) as unknown,
     });
   });
 

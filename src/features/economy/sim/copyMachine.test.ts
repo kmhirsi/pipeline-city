@@ -1,12 +1,15 @@
+/* oxlint-disable import/max-dependencies -- the copy of a PC and of a server, with the room, the rack and the messages */
 import { describe, expect, it } from 'vitest';
 import { layoutOf } from '../../board/sim/buildspecs';
 import { requireDefined } from '../../board/sim/requireDefined';
-import type { Game } from '@/worker/game/game';
+import { Game } from '@/worker/game/game';
+import { placePc } from '@/worker/game/site/placeGame';
+import { PLACES } from '@/worker/game/site/places';
 import { handleMessage, newHost } from '@/worker/host';
 import { rackRig } from '@/worker/game/rack.testkit';
 import { netRig } from '@/worker/game/testkit';
-import { copyMachine, copyPlanOf, nextName } from './copyMachine';
-import { sellValue } from './economyCatalog';
+import { copyMachine, copyPlanOf, nextName, planOf } from './copyMachine';
+import { DELIVERY } from './machineOffers';
 
 const built = ({ board, os }: Game): unknown => {
   const { parts, ...rest } = layoutOf({
@@ -25,6 +28,9 @@ const pc = (money = 1_000_000, gated = false): Game => {
   g.money = money;
   return g;
 };
+
+/** The free places that take the biggest case. */
+const BIG_PLACES = PLACES.filter((p) => p.takes.includes('pc') && !['under', 'desk'].includes(p.id)).map((p) => p.id);
 
 const copyOf = (g: Game): Game => {
   const r = copyMachine(g);
@@ -53,18 +59,27 @@ describe('a copy of a PC', () => {
     expect(g.money).toBe(1_000_000 - total);
   });
 
-  it('leaves nothing of its kit in Parts: the shop takes it back for what "Sell" gives, and the price is less by that', () => {
+  it('costs its parts at the price of the shop and the delivery, and leaves nothing in Parts', () => {
     const g = pc(),
-      own = { id: 'own', spec: 'cpu2' };
-    g.inventory.push(own);
-    const parts = [...g.inventory],
-      { back, total, offer, lines } = copyPlanOf(g),
-      bought = lines.reduce((sum, l) => sum + l.price, requireDefined(offer, 'no offer').price);
-    expect(back.specs).toContain('cpu2');
-    expect(back.value).toBe(back.specs.reduce((sum, spec) => sum + sellValue(spec), 0));
-    expect(total).toBe(bought - back.value);
+      own = { id: 'own', spec: 'gpu1' };
+    g.inventory = [own];
+    const { back, total, lines } = copyPlanOf(g);
+    expect(back).toStrictEqual({ specs: [], value: 0 });
+    expect(total).toBe(lines.reduce((sum, l) => sum + l.price, DELIVERY));
     copyOf(g);
-    expect(g.inventory).toStrictEqual(parts);
+    expect(g.inventory).toStrictEqual([own]);
+  });
+
+  it('is refused while no free place takes its case', () => {
+    const g = pc();
+    for (const place of BIG_PLACES) {
+      placePc(Game.join(g.biz, { id: g.biz.nextMachineId, kind: 'pc', name: place, place: null }), place);
+    }
+    const layout = { caseTier: 3, boardTier: 1, parts: [] },
+      offer = g.extraOffers().find((o) => o.id === 'pc2');
+    expect(offer?.maxCase).toBe(1);
+    expect(planOf(g, layout).why).toBe('no free place takes a Full tower');
+    expect(planOf(g, { ...layout, caseTier: 1 }).why).toBeNull();
   });
 
   it('needs no more money than its price', () => {
