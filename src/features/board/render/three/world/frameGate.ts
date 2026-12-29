@@ -2,10 +2,8 @@
 // What holds a frame of the 3D world back (board3d.ts): the frame rate's gate, a stage that covers the room, a new picture whose programs still
 // link; and the auto-adjust's watch over slow frames.
 import { autoStep, graphics, nextStep, watchFps } from '@/app/graphics';
-import { played } from '@/app/store';
 import { bootStage } from '@/app/boot';
 import { lampsMove } from '@/app/menu/lamps';
-import { buildOpen, galleryOpen } from '@/core/ui/state';
 import { startArtPrograms } from '@/core/render/three/artprograms';
 import { doneOf, linked, startShadowPrograms } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
@@ -14,6 +12,7 @@ import { prime, sliceOf } from '@/core/render/three/linkwait';
 import { cityChanging } from '@/features/room/render/three/room3d/citychange';
 import { install } from './build';
 import { resetWatches } from './clock';
+import { roomRests } from './covers';
 import { laterPrograms } from './later';
 import { buildsAside } from './pcs';
 import { landed } from './partplay';
@@ -32,12 +31,10 @@ const drawn = (w: World, now: number): void => {
 };
 
 /**
- * Gallery or Build my PC (the main menu's, `Hud.tsx`) covers the whole screen with an opaque stage that draws in its own context: the room
- * is not drawn behind it. The canvas keeps its last picture and the room's time stands still, so it is the same on return. A new picture's
+ * A window covers the room (`covers.ts`): it is not drawn behind it. The canvas keeps its last picture and the room's time stands still, so it is the same on return. A new picture's
  * programs still link meanwhile (`warmed`, `linking`): a graphics change made there is ready on return.
  */
-const covered = ({ clock, held }: World): boolean =>
-  clock.revealed && held.warmed && !held.linking && !played.peek() && (galleryOpen.peek() || buildOpen.peek());
+const covered = ({ clock, held }: World): boolean => clock.revealed && held.warmed && !held.linking && roomRests();
 
 /** A stage covers the room: the frame stops here. (The frame rate the graphics settings show stays live: the page's, which the stage's draw sets.) */
 const coveredTick = (w: World, now: number): boolean => {
