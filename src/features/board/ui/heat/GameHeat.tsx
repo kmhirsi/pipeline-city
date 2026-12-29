@@ -7,6 +7,7 @@ import { airflowLens } from '@/app/hover';
 import { dragging, serverSight } from '@/app/interaction';
 import { inView, machinesView } from '@/app/machinesView';
 import { snapshot } from '@/app/store';
+import { offerNow } from '@/features/economy/ui/progress/next/stops';
 import type { HeatFix } from '../../sim/heat/types';
 import { GAME_SCENE } from '../perf/gameScene';
 import { covered } from '../status/statusView';
@@ -50,8 +51,14 @@ const SCENE: HeatScene = {
   boxes: (level) => (level === 'room' ? boxes.roomBoxes : boxes.rackBoxes)(machinesView.value),
 };
 
-const onFix = (fix: HeatFix, machine: number) => (): void => {
-  doFix(fix, machine);
+/** A part has a button only while the player can have it (the same answer as the next step). */
+const onFix = (fix: HeatFix, machine: number): (() => void) | null => {
+  const s = snapshot.value;
+  return fix.do === 'shop' && s !== null && !offerNow(s, fix.id)
+    ? null
+    : () => {
+        doFix(fix, machine);
+      };
 };
 
 /** (while the player carries a part or a plug the boxes go: they would hide the socket) */

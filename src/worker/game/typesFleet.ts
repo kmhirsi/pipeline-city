@@ -75,6 +75,8 @@ export interface MachineSummary extends MachineInfo {
   powered: boolean;
   /** Off for a change of parts: it starts by itself. */
   starts?: true;
+  /** It is off and cannot start: why (a part or a cable is missing). Absent while it runs, and when the power button would do. */
+  cannot?: string;
   phase: Phase;
   /** Programs delivered in the last 60 ticks (a minute of game time), and the dollars it earned in them. */
   programsPerMinute: number;

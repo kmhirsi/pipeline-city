@@ -23,7 +23,7 @@ const top = (purchases: Offer[], power: Partial<Room['power']> = {}, climate: Pa
     { site } = s;
   return {
     ...s,
-    level: { ...s.level, next: null },
+    level: { ...s.level, next: null as number | null },
     site: {
       ...site,
       power: { ...site.power, full: FULL, ...power },
@@ -31,47 +31,57 @@ const top = (purchases: Offer[], power: Partial<Room['power']> = {}, climate: Pa
     },
   };
 };
-const on = [machineAccount()],
-  SERVER = offer('server2');
+const SERVER = offer('server2');
+const step = (s: ReturnType<typeof top>) => roomStep({ s, machines: [machineAccount()], view: 1, alerts: [] });
 
 describe('the way to the full room', () => {
-  it('is more watts: the wall circuit, one more server, a rack when the racks are full, then cards', () => {
-    const server = SERVER,
-      rack = offer('rack2'),
+  it('is more watts: the wall circuit, one more server, a rack when the racks are full', () => {
+    const rack = offer('rack2'),
       wall = offer('circuit20');
-    expect(roomStep(top([server, rack, wall]), on)).toMatchObject({
-      need: 'Get the wall circuit',
-      why: 'your room can do more',
-      go: { to: 'shop', part: 'circuit20' },
+    expect(step(top([SERVER, rack, wall]))).toMatchObject({
+      head: 'Your room can do more',
+      fix: { price: 1, act: { send: [{ type: 'purchase', id: 'circuit20' }] } },
     });
-    expect(roomStep(top([server, rack]), on)?.need).toBe('Get one more server');
-    expect(roomStep(top([{ ...server, affordable: false }]), on)?.need).toBe('Save for one more server');
-    expect(roomStep(top([{ ...server, blocked: 'the racks are full' }, rack]), on)?.need).toBe('Get one more rack');
-    expect(roomStep(top([]), on)?.need).toBe('Fit more graphics cards');
-  });
-
-  it('is a machine that is off, or the other circuit when this one has no power left', () => {
-    const off = machineAccount({ id: 7, name: 'Server 6', powered: false }),
-      s = top([SERVER]),
-      short = { server2: { circuit: 'Room circuit', freeW: 0 } };
-    expect(roomStep(s, [...on, off])?.need).toBe('Start Server 6');
-    expect(roomStep(s, [off, { ...off, id: 8 }])?.need).toBe('Start the 2 machines that are off');
-    expect(roomStep(top([SERVER], { short }), [...on, off])).toMatchObject({
-      need: 'Move some load to the other circuit',
-      why: 'the room circuit has no power left',
-      go: { to: 'room' },
+    expect(step(top([SERVER, rack]))?.fix?.act).toStrictEqual({ send: [{ type: 'purchase', id: 'server2' }] });
+    expect(step(top([{ ...SERVER, blocked: 'the racks are full' }, rack]))?.fix?.act).toStrictEqual({
+      go: { to: 'whole', id: 'rack2' },
     });
   });
 
-  it('is cooler air first in a hot room, also after the goal', () => {
+  it('names nothing that the player cannot have now', () => {
+    expect(step(top([{ ...SERVER, affordable: false }]))).toBeNull();
+    expect(step(top([]))).toBeNull();
+  });
+
+  it('is the other circuit when this one has no power left', () => {
+    const short = { server2: { circuit: 'Room circuit', freeW: 0 } };
+    expect(step(top([SERVER], { short }))).toMatchObject({
+      why: 'The room circuit has no power left. Move some load to the other one.',
+      fix: { act: { go: { to: 'room' } } },
+    });
+  });
+
+  it('is cooler air first in a hot room, also after the goal; the one that is off is free', () => {
     const hot = { airC: 40 },
-      air = offer('aircon1');
-    expect(roomStep(top([SERVER, air], {}, hot), on)).toMatchObject({
-      need: 'Get an air conditioner',
-      go: { to: 'shop', part: 'aircon1' },
+      air = offer('aircon1'),
+      done = { full: { ...FULL, at: 900 } },
+      airCon = {
+        model: 'aircon1',
+        on: false,
+        targetC: 24,
+        name: 'Air conditioner',
+        maxW: 2000,
+        gain: 3,
+        live: true,
+        circuit: 'room',
+        coolingW: 0,
+        drawW: 0,
+      } as const;
+    expect(step(top([SERVER, air], {}, hot))).toMatchObject({ id: 'room:cool', fix: { price: 1 } });
+    expect(step(top([SERVER, air], done, hot))?.id).toBe('room:cool');
+    expect(step(top([SERVER], done, { ...hot, airCon }))?.fix?.act).toStrictEqual({
+      send: [{ type: 'setAirCon', on: true }],
     });
-    const done = top([SERVER, air], { full: { ...FULL, at: 900 } }, hot);
-    expect(roomStep(done, on)?.id).toBe('room:cool');
   });
 
   it('leaves room for a faster processor until the flat has no more to give', () => {
@@ -81,9 +91,13 @@ describe('the way to the full room', () => {
 
   it('is nothing before the top level, after the goal, and while the room is good enough', () => {
     const s = top([SERVER]);
-    expect(roomStep({ ...s, level: snap().level }, on)).toBeNull();
-    expect(roomStep(top([SERVER], { full: { ...FULL, at: 900 } }), on)).toBeNull();
-    expect(roomStep(top([SERVER], { full: { ...FULL, needs: 'hold' } }), on)).toBeNull();
-    expect(roomStep(top([SERVER], { full: { ...FULL, needs: 'profit' } }), on)).toBeNull();
+    expect(step({ ...s, level: snap().level })).toBeNull();
+    for (const full of [
+      { ...FULL, at: 900 },
+      { ...FULL, needs: 'hold' as const },
+      { ...FULL, needs: 'profit' as const },
+    ]) {
+      expect(step(top([SERVER], { full }))).toBeNull();
+    }
   });
 });

@@ -2,6 +2,7 @@
 import { selected } from '@/app/hover';
 import { openShopAt } from '@/core/ui/state';
 import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
+import { helpFor } from '@/features/economy/ui/progress/next/partNext';
 import { ladderFor, nextUpgrade } from '@/features/economy/ui/shop/pickerLadder';
 import type { Snapshot } from '@/worker/game/game';
 
@@ -9,9 +10,10 @@ import type { Snapshot } from '@/worker/game/game';
 export const shopFor =
   (kind: PickerKind, card: string): ((s: Snapshot) => void) =>
   (s) => {
-    // (a part that a later level sells is no fix while the shop has one now)
-    const ladder = ladderFor(s, kind),
-      next = nextUpgrade(ladder.filter((r) => r.state !== 'level' && r.state !== 'locked')) ?? nextUpgrade(ladder);
+    // (a part that a later level sells is no fix)
+    const next =
+      helpFor(s, kind)?.part ??
+      nextUpgrade(ladderFor(s, kind).filter((r) => r.state !== 'level' && r.state !== 'locked'));
     if (next === undefined) {
       selected.value = card;
     } else {

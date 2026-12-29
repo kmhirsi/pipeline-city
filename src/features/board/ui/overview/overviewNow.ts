@@ -1,6 +1,5 @@
 // What the Overview tab shows of the machine in view: the first line, the other warnings, the processor's time and the parts.
 import { nameInView } from '@/app/machinesView';
-import { nextIn } from '@/features/jobs/ui/window/goTo';
 import type { Snapshot } from '@/worker/game/game';
 import type { Alert } from '../../sim/alerts/types';
 import { gameAlerts } from '../alerts/gameAlerts';
@@ -38,7 +37,6 @@ export function overviewNow(s: Snapshot, perf: PerfNow | null): OverviewNow {
       heat: heatSaid(heat),
       slow: perf?.bottleneck ?? null,
       kindOf: (id) => items.find((it) => it.id === id)?.kind,
-      next: nextIn(s),
     }),
     said = lead.act?.do === 'look' ? lead.act.alert : null;
   return {

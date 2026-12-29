@@ -68,6 +68,9 @@ type Command =
   | { type: 'install'; invId: string; slotId?: string | undefined }
   /** Several parts in one go: one power cycle for all. */
   | { type: 'fitParts'; parts: FitPart[] }
+  /** The next step in one press: buys the part (`id`: its spec; not when one lies in Parts) and fits it, or takes the part of a place out. The machine starts again by itself. */
+  | { type: 'buyFit'; id: string; slotId?: string | undefined }
+  | { type: 'takeOut'; slotId: string }
   /** `confirm` accepts losing the datasets on a drive. */
   | { type: 'uninstall'; deviceId: string; confirm?: boolean | undefined }
   /** `port` is for the ethernet cable ("lan"): "board" or a network card's device id (default: the board jack). The lan cable can be plugged while the machine is on. */

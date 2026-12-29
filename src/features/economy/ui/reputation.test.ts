@@ -42,21 +42,20 @@ describe('the reputation read-out', () => {
     });
   });
 
-  it('with more than one machine it says who waits, where, and what helps', () => {
-    expect(titleAt(14)).toContain('a Compute client of PC 2. You can share this type between more machines');
-    expect(titleAt(11)).toContain('You can let the router share all clients');
-    expect(titleAt(14, undefined, 'on')).toContain('You can make a machine faster or add one');
+  it('with more than one machine it says who waits and where, and leaves what helps to the next step', () => {
+    for (const title of [titleAt(14), titleAt(11), titleAt(14, undefined, 'on')]) {
+      expect(title).toContain('a Compute client of PC 2.');
+      expect(title).not.toMatch(/You can|raise|share/u);
+    }
   });
 
-  it('names the cable that holds back the files, and the part that helps', () => {
-    expect(titleAt(15, 'PC 1')).toContain(
-      'through the cable of PC 1. It needs a faster network card, with the cable in it.',
-    );
+  it('names the cable that holds back the files', () => {
+    expect(titleAt(15, 'PC 1')).toContain('The files come slowly through the cable of PC 1.');
   });
 
   it('leads to the Jobs window for a reason that a part takes away, and for no other', () => {
     expect(lowFor('waiting').jobs).toBe(true);
-    expect(lowFor('full').title).toContain('Click to see what holds your jobs up.');
+    expect(lowFor('full').title).toContain('Click to see what helps.');
     expect(lowFor('declined').jobs).toBe(false);
     expect(lowFor('declined').title).not.toContain('Click');
     expect(reputationChip(snap({ reputation: 1.1, reputationReason: null })).jobs).toBe(false);

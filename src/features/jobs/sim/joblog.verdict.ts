@@ -126,7 +126,7 @@ function heldUpReading(p: Phases): Verdict | undefined {
     kind: 'queue',
     tag: 'Queue',
     text: `It waited ${held}s for the machine${p.queue > 0 ? ` (${p.queue}s of it in the machine's queue)` : ''} (${pc(share)} of the time).`,
-    hint: 'The machine was busy or off: a faster CPU shortens each job, an OS runs several at once, and a network plan feeds it without keys.',
+    hint: 'The machine was busy or off, so the job had to wait for its turn.',
   };
 }
 

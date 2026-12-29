@@ -774,55 +774,106 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   pointer-events: auto;
 }
 
-/* The next step: one quiet line that hangs under the level, with its reason. A press leads to the place where it is done. */
+/* The next step: the worst problem and its cause under the level, with the button that does something about it; the others in a list under it. */
+.next-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.247rem;
+  max-width: 100%;
+}
+
 .next-line {
+  --mark: var(--c-warn);
   --bl: var(--k-cut-sm);
   --br: var(--k-cut-sm);
+  --fill: var(--k-plate-solid);
 
   display: flex;
   align-items: center;
-  gap: 0.617rem;
+  gap: 0.741rem;
   max-width: 100%;
-  min-height: 1.975rem;
-  padding: 0.247rem 0.864rem;
+  min-height: 2.346rem;
+  padding: 0.432rem 0.741rem 0.432rem 0.864rem;
   font: 400 0.864rem/1.3 var(--f-sans);
   color: var(--k-ink-2);
-  text-align: left;
-  cursor: pointer;
 }
 
-.next-line b {
+.next-line.stopped {
+  --mark: var(--c-bad);
+}
+
+.next-line.more {
+  --mark: var(--k-cyan);
+}
+
+.next-line.good {
+  --mark: var(--c-ok);
+}
+
+.next-line > .ico {
   flex: none;
+  color: var(--mark);
+}
+
+.nl-say {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+
+.nl-say b {
   font-weight: 600;
   color: var(--k-ink);
 }
 
-.next-line > .hs-lab {
-  color: var(--k-cyan);
+.nl-cost {
+  margin-left: 0.37rem;
+  font-weight: 400;
 }
 
-.next-line > .nl-why {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.next-list {
+  --bl: var(--k-cut-sm);
+  --br: var(--k-cut-sm);
+  --fill: var(--k-plate-solid);
+
+  max-height: 40vh;
+  padding: 0.247rem 0.864rem;
+  margin: 0;
+  overflow-y: auto;
+  font: 400 0.833rem/1.3 var(--f-sans);
+  color: var(--k-ink-2);
+  list-style: none;
 }
 
-.next-line > .nl-go {
+.next-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.741rem;
+  padding: 0.432rem 0;
+}
+
+.nl-row + .nl-row {
+  border-top: 1px solid var(--k-line);
+}
+
+.nl-tag {
   flex: none;
-  color: var(--k-ink-3);
+  width: 5.4rem;
+  color: var(--c-warn);
 }
 
-.next-line:hover > .nl-go,
-.next-line:focus-visible > .nl-go {
-  color: var(--k-cyan);
-}
-
-.next-line.bad > .hs-lab {
+.next-list .stopped > .nl-tag {
   color: var(--c-bad);
 }
 
+.next-list .more > .nl-tag {
+  color: var(--k-cyan);
+}
+
 /* (a window that is open is where the player acts now; in a small window the open shelf and a card have that room) */
-#hud:has(.k-win-back) .next-line {
+#hud:has(.k-win-back) :is(.next-line, .next-list) {
   display: none;
 }
 
@@ -3801,7 +3852,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
     padding: 0 1.111rem 0 1.235rem;
   }
 
-  #hud:has(.inv:not(.away)) .next-line {
+  #hud:has(.inv:not(.away)) :is(.next-line, .next-list) {
     display: none;
   }
 

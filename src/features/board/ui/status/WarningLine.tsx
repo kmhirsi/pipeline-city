@@ -2,6 +2,7 @@
 import type { JSX } from 'preact';
 import { useId, useState } from 'preact/hooks';
 import { Icon } from '@/core/ui/kit/Icons';
+import { fixOf } from '@/features/economy/ui/progress/next/alertWords';
 import { pickAlert } from '../alerts/pickAlert';
 import type * as lines from './warningLines';
 
@@ -36,7 +37,7 @@ export function WarningLine({ line }: { line: lines.WarningLine }): JSX.Element 
       {tip && (
         <div class="st-tip k-plate" id={id} role="tooltip">
           <p>{warning.text}</p>
-          {warning.fix !== '' && <p class="st-fix">{warning.fix}</p>}
+          {fixOf(warning) !== '' && <p class="st-fix">{fixOf(warning)}</p>}
         </div>
       )}
     </li>

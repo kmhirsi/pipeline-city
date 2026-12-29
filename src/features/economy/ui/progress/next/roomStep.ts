@@ -1,74 +1,114 @@
-// The next step of a player on the way to the last goal (features/site/SITE.md "The last goal"): what lets the room do more, and cooler air when the room is hot. Pure: no DOM, no signals.
+// The advice for a player on the way to the last goal (features/site/SITE.md "The last goal"): what lets the room do more, and cooler air when the room is hot. Pure: no DOM, no signals.
 
-import type { MachineSummary, Snapshot } from '@/worker/protocol';
+import type { Snapshot } from '@/worker/protocol';
 import { HOT_ROOM_C } from '@/features/site/sim/climate';
 import { airToBuy } from '@/features/site/ui/airModel';
-import type * as steps from './nextStep';
-
-type Step = steps.NextStep;
+import type { Advice, Ask } from './advice';
+import { fitFix } from './fitFix';
+import { partNow } from './partNext';
+import { offerNow } from './stops';
 
 const WALL = 'circuit20';
 const SERVER = 'server2';
 
 /** A hot room slows every part, and each machine takes more power for the same work. */
-function cool(s: Snapshot): Step | null {
+function cool(s: Snapshot): Advice | null {
   const { airC, airCon } = s.site.climate,
-    part = airToBuy(s),
-    why = `it is ${Math.round(airC)} °C: every part runs hotter`;
+    id = airToBuy(s),
+    offer = id === null ? undefined : offerNow(s, id),
+    said = {
+      id: 'room:cool',
+      weight: 'slow',
+      cost: 0.3,
+      machine: null,
+      head: `The room is ${Math.round(airC)} °C`,
+      why: 'Every part runs hotter in it and takes more power.',
+    } as const;
   if (airC < HOT_ROOM_C) {
     return null;
   }
-  if (part !== null) {
-    return { id: 'room:cool', need: 'Get an air conditioner', why, go: { to: 'shop', part } };
+  if (airCon?.on === false) {
+    const { targetC } = airCon;
+    return {
+      ...said,
+      fix: {
+        label: 'Switch the air on',
+        act: { send: [{ type: 'setAirCon', on: true }] },
+        undo: [{ type: 'setAirCon', on: false, targetC }],
+        done: 'The air conditioner runs',
+      },
+    };
   }
-  return airCon?.on === false
-    ? { id: 'room:cool', need: 'Switch the air conditioner on', why, go: { to: 'room' } }
+  return offer
+    ? {
+        ...said,
+        fix: {
+          label: 'Buy an air conditioner',
+          price: offer.price,
+          act: { send: [{ type: 'purchase', id: offer.id }] },
+          done: 'The air conditioner runs',
+        },
+      }
     : null;
 }
 
-/** The first of these that the shop can sell now: with a place for it, and at this level. */
-const forSale = ({ purchases }: Snapshot, ids: readonly string[]): Snapshot['purchases'][number] | undefined =>
-  ids.flatMap(
-    (id) => purchases.find((p) => p.id === id && p.locked === undefined && (p.blocked ?? '') === '') ?? [],
-  )[0];
+const MORE = { weight: 'more', cost: 0.4, machine: null, head: 'Your room can do more' } as const;
 
-/** What makes the room do more: the machines that are off, then a circuit, a server or a rack to buy, then cards. */
-function moreWatts(s: Snapshot, machines: readonly MachineSummary[]): Step {
-  const why = 'your room can do more',
+/** What makes the room do more: a circuit, a server or a rack that the player can have now, then cards. (A machine that is off has its own advice.) */
+function moreWatts(a: Ask): Advice | null {
+  const { s, view } = a,
     short = s.site.power.short?.[SERVER],
-    off = machines.filter((m) => !m.powered),
-    [first] = off,
-    offer = forSale(s, [WALL, SERVER, 'rack2']);
-  if (short && offer?.id !== WALL) {
-    const full = `the ${short.circuit.toLowerCase()} has no power left`;
-    return { id: 'room:share', need: 'Move some load to the other circuit', why: full, go: { to: 'room' } };
-  }
-  if (first && offer?.id !== WALL) {
-    const cause = { goal: { to: 'room', at: 'case' }, machine: first.id } as const,
-      need = off.length === 1 ? `Start ${first.name}` : `Start the ${off.length} machines that are off`;
-    return { id: 'room:start', need, why, go: { to: 'cause', cause } };
-  }
-  if (offer) {
-    const name = offer.id === WALL ? 'the wall circuit' : `one more ${offer.id === SERVER ? 'server' : 'rack'}`;
+    wall = offerNow(s, WALL);
+  if (wall) {
     return {
-      id: `room:${offer.id}`,
-      need: `${offer.affordable ? 'Get' : 'Save for'} ${name}`,
-      why,
-      go: { to: 'shop', part: offer.id },
+      ...MORE,
+      id: `room:${WALL}`,
+      why: 'A wall circuit brings power for more machines.',
+      fix: {
+        label: 'Buy the circuit',
+        price: wall.price,
+        act: { send: [{ type: 'purchase', id: WALL }] },
+        done: 'The wall circuit is in',
+      },
     };
   }
-  const cause = { goal: { to: 'shop', kind: 'gpu' }, machine: null } as const;
-  return { id: 'room:cards', need: 'Fit more graphics cards', why, go: { to: 'cause', cause } };
+  if (short) {
+    return {
+      ...MORE,
+      id: 'room:share',
+      why: `The ${short.circuit.toLowerCase()} has no power left. Move some load to the other one.`,
+      fix: { label: 'Open Room power', act: { go: { to: 'room' } } },
+    };
+  }
+  const offer = offerNow(s, SERVER) ?? offerNow(s, 'rack2'),
+    card = partNow(s, 'gpu');
+  if (offer) {
+    return {
+      ...MORE,
+      id: `room:${offer.id}`,
+      why: offer.id === SERVER ? 'There is a place for one more server.' : 'One more rack holds more servers.',
+      fix: {
+        label: 'Buy it',
+        price: offer.price,
+        // (a rack comes into the hand; a server goes into the rack that has room)
+        act: offer.id === SERVER ? { send: [{ type: 'purchase', id: SERVER }] } : { go: { to: 'whole', id: offer.id } },
+      },
+    };
+  }
+  return card
+    ? { ...MORE, id: 'room:cards', why: 'A better graphics card does more jobs at once.', fix: fitFix(s, card, view) }
+    : null;
 }
 
 /** At the top level: what the last goal needs now, or null (it is far, it is reached, or a steady profit is all that is missing). */
-export function roomStep(s: Snapshot, machines: readonly MachineSummary[]): Step | null {
-  const { full } = s.site.power;
+export function roomStep(a: Ask): Advice | null {
+  const { s } = a,
+    { full } = s.site.power;
   if (s.level.next !== null || !full) {
     return null;
   }
   const more = full.at === null && full.needs === 'more';
-  return cool(s) ?? (more ? moreWatts(s, machines) : null);
+  return cool(s) ?? (more ? moreWatts(a) : null);
 }
 
 /** The room does all that it can: a faster processor is no step any more. */

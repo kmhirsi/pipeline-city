@@ -1,11 +1,9 @@
 // The first line of the Machine window: the one thing that matters about this machine now, why, and what its button does. Pure.
 import type { HeatFix } from '../../sim/heat/types';
 import type { Alert } from '../../sim/alerts/types';
-import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
 import type { PerfItem } from '../perf/perfItems';
 
-export type Act =
-  { do: 'boot' } | { do: 'look'; alert: Alert } | { do: 'heat'; fix: HeatFix } | { do: 'shop'; kind: PickerKind };
+export type Act = { do: 'boot' } | { do: 'look'; alert: Alert } | { do: 'heat'; fix: HeatFix };
 
 export interface Lead {
   tone: 'ok' | 'warn' | 'bad' | 'idle';
@@ -29,49 +27,31 @@ export interface LeadIn {
   /** The piece that holds the machine back: a part's id, or `router`, `isp`, `lan`. */
   slow: { id: string; reason: string } | null;
   kindOf: (id: string) => PerfItem['kind'] | undefined;
-  /** When the shop has a better part of this kind: `now`, from the level of that number, or never. */
-  next: (kind: PickerKind) => 'now' | 'never' | number;
 }
 
-interface Piece {
-  head: string;
-  label: string;
-  kind: PickerKind | null;
-}
-const piece = (head: string, label: string, kind: PickerKind | null): Piece => ({ head, label, kind });
-
-const PARTS: Record<PerfItem['kind'], Piece> = {
-  cpu: piece('The processor sets the speed.', 'Get a faster CPU', 'cpu'),
-  ram: piece('The memory slows it down.', 'Get faster memory', 'ram'),
-  storage: piece('The drive slows it down.', 'Get a faster drive', 'storage'),
-  gpu: piece('The graphics card sets the speed.', 'Get a faster card', 'gpu'),
-  nic: piece('The network port slows it down.', 'Get a faster card', 'nic'),
-  npu: piece('The AI card sets the speed.', 'Get a faster card', 'npu'),
-  helper: piece('The maths chip sets the speed.', '', null),
+const PARTS: Record<PerfItem['kind'], string> = {
+  cpu: 'The processor sets the speed.',
+  ram: 'The memory slows it down.',
+  storage: 'The drive slows it down.',
+  gpu: 'The graphics card sets the speed.',
+  nic: 'The network port slows it down.',
+  npu: 'The AI card sets the speed.',
+  helper: 'The maths chip sets the speed.',
 };
-const OUTSIDE: Record<string, Piece> = {
-  lan: piece('The network port slows it down.', 'Get a network card', 'nic'),
-  router: piece('The router slows it down.', 'Get a faster router', 'router'),
-  isp: piece('The internet plan slows it down.', 'Get a faster plan', 'isp'),
+const OUTSIDE: Record<string, string> = {
+  lan: 'The network port slows it down.',
+  router: 'The router slows it down.',
+  isp: 'The internet plan slows it down.',
 };
 
 /** The overlay's reason has the processor's stalls in brackets: the bar under this line shows them. */
 const plainReason = (reason: string): string => reason.replace(/ \(stalled.*\)/u, '');
 
-function slowed({ slow, kindOf, next }: LeadIn): Lead | null {
+/** What sets its speed, and no button: which part to buy is the word of the next step alone (`economy/ui/progress/next`), which has the first line when it has one. */
+function slowed({ slow, kindOf }: LeadIn): Lead | null {
   const kind = slow === null ? undefined : kindOf(slow.id),
-    p = slow === null ? undefined : (OUTSIDE[slow.id] ?? (kind && PARTS[kind]));
-  if (slow === null || p === undefined) {
-    return null;
-  }
-  const when = p.kind === null ? 'never' : next(p.kind),
-    later = typeof when === 'number' ? ` A better one comes at level ${when}.` : '';
-  return {
-    tone: 'warn',
-    head: p.head,
-    text: `${plainReason(slow.reason)}${later}`,
-    act: p.kind !== null && when === 'now' ? { do: 'shop', kind: p.kind, label: p.label } : null,
-  };
+    head = slow === null ? undefined : (OUTSIDE[slow.id] ?? (kind && PARTS[kind]));
+  return slow === null || head === undefined ? null : { tone: 'warn', head, text: plainReason(slow.reason), act: null };
 }
 
 /** The alerts about no thing of the world whose press opens a window with the fix (`pickAlert.ts`): what the button says. */
@@ -82,7 +62,7 @@ function ofAlert(alert: Alert): Lead {
   return {
     tone: alert.level,
     head: `${alert.title}.`,
-    text: alert.fix === '' ? alert.text : alert.fix,
+    text: alert.text,
     act: label === null ? null : { do: 'look', alert, label },
   };
 }
@@ -110,7 +90,8 @@ export function leadOf(now: LeadIn): Lead {
       tone: bad ? 'bad' : 'warn',
       head,
       text: `${why}.`,
-      act: fix !== null && label !== null ? { do: 'heat', fix, label } : null,
+      // (a part to buy is the word of the next step: this button never leads to one that the player cannot have)
+      act: fix !== null && fix.do !== 'shop' && label !== null ? { do: 'heat', fix, label } : null,
     };
   }
   if (first) {

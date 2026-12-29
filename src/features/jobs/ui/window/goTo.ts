@@ -2,27 +2,24 @@
 import { snapshot } from '@/app/store';
 import { closeLog, logTab } from '@/core/ui/panels/logState';
 import { openMachine, openShop, openShopAt } from '@/core/ui/state';
-import { partUp } from '@/features/economy/ui/shop/choice/nextPart';
 import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
 import { flyTo } from '@/features/board/render/board';
 import type { Snapshot } from '@/worker/protocol';
 import { openAlmanacFor } from '../almanacState';
-import type { Cause, Next } from './cause';
+import { canHave, showPart } from '@/features/economy/ui/progress/next/showPart';
+import type { Cause } from './cause';
 import { withMachine } from './withMachine';
 
-/** When the shop has a better part of this kind than the one in the machine in view. */
+/** Whether the player can have a better part of this kind now, for the machine in view: open at his level, paid, and it works here (as the next step says). */
 export const nextIn =
   (s: Snapshot) =>
-  (kind: PickerKind): Next => {
-    const { part, open } = partUp(s, kind);
-    return open ? 'now' : (part?.lock?.level ?? 'never');
-  };
+  (kind: PickerKind): 'now' | 'never' =>
+    canHave(s, kind) ? 'now' : 'never';
 
 /** The shop at the next part of this kind for the machine in view. */
 function shopAt(kind: PickerKind): void {
   const s = snapshot.peek(),
-    at = s ? partUp(s, kind) : null,
-    show = at?.part ?? at?.last;
+    show = s && showPart(s, kind);
   if (show) {
     openShopAt(show.specId);
   } else {

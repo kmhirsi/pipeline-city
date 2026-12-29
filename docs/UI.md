@@ -263,7 +263,7 @@ A page that shows a state starts with one line: what matters now, why, and one b
 
 ## The Machine window (`features/board/ui/{overview,power}`, `NetPanel.tsx`, `TracePanel.tsx`)
 
-- **Overview** (`overviewNow.ts`). The first line (`leadModel.ts`) takes the first of: a thing that stops the machine, the machine is off, a part is hot (the words and the button of the Airflow overlay), another warning, the part that slows the machine (the `bottleneck` of the Performance overlay; the button opens the shop, or the text says the level of the better part), else all is well. Under it: the other warnings, the processor's time as one bar, a row for each part (a press picks it), and all the raw numbers in one closed fold (`Numbers` in `Stats.tsx`). The numbers are those of the overlay (`feedInView`).
+- **Overview** (`overviewNow.ts`). The first line (`leadModel.ts`) is the advice for this machine with its button ("The next step", below). With no advice it states the fact: a warning, or the part that slows the machine (the `bottleneck` of the Performance overlay), else all is well. Under it: the other warnings, the processor's time as one bar, a row for each part (a press picks it), and all the raw numbers in one closed fold (`Numbers` in `Stats.tsx`). The numbers are those of the overlay (`feedInView`).
 - **Power** (`powerModel.ts`). Is there enough power, how full the supply is, what uses it, the circuits, the bill in one line. The figures of the bill and the regulator fold.
 - **Network** (`netSay.ts`). Is the link up or full, then the ladder; packets, addresses and the NAT table are closed folds.
 - **Trace**. From level 8 (`traceReady`), and in a sandbox.
@@ -443,12 +443,16 @@ Pure logic in `levelui.ts` (+ `levelui.test.ts`), views in `Levels.tsx`, `LevelU
 
 ## The next step (`features/economy/ui/progress/next`)
 
-One quiet line under the HUD: what to do next, and why. `nextStep.ts` is the only place that chooses; add a rule there, never in a screen. A press goes to the place where it is done (`nextGo.ts`).
+One line under the HUD: the worst problem now, its cause in plain words, and one button that does the fix. `adviser.ts` (`adviceFor`) is the only place that chooses; add a rule there, never in a screen. It is pure: it reads the snapshot and the machines view.
 
-- **Order**: a breaker that is off; a red alert; an amber alert that slows the machine; a PC or a rack that waits in Parts for a place; a better part that lies in Parts; at the top level, what the last goal needs (`roomStep.ts`: cooler air, then more watts); a cheap part against the limit that the Jobs window finds (`causeOf`; a quarter of the price of the project, or less); the project to save for (`projectOf`: one more PC, eight threads, balancer, rack); a dear or locked part; more clients.
-- **Which part** (`partNext.ts`): the part that the limit asks for; before it, the board or the supply that it needs. While the level locks it, or it is too dear, a part on sale that earns clearly more now takes its place (memory, a drive, a cache module, OS 2; a cheaper one while the player saves). A locked part shows only when nothing in the shop helps. The measured gains: `GAME.md` "While the next CPU waits".
-- **When not**: in the sandbox, during the tutorial, a guide, a card that holds the clock, and in a menu. With no advice there is no line.
-- **Calm**: new advice waits 15 readings before it takes the place of the old one, and trouble does not wait (`settle`).
+- **What it finds**: a bill, breakers, a machine that is off, has no place, no link, no OS or no drive (`stops.ts`, `noOs.ts`); alerts such as heat, power and memory (`alertAdvice.ts`, `alertRules.ts`, `partRules.ts`); work that one machine has while another has time (`share.ts`, from `Snapshot.sharing`); too much work (`overload.ts`, `limit.ts`); a download that fails and a part that a client needs (`stuck.ts`); a waiting swap, a part on the shelf, a job at the desk (`work.ts`); with no problem, the part or the machine that lets the business grow (`grow.ts`, `roomStep.ts`).
+- **Order** (`ranked`): what the problem costs, then a free fix before a purchase. Two rules with the same act, or for the same slot, give one line.
+- **Never** a part that is locked, does not fit, or that the player cannot pay (`partNext.ts`, `goesIn.ts`). Then the line says what he can do until then, or there is no line.
+- **The button** (`nextGo.ts`): a free fix is done at once, and "Undo" shows for some seconds when it can be taken back. A purchase shows its price, and `buyFit` buys and fits the part in one step; a part that needs the case open goes through the usual install flow. "N more" lists the rest.
+- **Calm** (`steady.ts`, `nextNow.ts`): two readings in a second at most. A problem must last 3 s before it shows, and be away 8 s before it goes.
+- **Other places** read the same source (`adviceAt`, `SayAdvice.tsx`): the Jobs window and the Overview. The alerts, the hints, the reputation and the fleet list give facts only.
+- **When not**: in the sandbox, during the tutorial, a guide, a card that holds the clock, and in a menu. The line of a waiting swap (`SwapNote`) speaks for itself.
+- **Proof**: `adviser.walk.test.ts` (heavy) walks levels, purses, broken machines and old saves, and presses each button.
 
 ## Known gaps
 

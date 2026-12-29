@@ -1,5 +1,4 @@
-// Worker-side logic without globals or timers, so it can be unit tested: message handling and the
-// time-to-ticks accumulator. src/sim/worker.ts wires it to postMessage and setInterval.
+// Worker-side logic without globals or timers, so it can be unit tested: messages, and the time-to-ticks accumulator. `worker.ts` wires it to postMessage and setInterval.
 
 import { Game } from './game/game';
 import type { Business } from './game/business';
@@ -138,6 +137,8 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   setRamClock: (g, msg) => refusable(g, 'setRamClock', g.setRamClock(msg.deviceId, msg.clock)),
   install: (g, msg) => refusable(g, 'install', g.swapInstall(msg.invId, msg.slotId)),
   fitParts: (g, msg) => refusable(g, 'install', g.fitParts(msg.parts)),
+  buyFit: (g, msg) => refusable(g, 'buyFit', g.buyFit(msg)),
+  takeOut: (g, msg) => refusable(g, 'takeOut', g.takeOut(msg.slotId)),
   uninstall: (g, msg) => refusable(g, 'uninstall', g.uninstall(msg.deviceId, msg.confirm)),
   connectCable: (g, msg) => refusable(g, 'connectCable', g.connectCable(msg.cable, msg.port)),
   disconnectCable: (g, msg) => refusable(g, 'disconnectCable', g.disconnectCable(msg.cable, msg.off)),
