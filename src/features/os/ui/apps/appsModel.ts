@@ -7,7 +7,7 @@ import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
 import type { MachineSummary } from '@/worker/protocol';
 
 export const GAIN =
-  'The router gives the clients to your machines in turn, a busy one too. This app knows how long each kind of job takes on each machine, and gives a client to the one that ends his job first. When a machine stops, its waiting jobs go to the others.';
+  'The router gives the clients to your machines in turn, a busy one too. This app knows how long each kind of job takes on each machine, and gives a client to the one that ends the job first. When a machine stops, its waiting jobs go to the others.';
 
 export interface Offer {
   /** The button, and whether it works now. */

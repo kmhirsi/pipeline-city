@@ -24,7 +24,7 @@ describe('the machine for the load balancer', () => {
   it('costs money once, and the machine starts again', () => {
     expect(model.moveTo(balancer(), { m: SERVER, money: 6000 })).toStrictEqual({
       label: 'Buy for $6,000',
-      note: 'Server 1 starts again.',
+      note: 'This restarts Server 1.',
       can: true,
     });
     const moved = model.moveTo(balancer({ owned: true, machine: 1 }), { m: SERVER, money: 0 });

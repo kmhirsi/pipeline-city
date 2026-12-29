@@ -13,7 +13,7 @@ The OS window has an **Apps** tab (`ui/apps/AppsPage.tsx`). The page takes the s
 
 | App               | What it does                                                                               | Needs                                             |
 | ----------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| **Load balancer** | Gives each client to the machine that ends his job first, and copes with one that stops.   | level 11, $300, OS 2, 32K of memory, two machines |
+| **Load balancer** | Gives each client to the machine that ends the job first, and copes with one that stops.   | level 11, $300, OS 2, 32K of memory, two machines |
 | **Drain**         | The machine takes no new clients and ends its jobs, then says "Empty: safe to switch off". | nothing: it is a part of every OS                 |
 
 - The rules of both are in [`docs/SERVER_RACK.md`](../../../docs/SERVER_RACK.md) "Sharing the work" and "A machine that takes no clients".

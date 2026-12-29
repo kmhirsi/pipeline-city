@@ -22,7 +22,7 @@ const WAYS = [
     way: 'balancer',
     icon: 'router',
     name: 'Load balancer',
-    text: 'Each client goes to the machine that ends his job first.',
+    text: 'Each client goes to the machine that ends the job first.',
   },
   {
     way: 'hand',

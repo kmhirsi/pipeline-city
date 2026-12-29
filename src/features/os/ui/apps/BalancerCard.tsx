@@ -52,7 +52,7 @@ function Acts({ b }: { b: rackNet.SnapBalancer }): JSX.Element {
         type="button"
         class="k-link"
         data-cue="ui_click"
-        title="The machine starts again. The app stays yours."
+        title="This restarts the machine. The app stays yours."
         onClick={commands.removeBalancer}
       >
         Take it off
@@ -75,7 +75,7 @@ export function BalancerCard({ b, machines, hand }: Props): JSX.Element {
     <AppCard
       icon="router"
       name="Load balancer"
-      text="Gives each new client to the machine that ends his job first."
+      text="Gives each new client to the machine that ends the job first."
       on
       acts={<Acts b={b} />}
     >

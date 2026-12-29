@@ -6,7 +6,7 @@ import type { MachineSummary } from '@/worker/protocol';
 import type * as rackNet from '../sim/rackNetTypes';
 
 export const HOW = [
-  { how: 'fewest', name: 'Least busy', text: 'A client goes to the machine that ends his job first' },
+  { how: 'fewest', name: 'Least busy', text: 'A client goes to the machine that ends the job first' },
   { how: 'turn', name: 'In turn', text: 'Each machine gets one client after the other, a busy one too' },
 ] as const;
 
@@ -36,7 +36,7 @@ const MEANWHILE = 'The router shares the clients in turn meanwhile.';
 /** Why it does nothing now, or null while it works. */
 function stopped(b: rackNet.SnapBalancer, machines: readonly MachineSummary[]): Line | null {
   if (b.machine === null) {
-    return { word: 'Not installed.', text: 'It gives each client to the machine that ends his job first.', tone: '' };
+    return { word: 'Not installed.', text: 'It gives each client to the machine that ends the job first.', tone: '' };
   }
   if (b.off) {
     return { word: 'Off.', text: 'The router shares the clients in turn.', tone: '' };
@@ -140,5 +140,5 @@ export function moveTo(b: rackNet.SnapBalancer, { m, money }: { m: MachineSummar
   if (block !== undefined) {
     return { label, note: `${m.name} ${block}.`, can: false, need: block.startsWith('needs OS') ? 'os' : 'ram' };
   }
-  return { label, note: m.powered ? `${m.name} starts again.` : '', can: money >= price };
+  return { label, note: m.powered ? `This restarts ${m.name}.` : '', can: money >= price };
 }

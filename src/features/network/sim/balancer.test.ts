@@ -9,7 +9,7 @@ const K = 1024;
 const members = (...ends: number[]): { id: number; ends: number }[] => ends.map((n, i) => ({ id: i + 2, ends: n }));
 
 describe('the load balancer', () => {
-  it('gives a client to the machine that ends his job first', () => {
+  it('gives a client to the machine that ends the job first', () => {
     const b = new Balancer();
     expect(b.pick(members(20, 10, 10), 2)).toBe(3);
     expect(b.pick([], null)).toBeNull();

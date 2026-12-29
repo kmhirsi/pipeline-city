@@ -1,4 +1,4 @@
-// What the Traffic window holds: its ways, and the machines of each type of client in the way that is set. By hand: the load balancer, the suggested split and
+// What the Traffic window holds: its ways, and the machines of each type of client in the way that is set. By hand: the load balancer that runs, the suggested split and
 // the table to fill in, one machine for each type, or several with the load balancer.
 
 import type { JSX } from 'preact';
@@ -21,7 +21,7 @@ function ByHand({ s, machines }: Props): JSX.Element {
     split = s.sharing?.split;
   return (
     <>
-      {balancer && <BalancerStrip b={balancer} s={s} machines={machines} hand />}
+      {balancer && balancer.machine !== null && <BalancerStrip b={balancer} s={s} machines={machines} hand />}
       {split && <SplitStrip advice={splitAdvice(split, rows, machines)} />}
       <PortRows rows={rows} machines={machines} shared={(balancer?.machine ?? null) !== null} split={split} />
     </>

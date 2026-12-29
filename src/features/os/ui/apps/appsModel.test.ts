@@ -30,7 +30,7 @@ describe('the load balancer to get', () => {
   });
 
   it('is bought once, says that the machine starts again, and moves for nothing', () => {
-    expect(balancerOffer(facts)).toMatchObject({ button: 'Buy', can: true, note: 'PC 1 starts again.', tone: '' });
+    expect(balancerOffer(facts)).toMatchObject({ button: 'Buy', can: true, note: 'This restarts PC 1.', tone: '' });
     const mine = { ...facts, money: 0 };
     expect(balancerOffer({ ...mine, b: balancerAccount({ owned: true }) })).toMatchObject({
       button: 'Install',

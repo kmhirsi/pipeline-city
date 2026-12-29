@@ -1,5 +1,5 @@
 // The load balancer (docs/SERVER_RACK.md "Sharing the work"): an app on one machine that the player picks. The router alone gives each client to the next machine in turn.
-// This app knows what each machine still has to do, and how long each kind of job takes there. So it gives a client to the machine that ends his job first. It tells the
+// This app knows what each machine still has to do, and how long each kind of job takes there. So it gives a client to the machine that ends the job first. It tells the
 // router where a client goes: the files take the straight way. Rules and numbers; `balancerGame.ts` has the player's actions, `balancerDesk.ts` what it reads.
 
 import type { ClientType } from './ports';
