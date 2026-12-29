@@ -24,6 +24,15 @@ function steps(at: { hz: number; fps: number; s: number; workMs?: (t: number) =>
 
 const kinds = (list: { t: number; n: number }[], from = 1000): number[] =>
   [...new Set(list.filter((x) => x.t > from).map((x) => x.n))].toSorted((a, b) => a - b);
+/** In each 40 frames three of 100 ms and six of 15 ms, the others 1 ms. */
+function standstills(): () => number {
+  let frame = 0;
+  return () => {
+    const i = (frame % 40) % 14;
+    frame += 1;
+    return [100, 15, 15][i] ?? 1;
+  };
+}
 /** 11 ms a frame and 16 ms in every third for 50 s, then 5 ms. */
 function thirds(): (t: number) => number {
   let frame = 0;
@@ -91,5 +100,17 @@ test('keeps the step through a few late frames', () => {
 test('is at the full step soon after a long heavy time: its own work took the step, and fits it again', () => {
   // (50 s with 16 ms in every third frame: the tries that failed meanwhile have made the wait 48 s)
   const list = steps({ hz: 160, fps: 60, s: 70, workMs: thirds() });
-  expect(kinds(list, 56_000)).toStrictEqual([2]);
+  expect(kinds(list, 52_500)).toStrictEqual([2]);
+});
+
+test('keeps the step through a few standstills among some late frames, not when every frame stands still', () => {
+  const mixed = steps({
+    hz: 160,
+    fps: 60,
+    s: 20,
+    workMs: standstills(),
+  });
+  expect(mixed.filter((x) => x.n === 3).length).toBeLessThan(mixed.length / 4);
+  const slow = steps({ hz: 160, fps: 120, s: 20, workMs: () => 60 });
+  expect(kinds(slow, 5000)).toStrictEqual([10]);
 });

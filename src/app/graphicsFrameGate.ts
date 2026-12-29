@@ -6,11 +6,17 @@ const FRAMES = 40;
 /** Over this share of late frames the pace is one the machine does not hold. */
 const LATE = 0.2;
 /**
+ * A frame that comes this late (ms) says that the page or the driver stood still a moment, not that the pace is too fast: a reading forgives so
+ * many. (The slower step would not have helped, and the player would see it for seconds.)
+ */
+const STILL_MS = 50,
+  FORGIVEN = 4;
+/**
  * The wait before a faster pace is tried again (ms): the first, and the longest. It doubles at each try that fails within `HELD_MS`, and starts
  * over after a pace that held, and as soon as the page's own work, which took the pace, fits it again (`drew`): what is slow then (a room that
  * loads, a view that is built) soon ends, and the player must not wait minutes for the pace.
  */
-const TRY_MS = 3000,
+const TRY_MS = 1000,
   TRY_MOST_MS = 160_000,
   HELD_MS = 30_000;
 /** The page's own work fits a pace that leaves it this share of a frame. */
@@ -35,6 +41,8 @@ export class FrameGate {
   private extra = 0;
   private frames = 0;
   private late = 0;
+  /** The late frames after a standstill, of those the reading forgives. */
+  private stills = 0;
   private tryAt = Infinity;
   private wait = TRY_MS;
   /** When the faster pace in use was tried. */
@@ -86,13 +94,20 @@ export class FrameGate {
     this.extra = extra;
     this.frames = 0;
     this.late = 0;
+    this.stills = 0;
     this.work = 0;
   }
 
   /** Counts a drawn frame, and changes the step when too many came late or when it is time to try a faster one. */
   private judge(now: number, { gone, count, screen }: { gone: number; count: number; screen: number }): void {
     this.frames += 1;
-    this.late += gone > (count + 0.5) * screen ? 1 : 0;
+    if (gone > (count + 0.5) * screen) {
+      if (gone >= STILL_MS && this.stills < FORGIVEN) {
+        this.stills += 1;
+      } else {
+        this.late += 1;
+      }
+    }
     if (this.frames < FRAMES) {
       return;
     }
@@ -108,17 +123,22 @@ export class FrameGate {
       this.tryAt = now + this.wait;
       this.busy = !fits(count * screen);
     } else if (!slow && this.busy && fits((count - 1) * screen)) {
+      // (what took the pace has ended: it is tried at once)
       this.busy = false;
       this.wait = TRY_MS;
-      this.tryAt = Math.min(this.tryAt, now + TRY_MS);
-      this.start(this.extra);
+      this.faster(now);
     } else if (!slow && this.extra > 0 && now >= this.tryAt) {
-      this.start(this.extra - 1);
-      this.triedAt = now;
-      this.tryAt = now + TRY_MS;
+      this.faster(now);
     } else {
       this.start(this.extra);
     }
+  }
+
+  /** Tries the pace of one refresh less. */
+  private faster(now: number): void {
+    this.start(Math.max(0, this.extra - 1));
+    this.triedAt = now;
+    this.tryAt = now + TRY_MS;
   }
 }
 
