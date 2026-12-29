@@ -48,11 +48,15 @@ describe('the clients of a group', () => {
     expect((came() - before) / 1000).toBeCloseTo(2.5, 1);
   });
 
-  it('a group brings none while its load balancer is off the network', () => {
-    const [w1] = demandOf([1]);
-    demandOf([1, 3, 4]);
+  it('a group brings as many while its load balancer is off the network, because the router shares then; a machine that takes no clients brings none', () => {
+    const [w1] = demandOf([1]),
+      [w2] = demandOf([1, 3, 4]);
     host.powerButton();
     fleet[0]?.advanceBaseTick();
+    expect(webShare()).toBe(w2);
+    for (const g of fleet.slice(2)) {
+      expect(g.setDrain(true)).toStrictEqual({ ok: true });
+    }
     expect(webShare()).toBe(w1);
   });
 });

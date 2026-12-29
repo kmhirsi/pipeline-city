@@ -632,6 +632,21 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     null,
   ],
   [
+    'network/sim/balancerTick.ts',
+    'net',
+    'the load balancer gives the waiting jobs of {} to other machines: {}',
+    'the load balancer gives the waiting jobs of Server 2 to other machines: 3',
+    null,
+  ],
+  [
+    'network/sim/drain.ts',
+    'net',
+    '{} takes no new clients{}',
+    'PC 2 takes no new clients, 3 of its waiting jobs go to other machines',
+    null,
+  ],
+  ['network/sim/drain.ts', 'net', '{} takes clients again', 'PC 2 takes clients again', null],
+  [
     'network/sim/balancerGame.ts',
     'net',
     'the load balancer runs on {} now',

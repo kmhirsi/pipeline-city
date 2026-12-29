@@ -165,7 +165,7 @@ The kernel in toy assembly, its job table and spool, and the OS screen.
 Surface: the OS window
 Tier: front
 
-- **OS window**: Shows the job table and the drives of the installed system. Surface: the OS window. `src/features/os/ui/OsPanel.tsx` `src/features/os/ui/`
+- **OS window**: Shows the job table, the drives and the apps of the installed system. Surface: the OS window. `src/features/os/ui/OsPanel.tsx` `src/features/os/ui/`
 - **Kernel and drivers**: The kernel source, the spool and the NIC driver. `src/features/os/sim/os.ts` `src/features/os/sim/` `src/features/os/OS.md`
 
 ## Tutorial

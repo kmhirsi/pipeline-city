@@ -1,9 +1,10 @@
 // The Traffic window in words: who takes each type of client, why the others do not, and the suggested split.
 import { describe, expect, it } from 'vitest';
-import { machineAccount } from '@/core/ui/testdata.fleet';
-import type { MachineSummary } from '@/worker/protocol';
+import { snap } from '@/core/ui/testdata';
+import { balancerAccount, machineAccount } from '@/core/ui/testdata.fleet';
+import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import { portRows } from './portTableModel';
-import { chipsOf, isSuggested, lackLine, splitAdvice } from './trafficModel';
+import { chipsOf, isSuggested, lackLine, splitAdvice, wayOf } from './trafficModel';
 
 const ALL = ['everyday', 'maths', 'data', 'web', 'secure', 'compute'] as const;
 const PC1 = machineAccount({ id: 1, name: 'PC 1', clients: [...ALL] });
@@ -43,6 +44,32 @@ describe('who takes a type of client', () => {
       ['no', '9 machines', 'no TPM'],
     ]);
     expect(chips('web', [PC1, ...more])).toStrictEqual([['on', '10 machines', '']]);
+  });
+
+  it('says that a machine takes no clients', () => {
+    expect(chips('web', [PC1, { ...PC2, drain: { left: 2 } }])[1]).toStrictEqual(['off', 'PC 2', 'takes no clients']);
+  });
+});
+
+const sharing = (mode: 'on' | 'hand'): NonNullable<Snapshot['sharing']> => ({
+  mode,
+  split: { everyday: [1], maths: [1], data: [1], web: [1], secure: [1], compute: [1] },
+  idle: null,
+});
+
+const at = (mode: 'on' | 'hand', over: Parameters<typeof balancerAccount>[0]): string => {
+  const rackNet = { router: { ports: 4, used: 2 }, switches: [], balancer: balancerAccount(over), controllers: [] };
+  return wayOf(snap({ sharing: sharing(mode), rackNet }));
+};
+
+describe('the way that is set', () => {
+  it('is the load balancer only while it is installed and on', () => {
+    expect(at('on', {})).toBe('router');
+    expect(at('on', { owned: true, machine: 1 })).toBe('balancer');
+    expect(at('on', { owned: true, machine: 1, off: true })).toBe('router');
+    expect(at('hand', { owned: true, machine: 1 })).toBe('hand');
+    const alone = snap({ sharing: sharing('on') });
+    expect(wayOf(alone)).toBe('router');
   });
 });
 

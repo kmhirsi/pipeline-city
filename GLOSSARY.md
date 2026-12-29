@@ -53,12 +53,16 @@ The panel with the Marketing, Market, Accounts and Servers screens. It is also t
 _Avoid_: computer (alone), PC
 
 **Traffic**:
-The window that says which machine gets which clients: the router shares them all, or the player splits the types by hand.
+The window that says which machine gets which clients: the router shares them all, the load balancer does, or the player splits the types by hand.
 _Avoid_: port table (in player text)
 
 **Load balancer**:
-The program that shares one type of client between several machines. It runs on one of them.
+The app that gives each client to the machine that ends his job first. It runs on one of the machines.
 _Avoid_: dispatcher, proxy
+
+**Drain**:
+The app that keeps new clients away from a machine while it ends its jobs, so that the player can change a part. In the game its button says "Take no clients".
+_Avoid_: pause, lock
 
 **Uplink**:
 The cable from the switch of a rack to the router. All the traffic of its servers goes through it.

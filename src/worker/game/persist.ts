@@ -216,6 +216,7 @@ function savedFleet({ biz, name, place }: Game): Pick<Save, 'machines' | 'fleet'
       ports: { ...room.ports },
       sharing: room.sharing,
       ...savedBalancer(room.balancer),
+      ...(machines.some((g) => g.draining) && { drained: machines.filter((g) => g.draining).map((g) => g.id) }),
     },
   };
 }

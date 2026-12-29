@@ -1,4 +1,4 @@
-// Play with a type of client on several machines (dispatch.ts, traffic.ts, uplinkMeter.ts): the way through the load balancer, a machine that goes down, and the full uplink.
+// Play with a type of client on several machines (dispatch.ts, traffic.ts, uplinkMeter.ts): who gets the clients, a machine that goes down, and the full uplink.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import { must } from '@/core/sim/must';
@@ -7,7 +7,7 @@ import { sharedRig, untilLinked } from '@/worker/game/rack.testkit';
 import { ticks } from '@/worker/game/server.testkit';
 import { ECONOMY } from '../../economy/sim/economy';
 import { BALANCER } from './balancer';
-import { cableHop, lineHop, uplinkHop } from './traffic';
+import { cableHop, uplinkHop } from './traffic';
 
 beforeAll(() => {
   ECONOMY.levelGating = false;
@@ -31,6 +31,14 @@ const untilDelivered = (fleet: readonly Game[], n: number): void => {
   expect(sum(fleet)).toBe(n);
 };
 
+/** Runs until the machine has so many jobs on its drive. */
+const untilWaiting = (g: Game, n: number): void => {
+  for (let i = 0; i < 200 && g.spool.length < n; i++) {
+    g.biz.first.advanceBaseTick();
+  }
+  expect(g.spool.length).toBeGreaterThanOrEqual(n);
+};
+
 /** The most that each hop carried, with this uplink and big pages on two servers. */
 const peaks = (parts: readonly ('cable' | 'modules')[]) => {
   const { fleet, first } = sharedRig({ isp: 'isp5', router: 'router4' }),
@@ -39,13 +47,12 @@ const peaks = (parts: readonly ('cable' | 'modules')[]) => {
     expect(first.buyUplink(gear.id, part)).toStrictEqual({ ok: true });
   }
   web(first, 10, 4);
-  const most = { uplink: 0, line: 0, cable: 0, over: false, held: 0 };
+  const most = { uplink: 0, cable: 0, over: false, held: 0 };
   for (let i = 0; i < 250; i++) {
     ticks(first, 1);
     const hops = first.biz.room.traffic?.hops;
     const used = (id: string): number => hops?.get(id)?.used ?? 0;
     most.uplink = Math.max(most.uplink, used(uplinkHop(gear.id, 'up')));
-    most.line = Math.max(most.line, used(lineHop('up')));
     most.cable = Math.max(most.cable, ...fleet.map((g) => used(cableHop(g.id, 'up'))));
     most.over ||= [...(hops?.values() ?? [])].some((h) => h.used > h.mbps + 1e-6);
     most.held = Math.max(most.held, hops?.get(uplinkHop(gear.id, 'up'))?.held ?? 0);
@@ -83,16 +90,28 @@ describe('a machine that goes down', () => {
     expect(notes(first)).toContain('the load balancer sends clients to Server 2 again');
   });
 
-  it('nobody reaches the group while the machine of the load balancer is off', () => {
+  it('gives its waiting jobs to the others: they end while it is still off', () => {
+    const { fleet, first } = sharedRig(),
+      two = must(fleet[2], 'Server 2');
+    web(first, 10, 4);
+    untilWaiting(two, 3);
+    const had = two.spool.length;
+    two.powerButton();
+    ticks(first, BALANCER.checkEvery * BALANCER.fall + 1);
+    expect(two.spool).toStrictEqual([]);
+    expect(first.snapshot().rackNet?.balancer?.minute.saved).toBe(had);
+    const done = two.netCount.delivered;
+    untilDelivered(fleet, 10);
+    expect(two.netCount.delivered).toBe(done);
+  });
+
+  it('the router shares the group in turn while the machine of the load balancer is off', () => {
     const { fleet, first, host } = sharedRig();
+    host.powerButton();
+    ticks(first, 1);
     web(first, 4);
-    ticks(first, 2);
-    host.powerButton();
-    ticks(first, 200);
-    expect(delivered(fleet)).toStrictEqual([0, 0, 0]);
-    host.powerButton();
-    untilLinked(fleet);
     untilDelivered(fleet, 4);
+    expect(delivered(fleet)).toStrictEqual([0, 0, 4]);
   });
 });
 
@@ -104,10 +123,10 @@ describe('the cables that the machines share', () => {
     expect(slow.held).toBeGreaterThan(0);
   });
 
-  it('a faster uplink moves the limit to the jack of the load balancer: all of the traffic goes through it', () => {
+  it('a faster uplink takes more than the jack of one machine: the files go straight to each machine, not through the load balancer', () => {
     const fast = peaks(['modules']);
     expect(fast.over).toBe(false);
-    expect(fast.cable).toBeCloseTo(1000);
-    expect(fast.line).toBeLessThanOrEqual(1000 + 1e-6);
+    expect(fast.uplink).toBeGreaterThan(1000);
+    expect(fast.cable).toBeLessThanOrEqual(1000 + 1e-6);
   });
 });

@@ -1,53 +1,32 @@
-# OS apps that re-route work (design, not built)
+# OS apps that re-route work
 
-## Now
-
-- The OS window has an **Apps** tab (`ui/OsViews.tsx`). It shows "Work in progress" and promises programs that the player writes: a scheduler, a cache, a watchdog.
-- One program moves work: the **load balancer** (`network/sim/balancer.ts`, level 14, $900). It sends a new client of a shared type to one machine of a group. It does not move a job that already waits.
-
-## Goal
-
-The player sees where work waits, and installs a program that moves it.
+The OS window has an **Apps** tab (`ui/apps/AppsPage.tsx`). The page takes the snapshot and the machines as props, so another window can hold it.
 
 ## Rules for all apps
 
-- The player buys an app once and installs it on one machine (the **host**), from the Apps tab.
-- An app needs OS 3 or later. It takes memory and processor time on its host, as the balancer does.
-- An app works only while its host is on the network.
-- The Apps tab lists each app: host, memory, processor share, and what it did in the last minute ("moved 6 jobs").
-- All rules live in `sim/`. All numbers are placeholders until a balance run.
+- The player buys an app once and installs it on one machine (the **host**). A move costs nothing.
+- An app takes memory and processor time on its host, and it works only while its host is on the network.
+- The tab shows for each app what it does now and what it did in the last minute. For an app to get it shows the price, the needs and the gain.
+- All rules live in `sim/`.
 
-## The apps
+## Built
 
-| App           | What it does                                                                                | Choices of the player                  | Needs             |
-| ------------- | ------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------- |
-| Load balancer | As now. It moves into the Apps tab. The port table stays the place for groups.              | fewest open, in turn, **first choice** | 2 machines        |
-| Job mover     | Sends a **waiting** job from a long queue to a machine with a free place that can do it.    | from which machines, to which          | 2 machines        |
-| Drain         | The machine takes no new jobs, ends or hands over its queue, then tells the player "ready". | drain, resume                          | balancer or mover |
+| App               | What it does                                                                               | Needs                                             |
+| ----------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| **Load balancer** | Gives each client to the machine that ends his job first, and copes with one that stops.   | level 11, $300, OS 2, 32K of memory, two machines |
+| **Drain**         | The machine takes no new clients and ends its jobs, then says "Empty: safe to switch off". | nothing: it is a part of every OS                 |
 
-**First choice:** the balancer fills the first machine of the group, then the next. Use it to keep a strong machine busy and a weak one as overflow.
+- The rules of both are in [`docs/SERVER_RACK.md`](../../../docs/SERVER_RACK.md) "Sharing the work" and "A machine that takes no clients".
+- What the load balancer brings against the free sharing of the router is in [`GAME.md`](../economy/GAME.md) "The load balancer against the free sharing".
+- The first design gave the load balancer 48K. With that a PC with 128K loses the Data job, which needs 96K. So it takes 32K, and 80K from OS 3 to follow more jobs.
+- Least busy by the count of open jobs was not better than the free sharing. So the app learns how long each kind of job takes on each machine.
 
-### Job mover rules
+## Later
 
-- Only a job that did not start moves. A job that runs stays.
-- The job data crosses the network. The move takes time and fills the uplink.
-- The target must have the part that the job needs and a free place in its queue.
-- A job moves one time.
-- Pay and reputation do not change: the client sees only a shorter wait.
+- **Fill PC 1 first**: a third way for the load balancer. It keeps the strong machine busy, and the others take what is over.
+- **Batch splitter**: cuts one large order into parts for several machines. It needs a new kind of order.
+- **Programs that the player writes**, in the same tab.
 
-### Drain
+## Dropped
 
-Drain lets the player change a part or an OS with no lost job.
-
-## Order of work
-
-1. Apps tab with the load balancer in it. Small: no new sim rule.
-2. First choice. Small.
-3. Job mover. Large. The kernel can give up a queued job (`Game.giveUpJob`, [`OS.md`](OS.md) "Taking a job back").
-4. Drain. Medium after step 3.
-
-## Open decisions (owner)
-
-1. **Unlock level.** Proposal: Job mover at level 8, balancer stays at 14. This lets routing start before the servers.
-2. **Ready apps or own code.** Proposal: ready apps now. Programs that the player writes come later, in the same tab.
-3. **Price.** Set it from a balance run after step 3.
+- **Job mover** (sends a waiting job from a long queue to a free machine). A test moved 5 jobs in 32 runs, with no change of the income. The router and the load balancer pick the machine when the client comes, so few jobs wait at the wrong place. The jobs of a machine that stops or drains go to the others without it.

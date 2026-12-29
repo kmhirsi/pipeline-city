@@ -2,6 +2,7 @@
 import { fitting } from '@/app/interaction';
 import { machinesView } from '@/app/machinesView';
 import { plainStatus } from '@/core/ui/logic';
+import { drainWord } from '@/core/ui/logicMachine';
 import { programRate, rateText } from '@/features/jobs/ui/programRate';
 import type { Snapshot } from '@/worker/game/game';
 import type { Alert } from '../../sim/alerts/types';
@@ -49,6 +50,14 @@ const getsNone = ({ phase, net, plugged }: Snapshot, id: number): boolean =>
 function stateOf(s: Snapshot, id: number): Pick<PcStatus, 'word' | 'title' | 'tone' | 'ring'> {
   if (fitting.value) {
     return FITTING;
+  }
+  const m = machinesView.value.machines.find((x) => x.id === id),
+    drain = m ? drainWord(m) : null;
+  if (drain) {
+    return {
+      ...drain,
+      title: 'This machine takes no new clients. The Machine drawer has the button that lets them in again.',
+    };
   }
   return getsNone(s, id) ? NO_CLIENTS : plainStatus(s);
 }

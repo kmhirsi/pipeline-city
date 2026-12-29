@@ -90,7 +90,7 @@ export function deliverAcks(g: Game): void {
   }
 }
 
-export function abandonDownload(g: Game, t: Transfer, why = 'the machine did not answer'): void {
+function abandonDownload(g: Game, t: Transfer, why = 'the machine did not answer'): void {
   t.key.attempts++;
   g.offersQ.giveBack(t.key);
   g.netCount.lost++;
